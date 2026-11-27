@@ -1,4 +1,4 @@
-name: CI Tests, AI Balance Report & GitHub Pages Deploy
+name: CI Tests, AI Balance Audit & GitHub Pages Deploy
 
 on:
   push:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   test-and-balance:
-    name: Test Rules Engine, Validate STLs & Run AI Balance Harness
+    name: SSOT Drift Gate, Rules Engine Tests & Multi-Persona Balance Audit
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -29,15 +29,15 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Check Algorithmic SSOT Drift
+        run: npm run sync:check
+
       - name: Run Automated CI Test Suite
         run: npm test
 
-      - name: Run 300-Game AI Balance Report
+      - name: Run 600-Game Multi-Persona & FPA Balance Audit
         run: |
-          echo "## RIFT RAGE — Automated 300-Game AI Balance Report" >> "$GITHUB_STEP_SUMMARY"
-          echo '```text' >> "$GITHUB_STEP_SUMMARY"
-          npm run sim | tee -a "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node scripts/balance_audit.mjs --gate --markdown >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build GitHub Pages Static Bundle
         run: npm run build:pages

@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>RIFT RAGE — Printable 63×88mm Print-and-Play Deck Generator</title>
+<title>RIFT RAGE V2 — Printable 63.5×88.9mm Borderless Full-Art PnP Deck</title>
 <style>
   :root {
-    --card-w: 63mm;
-    --card-h: 88mm;
-    --bg: #0f172a;
-    --panel: #1e293b;
+    --card-w: 63.5mm;
+    --card-h: 88.9mm;
+    --bg: #090d16;
+    --panel: #111827;
     --text: #f8fafc;
     --muted: #94a3b8;
-    --accent: #f43f5e;
+    --accent: #e11d48;
   }
 
-  * { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: border-box; }
 
   body {
     margin: 0;
@@ -30,7 +30,7 @@
     top: 0;
     z-index: 100;
     background: var(--panel);
-    border-bottom: 1px solid #334155;
+    border-bottom: 1px solid #26334d;
     padding: 12px 18px;
     display: flex;
     flex-wrap: wrap;
@@ -38,7 +38,7 @@
     gap: 10px 14px;
   }
   .toolbar h1 {
-    font-size: 16px;
+    font-size: 15px;
     margin: 0;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -48,7 +48,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
   }
   .toolbar label {
     font-size: 12px;
@@ -57,30 +57,48 @@
     align-items: center;
     gap: 5px;
     cursor: pointer;
-    background: #0f172a;
+    background: #0b1120;
     padding: 5px 9px;
     border-radius: 6px;
     border: 1px solid #334155;
   }
-  .toolbar button, .toolbar .file-btn {
+  .toolbar select {
+    background: #0b1120;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 5px 8px;
     font-size: 12px;
     font-weight: 600;
-    padding: 6px 12px;
+  }
+  .toolbar button, .toolbar .file-btn, .toolbar a.nav-link {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
     border-radius: 6px;
     border: 1px solid #475569;
-    background: #334155;
+    background: #1e293b;
     color: #fff;
     cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .toolbar button.tab-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
   }
   .toolbar button.primary {
     background: var(--accent);
     border-color: var(--accent);
   }
-  .toolbar button:hover { filter: brightness(1.1); }
+  .toolbar button:hover, .toolbar a.nav-link:hover { filter: brightness(1.12); }
   .stats {
     margin-left: auto;
     font-size: 12px;
     color: var(--muted);
+    font-variant-numeric: tabular-nums;
   }
 
   /* Print Sheet Grid */
@@ -96,151 +114,417 @@
     width: 210mm;
     min-height: 297mm;
     background: #ffffff;
-    padding: 10mm 9mm;
+    padding: 9.5mm 8.5mm;
     display: grid;
     grid-template-columns: repeat(3, var(--card-w));
     grid-auto-rows: var(--card-h);
     gap: 1.5mm;
     justify-content: center;
     align-content: start;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     page-break-after: always;
     break-after: page;
   }
 
-  /* Standard 63x88mm Poker Card */
+  /* Standard 63.5x88.9mm Poker Card (Shared, Ref & Card Backs) */
   .card {
     width: var(--card-w);
     height: var(--card-h);
-    border: 0.4mm dashed #64748b;
-    padding: 2.2mm;
+    border: 0.35mm dashed #64748b;
+    padding: 2mm;
     display: flex;
     flex-direction: column;
-    background: #111827;
+    background: #0a0f1d;
     color: #f8fafc;
     position: relative;
     overflow: hidden;
   }
 
-  body.ink-saver .card {
-    background: #ffffff;
-    color: #0f172a;
-    border: 0.45mm solid #334155;
-  }
-
   .card-inner {
     flex: 1;
-    border: 0.7mm solid var(--frame, #6366f1);
+    border: 0.65mm solid var(--frame, #6366f1);
     border-radius: 2mm;
-    padding: 2.2mm;
+    padding: 2.1mm;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    position: relative;
+    z-index: 2;
   }
 
   .card-top {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     gap: 1.5mm;
-    border-bottom: 0.35mm solid rgba(148,163,184,0.35);
-    padding-bottom: 1.5mm;
+    border-bottom: 0.3mm solid rgba(148, 163, 184, 0.35);
+    padding-bottom: 1.3mm;
   }
 
   .badge {
-    font-size: 6.8pt;
+    font-size: 6.2pt;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    padding: 0.7mm 1.6mm;
+    padding: 0.6mm 1.5mm;
     border-radius: 1mm;
     background: var(--frame, #6366f1);
     color: #ffffff;
     white-space: nowrap;
   }
-  body.ink-saver .badge {
-    background: #ffffff;
-    color: var(--frame, #111827);
-    border: 0.4mm solid var(--frame, #111827);
-  }
 
   .cost-pill {
-    font-size: 7.5pt;
+    font-size: 7pt;
     font-weight: 800;
-    padding: 0.6mm 1.8mm;
+    padding: 0.45mm 1.6mm;
     border-radius: 99px;
-    border: 0.4mm solid currentColor;
+    border: 0.35mm solid currentColor;
     white-space: nowrap;
   }
 
   .card-title {
-    font-size: 10.5pt;
+    font-size: 9.8pt;
     font-weight: 800;
     line-height: 1.15;
-    margin: 2mm 0 1mm;
+    margin: 1.8mm 0 0.8mm;
   }
 
   .card-sub {
-    font-size: 7pt;
+    font-size: 6.6pt;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    opacity: 0.75;
-    margin-bottom: 2mm;
+    letter-spacing: 0.05em;
+    opacity: 0.78;
+    margin-bottom: 1.5mm;
   }
 
   .power-box {
     align-self: flex-start;
-    font-size: 15pt;
+    font-size: 13pt;
     font-weight: 900;
-    padding: 1mm 3mm;
-    border-radius: 1.5mm;
-    background: rgba(244,63,94,0.18);
-    border: 0.5mm solid var(--frame, #f43f5e);
-    margin: 1mm 0 2mm;
+    padding: 0.8mm 2.4mm;
+    border-radius: 1.3mm;
+    background: rgba(225, 29, 72, 0.22);
+    border: 0.45mm solid var(--frame, #e11d48);
+    margin: 0.8mm 0 1.6mm;
   }
 
   .rules {
-    font-size: 8.5pt;
-    line-height: 1.32;
+    font-size: 8pt;
+    line-height: 1.3;
     flex: 1;
   }
 
-  .sector-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1mm;
-    margin: 1.5mm 0 2mm;
-    text-align: center;
-  }
-  .sector-stat {
-    border: 0.35mm solid rgba(148,163,184,0.45);
-    border-radius: 1mm;
-    padding: 1mm 0.5mm;
-    font-size: 7.5pt;
-    font-weight: 700;
-  }
-  .sector-stat span {
-    display: block;
-    font-size: 6pt;
-    opacity: 0.7;
-    font-weight: 600;
-  }
-
   .flavor {
-    font-size: 7pt;
+    font-size: 6.6pt;
     font-style: italic;
-    opacity: 0.72;
-    border-top: 0.3mm solid rgba(148,163,184,0.3);
-    padding-top: 1.4mm;
-    margin-top: 2mm;
+    opacity: 0.75;
+    border-top: 0.28mm solid rgba(148, 163, 184, 0.3);
+    padding-top: 1.2mm;
+    margin-top: 1.6mm;
   }
 
   .footer-meta {
     display: flex;
     justify-content: space-between;
+    font-size: 5.7pt;
+    opacity: 0.68;
+    margin-top: 0.8mm;
+    letter-spacing: 0.03em;
+  }
+
+  /* Card Back Styles */
+  .card-back-inner {
+    flex: 1;
+    border: 1.1mm solid var(--frame, #e11d48);
+    border-radius: 2mm;
+    padding: 3mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 2mm;
+    background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.08), transparent 65%);
+  }
+  .card-back-emblem {
+    font-size: 16pt;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    padding: 2mm 4mm;
+    border-radius: 2mm;
+    border: 0.6mm solid var(--frame, #e11d48);
+  }
+  .card-back-sub {
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
+  /* =========================================================
+     BORDERLESS MTG FULL-ART CARD (Factions, Faction Decks, Sectors)
+     ========================================================= */
+  .card.fullart {
+    padding: 0;
+    background: #070a12;
+    border: 0.35mm solid #0f172a;
+    border-radius: 2.5mm;
+  }
+
+  .fullart-bleed {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border: 1.6mm solid #070a12;
+    border-radius: 2.5mm;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #0b1120;
+  }
+
+  .fullart-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    z-index: 0;
+  }
+
+  .fullart-vignette {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(6, 9, 19, 0.78) 0%, rgba(6, 9, 19, 0.08) 28%, rgba(6, 9, 19, 0.14) 55%, rgba(6, 9, 19, 0.92) 100%);
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .fullart-pinline {
+    position: absolute;
+    inset: 0.8mm;
+    border: 0.45mm solid var(--frame, #ec4899);
+    border-radius: 1.6mm;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0.9;
+  }
+
+  .fullart-header {
+    position: relative;
+    z-index: 3;
+    margin: 1.8mm 1.8mm 0;
+    padding: 1.1mm 1.6mm;
+    border-radius: 1.4mm;
+    background: rgba(9, 13, 24, 0.76);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    border: 0.4mm solid var(--frame, #ec4899);
+    color: #f8fafc;
+  }
+
+  .fullart-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1mm;
+    margin-bottom: 0.5mm;
+  }
+
+  .fullart-badge {
+    font-size: 5.5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.35mm 1.2mm;
+    border-radius: 0.8mm;
+    background: var(--frame, #ec4899);
+    color: #ffffff;
+  }
+
+  .fullart-pill {
+    font-size: 6.2pt;
+    font-weight: 800;
+    font-family: ui-monospace, monospace;
+    padding: 0.25mm 1.2mm;
+    border-radius: 99px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 0.35mm solid var(--frame, #ec4899);
+    color: #f8fafc;
+  }
+
+  .fullart-title {
+    font-size: 8.6pt;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  .fullart-sub {
+    font-size: 5.7pt;
+    color: #cbd5e1;
+    margin-top: 0.3mm;
+  }
+
+  .fullart-mid {
+    position: relative;
+    z-index: 3;
+    padding: 0 2mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex: 1;
+    pointer-events: none;
+  }
+
+  .fullart-pwr {
+    font-size: 10pt;
+    font-weight: 900;
+    padding: 0.65mm 1.9mm;
+    border-radius: 1.2mm;
+    background: rgba(9, 13, 24, 0.84);
+    border: 0.45mm solid var(--frame, #ec4899);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    margin-bottom: 1.2mm;
+  }
+
+  .cam-stamp {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 6pt;
-    opacity: 0.6;
-    margin-top: 1mm;
+    font-weight: 700;
+    color: #fb923c;
+    text-shadow: 0 0 4px rgba(249, 115, 22, 0.7);
+    letter-spacing: 0.08em;
+    margin-left: auto;
+    margin-bottom: 1.2mm;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 0.2mm 0.9mm;
+    border-radius: 0.6mm;
+  }
+
+  .fullart-rules-box {
+    position: relative;
+    z-index: 3;
+    margin: 0 1.8mm 1.8mm;
+    padding: 1.4mm 1.8mm;
+    border-radius: 1.4mm;
+    background: rgba(8, 12, 22, 0.84);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    border: 0.4mm solid var(--frame, #ec4899);
+    color: #f1f5f9;
+    font-size: 6.6pt;
+    line-height: 1.25;
+  }
+
+  .fullart-rules-box .sector-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.8mm;
+    margin-bottom: 1mm;
+    text-align: center;
+  }
+
+  .fullart-rules-box .sector-stat {
+    background: rgba(15, 23, 42, 0.75);
+    border: 0.3mm solid rgba(148, 163, 184, 0.35);
+    border-radius: 0.8mm;
+    padding: 0.5mm;
+    font-size: 6pt;
+    font-weight: 700;
+  }
+  .fullart-rules-box .sector-stat span {
+    display: block;
+    font-size: 5pt;
+    opacity: 0.75;
+    font-weight: 600;
+  }
+
+  .fullart-footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 5.2pt;
+    color: #94a3b8;
+    border-top: 0.25mm solid rgba(148, 163, 184, 0.3);
+    margin-top: 0.9mm;
+    padding-top: 0.65mm;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  /* =========================================================
+     INK-SAVER WHITE MODE (Cheap Home Draft Printing)
+     ========================================================= */
+  body.ink-saver .card {
+    background: #ffffff;
+    color: #0f172a;
+    border: 0.4mm dashed #475569;
+  }
+  body.ink-saver .badge {
+    background: #ffffff;
+    color: var(--frame, #0f172a);
+    border: 0.4mm solid var(--frame, #0f172a);
+  }
+  body.ink-saver .power-box {
+    background: #ffffff;
+    color: #0f172a;
+  }
+  body.ink-saver .card.shared-back {
+    background: #0f172a;
+    color: #f8fafc;
+  }
+
+  body.ink-saver .card.fullart {
+    background: #ffffff;
+    border: 0.4mm dashed #475569;
+  }
+  body.ink-saver .fullart-bleed {
+    border-color: #ffffff;
+    background: #f8fafc;
+  }
+  body.ink-saver .fullart-art {
+    opacity: 0.42;
+    filter: contrast(1.05) brightness(1.12);
+  }
+  body.ink-saver .fullart-vignette {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.75) 100%);
+  }
+  body.ink-saver .fullart-header,
+  body.ink-saver .fullart-rules-box {
+    background: rgba(255, 255, 255, 0.94);
+    color: #0f172a;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  body.ink-saver .fullart-sub,
+  body.ink-saver .fullart-footer {
+    color: #334155;
+  }
+  body.ink-saver .fullart-badge {
+    background: #ffffff;
+    color: var(--frame, #0f172a);
+    border: 0.4mm solid var(--frame, #0f172a);
+  }
+  body.ink-saver .fullart-pill,
+  body.ink-saver .fullart-pwr {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: none;
+  }
+  body.ink-saver .fullart-rules-box .sector-stat {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #94a3b8;
+  }
+  body.ink-saver .cam-stamp {
+    background: rgba(255, 255, 255, 0.85);
+    color: #c2410c;
+    text-shadow: none;
   }
 
   @media print {
@@ -254,14 +538,27 @@
 </head>
 <body class="ink-saver">
   <div class="toolbar">
-    <h1>RIFT RAGE PnP</h1>
+    <h1>RIFT RAGE V2 PnP (63.5×88.9mm)</h1>
+    <div class="group" role="tablist" aria-label="Deck Filter">
+      <button type="button" class="tab-btn active" data-cat="ALL">All</button>
+      <button type="button" class="tab-btn" data-cat="BOARDS">Faction Boards (6)</button>
+      <button type="button" class="tab-btn" data-cat="FACTION_DECKS">Faction Decks (72)</button>
+      <button type="button" class="tab-btn" data-cat="SHARED">Shared Deck (48)</button>
+      <button type="button" class="tab-btn" data-cat="SECTORS">Central Sectors (12)</button>
+      <button type="button" class="tab-btn" data-cat="REFS">Reference Cards (2)</button>
+    </div>
     <div class="group">
-      <label><input type="checkbox" id="chk-era1" checked> Era I (25)</label>
-      <label><input type="checkbox" id="chk-era2" checked> Era II (25)</label>
-      <label><input type="checkbox" id="chk-era3" checked> Era III (25)</label>
-      <label><input type="checkbox" id="chk-sectors" checked> Sectors (12)</label>
-      <label><input type="checkbox" id="chk-factions" checked> Factions + Sigs (12)</label>
+      <select id="sel-faction" title="Filter Faction Decks">
+        <option value="ALL">Faction: ALL (6×12)</option>
+        <option value="F01">F01: CATS (12)</option>
+        <option value="F02">F02: JANUSZ (12)</option>
+        <option value="F03">F03: BABCIA (12)</option>
+        <option value="F04">F04: VHS (12)</option>
+        <option value="F05">F05: TRASH (12)</option>
+        <option value="F06">F06: PIGEON (12)</option>
+      </select>
       <label><input type="checkbox" id="chk-expand" checked> Expand Qty</label>
+      <label><input type="checkbox" id="chk-backs"> Card Backs Sheet</label>
       <label><input type="checkbox" id="chk-ink" checked> Ink-Saver White</label>
     </div>
     <div class="group">
@@ -269,6 +566,8 @@
         <input type="file" id="csv-upload" accept=".csv" style="display:none" />
       </label>
       <button class="primary" onclick="window.print()">Print / Save PDF (100% Scale)</button>
+      <a class="nav-link" id="link-studio" href="../app/index.html">Web Studio</a>
+      <a class="nav-link" href="../docs/v1_export.html">V2 Booklet</a>
     </div>
     <div class="stats" id="stats"></div>
   </div>
@@ -276,206 +575,224 @@
   <div class="sheets-wrap" id="sheets"></div>
 
 <script>
-const DRAFT_CARDS = [
-  {id:'C01',era:'Era I',qty:3,name:'Brutal Ambush',type:'Combat',cost:'0',power:'+3',rules:'Pure sudden violence.',flavor:'Hit first; negotiate with the crater.'},
-  {id:'C02',era:'Era I',qty:2,name:'Spiteful Martyr',type:'Combat',cost:'0',power:'+1',rules:'If you lose: steal 2 Glory from the winner.',flavor:"I'm taking your victory points with me."},
-  {id:'C03',era:'Era I',qty:2,name:'Rift Knife',type:'Combat',cost:'0',power:'+2',rules:'Before Combat: snap 1 Curse Ring onto an enemy unit in this Sector.',flavor:'Tagged for future regret.'},
-  {id:'C04',era:'Era I',qty:2,name:'Tactical Bluff',type:'Combat',cost:'0',power:'+0',rules:'If you lose: gain +2 Energy and +2 Glory.',flavor:'Thanks for wasting your best card.'},
-  {id:'C05',era:'Era I',qty:3,name:'Hex-Spike Parasite',type:'Sabotage',cost:'1',power:'',rules:'Snap 1 Curse Ring onto any enemy unit; steal 1 Energy from its owner.',flavor:'It latches right onto the spine.'},
-  {id:'C06',era:'Era I',qty:2,name:'Destabilize Sector',type:'Sabotage',cost:'1',power:'',rules:'Stack +2 Collapse Rings onto any 1 Sector.',flavor:'Kick the load-bearing reality pillar.'},
-  {id:'C07',era:'Era I',qty:2,name:'Friendly Fire',type:'Sabotage',cost:'1',power:'',rules:'Move up to 2 enemy Grunts from 1 Sector to adjacent Sectors of your choice.',flavor:'Who rerouted the teleporter?!'},
-  {id:'C08',era:'Era I',qty:3,name:'Exoskeleton Rig',type:'Upgrade',cost:'1',power:'',rules:'Snap 1 Buff Ring (+2 Power) onto one of your units and gain +1 Glory.',flavor:'Bolted on without anesthesia.'},
-  {id:'C09',era:'Era I',qty:2,name:'Scavenger Protocol',type:'Upgrade',cost:'1',power:'',rules:'Tuck under Faction Board: whenever a Sector collapses where you have a unit, gain +2 bonus Glory.',flavor:"One man's apocalypse is another's payday."},
-  {id:'C10',era:'Era I',qty:2,name:'Scheme: Bloodied Ground',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +4 Glory if at least 2 Sectors collapsed this Era.',flavor:'Let it all burn.'},
-  {id:'C11',era:'Era I',qty:1,name:'Scheme: Walking Pinatas',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +4 Glory if opponents have 2+ Curse Rings on the board.',flavor:'Share the misery.'},
-  {id:'C12',era:'Era I',qty:1,name:'Scheme: Glorious Ruin',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +5 Glory if you have 0 units on the board.',flavor:'Nothing left to lose.'},
-
-  {id:'C13',era:'Era II',qty:3,name:'Orbital Haymaker',type:'Combat',cost:'0',power:'+4',rules:'Heavy drop-pod impact.',flavor:'Subtlety is overrated.'},
-  {id:'C14',era:'Era II',qty:2,name:"Loki's Ledger",type:'Combat',cost:'0',power:'+2',rules:'If you lose: steal 3 Glory from the winner and destroy 1 of their Grunts here.',flavor:'Winning was your worst mistake.'},
-  {id:'C15',era:'Era II',qty:2,name:'Bounty Sniper',type:'Combat',cost:'0',power:'+3',rules:'Before Combat: destroy 1 enemy Grunt wearing a Curse Ring here and claim its +2 Glory Bounty.',flavor:'Nothing personal—just the spiky ring.'},
-  {id:'C16',era:'Era II',qty:2,name:'Energy Vampire',type:'Combat',cost:'0',power:'+2',rules:'Before Combat: steal 2 Energy from 1 opponent participating in this Raid.',flavor:'Your dial looks much better on zero.'},
-  {id:'C17',era:'Era II',qty:3,name:'Plague Payload',type:'Sabotage',cost:'1',power:'',rules:'Snap 1 Curse Ring onto up to 2 different enemy units in the same Sector.',flavor:'Double the spikes; double the salt.'},
-  {id:'C18',era:'Era II',qty:2,name:'Controlled Demolition',type:'Sabotage',cost:'2',power:'',rules:'Stack +3 Collapse Rings onto any 1 Sector (may trigger immediate Collapse!).',flavor:'Fire in the rift!'},
-  {id:'C19',era:'Era II',qty:2,name:'Hijack Upgrade',type:'Sabotage',cost:'1',power:'',rules:'Remove 1 Buff Ring from any enemy unit and snap it onto one of your units.',flavor:'Yoink.'},
-  {id:'C20',era:'Era II',qty:2,name:'Apex Mutation',type:'Upgrade',cost:'2',power:'',rules:'Snap 2 Buff Rings (+4 total Power) onto 1 of your units.',flavor:'Extra arms sold separately.'},
-  {id:'C21',era:'Era II',qty:2,name:'Sadistic Engine',type:'Upgrade',cost:'1',power:'',rules:'Tuck under Faction Board: whenever you snap a Curse Ring onto an enemy, gain +2 Glory.',flavor:'Schadenfreude monetized.'},
-  {id:'C22',era:'Era II',qty:1,name:'Vulture Thrusters',type:'Upgrade',cost:'1',power:'',rules:'Tuck under Faction Board: during Call to Arms you may pull 1 unit from ANY Sector.',flavor:'Always crashing the party.'},
-  {id:'C23',era:'Era II',qty:2,name:'Scheme: King of the Wreckage',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +6 Glory if you have the most Power in the tallest Tower Sector.',flavor:'Stand tall on the edge of doom.'},
-  {id:'C24',era:'Era II',qty:2,name:'Scheme: Scorched Martyr',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +6 Glory if your Champion was destroyed at least once this Era.',flavor:'Witness me!'},
-
-  {id:'C25',era:'Era III',qty:3,name:'Nova Strike',type:'Combat',cost:'0',power:'+6',rules:'Cataclysmic finishing blow.',flavor:'No survivors; no apologies.'},
-  {id:'C26',era:'Era III',qty:2,name:'Mutually Assured Ruin',type:'Combat',cost:'0',power:'+3',rules:'If you lose: destroy ALL units in this Sector (including Champions!).',flavor:"If I can't have it nobody can."},
-  {id:'C27',era:'Era III',qty:2,name:'Eldritch Eclipse',type:'Combat',cost:'0',power:'+4',rules:'Before Combat: cancel the text abilities of all other revealed Combat cards.',flavor:'Your clever trick just died in the dark.'},
-  {id:'C28',era:'Era III',qty:2,name:'Parasite Detonation',type:'Combat',cost:'0',power:'+2',rules:'Gains +3 extra Power for EACH Curse Ring currently in this Sector.',flavor:'Every spike is a detonator.'},
-  {id:'C29',era:'Era III',qty:2,name:'Trigger the Cataclysm',type:'Sabotage',cost:'2',power:'',rules:'Immediately COLLAPSE any Sector that currently has at least 2 Collapse Rings!',flavor:'Why wait for fate?'},
-  {id:'C30',era:'Era III',qty:3,name:'Curse Barrage',type:'Sabotage',cost:'1',power:'',rules:'Snap 1 Curse Ring onto 1 unit belonging to EVERY opponent on the board.',flavor:'You get a curse! And YOU get a curse!'},
-  {id:'C31',era:'Era III',qty:2,name:'Proxy War',type:'Sabotage',cost:'1',power:'',rules:'Force an immediate Raid in a Sector where you have 0 units; you choose who is the Raider.',flavor:'Fight for my amusement.'},
-  {id:'C32',era:'Era III',qty:2,name:'Grand Larceny',type:'Sabotage',cost:'2',power:'',rules:'Steal 3 Glory from the player currently in 1st place (or tied for 1st).',flavor:'Tall poppies get harvested.'},
-  {id:'C33',era:'Era III',qty:2,name:'Omega Carapace',type:'Upgrade',cost:'2',power:'',rules:'Snap 2 Buff Rings (+4 Power) onto your Champion; it ignores Curse Ring Power penalties.',flavor:'Unstoppable juggernaut.'},
-  {id:'C34',era:'Era III',qty:1,name:'Rift Overlord',type:'Upgrade',cost:'1',power:'',rules:'Tuck under Faction Board: whenever ANY unit is destroyed anywhere, gain +1 Glory.',flavor:'The galaxy feeds the throne.'},
-  {id:'C35',era:'Era III',qty:2,name:'Scheme: Total Domination',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +8 Glory if you have the most Power in at least 2 active Sectors.',flavor:'Bow before the final empire.'},
-  {id:'C36',era:'Era III',qty:2,name:'Scheme: Chaos Avatar',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +8 Glory if at least 4 Curse Rings are on the board.',flavor:'Pure unmitigated table chaos.'}
-];
-
-const SECTORS = [
-  {id:'S01',pack:'Eldritch Void',name:"Sunken Spire of R'lyeh",h:5,vp:'6 / 3 / 1',raid:'+2 Glory',twist:'Each player with a unit here snaps 1 Curse Ring onto any rival unit on the map.',flavor:'Non-Euclidean stone oozes starlight.'},
-  {id:'S02',pack:'Eldritch Void',name:'Whispering Ossuary',h:4,vp:'5 / 3 / 1',raid:'+1 Energy & +1 Glory',twist:'1st place must destroy 1 of their units on another Sector or give 2 Glory to 2nd place.',flavor:'The bones remember every betrayal.'},
-  {id:'S03',pack:'Eldritch Void',name:'Altar of the Blind God',h:4,vp:'7 / 2 / 0',raid:'Snap 1 Curse Ring on any enemy',twist:'All players with 0 units here gain +1 Energy on their Rage Dial.',flavor:'Madness pays best from a safe distance.'},
-  {id:'S04',pack:'Eldritch Void',name:'Non-Euclidean Library',h:5,vp:'5 / 4 / 2',raid:'Return 1 card from Era discard to hand',twist:'2nd place steals 1 Glory from 1st place before vaporizing.',flavor:'Knowledge is power; plagiarism is faster.'},
-  {id:'S05',pack:'Eldritch Void',name:'Chasm of Crawling Chaos',h:4,vp:'6 / 3 / 2',raid:'+1 Collapse Ring on any Sector',twist:'Stack +1 Collapse Ring onto BOTH adjacent Sectors immediately!',flavor:'One crack splits the whole cosmos.'},
-  {id:'S06',pack:'Eldritch Void',name:'Star-Spawn Nursery',h:5,vp:'6 / 4 / 1',raid:'Snap 1 Buff Ring on your unit here',twist:'Every Curse Ring on units here pays +3 Bounty Glory to 1st place.',flavor:"Don't touch the glowing eggs."},
-  {id:'S07',pack:'Derelict Mega-Station',name:'Leaking Fusion Core',h:4,vp:'7 / 3 / 1',raid:'+2 Energy',twist:'Chain Reaction: destroy 1 Grunt in each adjacent Sector.',flavor:'Warning: containment integrity 4%.'},
-  {id:'S08',pack:'Derelict Mega-Station',name:'Airlock Bay 09',h:4,vp:'5 / 3 / 1',raid:'Push 1 enemy unit to an adjacent Sector',twist:'1st place may evacuate 1 unit here to an adjacent Sector instead of vaporizing it.',flavor:'In space nobody hears you rage-quit.'},
-  {id:'S09',pack:'Derelict Mega-Station',name:'Black-Market Medbay',h:5,vp:'6 / 3 / 2',raid:'Snap 1 Buff Ring on your unit here',twist:'Remove all Curse Rings from the entire map; owners lose 1 Glory per ring removed.',flavor:'Side effects include sudden bankruptcy.'},
-  {id:'S10',pack:'Derelict Mega-Station',name:'Cryo-Vault Zeta',h:5,vp:'5 / 4 / 2',raid:'Deploy 1 free Grunt here',twist:'1st and 2nd place each immediately gain +1 Energy.',flavor:'Freshly thawed and furiously armed.'},
-  {id:'S11',pack:'Derelict Mega-Station',name:'Orbital Targeting Array',h:4,vp:'6 / 2 / 1',raid:'+2 Glory',twist:'1st place destroys any 1 enemy Grunt anywhere on the map.',flavor:'Smile for the orbital laser.'},
-  {id:'S12',pack:'Derelict Mega-Station',name:'Gravity Well Hub',h:6,vp:'8 / 4 / 2',raid:'+2 Glory & +1 Collapse Ring here',twist:'Before scoring pull 1 unit from each adjacent Sector into this Sector!',flavor:'Everything falls inward eventually.'}
-];
-
-const FACTIONS = [
-  {id:'F01',name:'Void-Touched Cultists',theme:'Lovecraftian Eldritch',color:'#6D28D9',tag:'VOID',
-   passive:'Martyrdom Engine: Whenever your unit is destroyed in a Raid or Collapse, gain +1 Glory.',
-   champ:'Herald of Unmaking (Pwr 3, Cost 2): On Death, stack +1 Collapse Ring here & destroy 1 enemy Grunt here.',
-   flaw:'',
-   sigA:{name:'Blasphemous Bargain',type:'Combat',cost:'0',power:'+1',rules:'If you lose this Raid, steal 2 Glory from the winner & snap 1 Curse Ring onto their strongest unit here.'},
-   sigB:{name:'Accelerate the Rift',type:'Action',cost:'1',power:'',rules:'Destroy 1 of your Grunts anywhere to stack +2 Collapse Rings onto its Sector.'}},
-  {id:'F02',name:'Orbital Repo Syndicate',theme:'Sci-Fi Hyper-Capitalists',color:'#D97706',tag:'REPO',
-   passive:'Hostile Takeover: Whenever an opponent Raids a Sector with your units, steal 1 Energy from them first.',
-   champ:'Debt Collector Mech (Pwr 3, Cost 2): On Deploy, snap 1 Curse Ring on an enemy here (or steal 1 Glory).',
-   flaw:'',
-   sigA:{name:'Asset Seizure',type:'Sabotage',cost:'1',power:'',rules:'Steal 1 Buff Ring from any enemy & snap it onto yours, OR force 1 opponent to pay 2 Energy or lose 2 Glory.'},
-   sigB:{name:'Mercenary Contract',type:'Combat',cost:'0',power:'+3',rules:'Clean orbital firepower. No strings attached.'}},
-  {id:'F03',name:'Bio-Swarm Xenomorphs',theme:'Eldritch Sci-Fi Parasites',color:'#059669',tag:'SWARM',
-   passive:'Parasitic Bloom: Whenever you snap a Curse Ring onto an enemy unit, immediately gain +1 Energy.',
-   champ:'Brood Sovereign (Pwr 3, Cost 2): Enemy units here cost +1 extra Energy to March out; +1 Power per Curse Ring here.',
-   flaw:'',
-   sigA:{name:'Spore Burst',type:'Sabotage',cost:'1',power:'',rules:'Snap 1 Curse Ring onto up to 2 different enemy units in the same Sector.'},
-   sigB:{name:'Consume the Host',type:'Combat',cost:'0',power:'+2',rules:'Before Combat: destroy 1 enemy Grunt wearing a Curse Ring here & claim its +2 Glory Bounty.'}},
-  {id:'F04',name:'Feral Middle-Managers',theme:'Smash-Up Corporate Chaos',color:'#E11D48',tag:'SYNC',
-   passive:'Take Credit Upstairs: You win all ties in Raids and Sector Collapses instead of everyone losing.',
-   champ:'Regional Vice-Warlord (Pwr 3, Cost 3): Once/Era (0 Energy), force an opponent here to spend 1 Energy.',
-   flaw:'Flaw: Champion costs 3 Energy to Deploy.',
-   sigA:{name:'Hostile Restructuring',type:'Sabotage',cost:'1',power:'',rules:'Move up to 2 enemy units from 1 Sector to adjacent Sectors of your choice.'},
-   sigB:{name:'Synergy Pivot',type:'Combat',cost:'0',power:'+2',rules:"Before Combat: replace this card's +2 Power with the printed Power of an opponent's revealed Combat card."}}
-];
+/* @SSOT:PNP_DATA:START */
+// AUTO-GENERATED FROM spec/core_rules.json + engine/game_data.mjs
+const CORE_RULES = {"version":"2.0.0","gameName":"RIFT RAGE","edition":"V2 Unstable Rift Edition","players":{"min":3,"max":5,"primary":4},"playtimeMinutes":"20-30","cardSizeMm":{"w":63.5,"h":88.9},"hp":{"starting":20,"max":25,"riftEscalationCap":3},"board":{"centralSectors":1,"maxCrew":4,"maxBoosts":3,"maxCursesPerPlayer":3,"handLimit":7,"startingHandSize":4,"drawPerTurn":{"faction":1,"shared":1},"passBonusSharedDraw":1,"powerRiserBonus":2},"crown":{"minPowerToHold":1,"holderWinsTies":true},"seatEquity":{"seat1SkipRound1Strike":true,"startingHandBySeat":[4,4,4,5,5],"startingHpDeltaBySeat":[0,0,0,0,0]},"decks":{"factionDeckSize":12,"factionUniqueDesigns":6,"sharedDeckSize":48,"sharedUniqueDesigns":24,"sectorsCount":12},"hardware":{"hpDialRange":"0-25","centralHeatTower":true,"heatRingHeight":1,"powerRiserBonus":2,"dominanceCrownMarksLeader":true,"curseTokenMarksCurse":true},"sleeves":{"factionDecks":"6x12 (72x Color-Coded)","sharedDeck":"48x Black","sectors":"12x Blue","factionsAndRefs":"8x Clear/Gold (6 Boards + 2 Refs)"},"designGuardrails":{"maxAbilityWords":20,"maxDirectDamagePerCard":5,"zeroEnergyMath":true,"zeroClipHardware":true,"noPermanentUnitLoss":true,"noUncompensatedForcedDiscard":true},"balance":{"primaryPlayerCount":4,"winRateTolerancePct":6,"fpaMaxDeltaPct":6,"deadCardMinPlayRatePct":0.5,"autoIncludeMaxWinRatePct":45,"smokeGames":300,"auditGames":600},"safety":{"maxRoundsSafetyCap":30}};
+const FACTIONS = [{"id":"F01","name":"Space Cats","theme":"Feline Orbital Hegemony","color":"#EC4899","tag":"CATS","art":"../assets/art/F01_board.png","sigAArt":"../assets/art/F01_sigA.png","sigBArt":"../assets/art/F01_sigB.png","passiveName":"Knock It Off","passiveRules":"First Strike each turn: destroy 1 target Boost (or +1 HP) and add +1 Heat.","bossName":"Admiral Whiskers","playstyle":"Chaotic board shover that accelerates Sector Heat, sheds enemy Boosts, and bounces Admiral Whiskers back with Nine Lives.","deck":[{"id":"F01-1","qty":1,"name":"Admiral Whiskers","type":"Crew","atk":4,"isBoss":true,"isBomb":false,"effect":"CAT_WHISKERS","art":"../assets/art/F01_board.png","rules":"ATK 4. First time destroyed, stays in your Stable and heals 2 HP.","flavor":"Nine lives and zero respect for gravity."},{"id":"F01-2","qty":3,"name":"Alley Scrapper","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F01_board.png","rules":"ATK 2. Claws out, eyes wide.","flavor":"Hisses at laser pointers."},{"id":"F01-3","qty":2,"name":"If I Fits, I Sits","type":"Boost","atk":0,"boostPower":2,"isBoss":false,"isBomb":true,"effect":"CAT_FITS","art":"../assets/art/F01_sigA.png","rules":"+2 Strike Power. On Play: heal 2 HP.","flavor":"If the box is hot, the cat claims it."},{"id":"F01-4","qty":2,"name":"3 AM Zoomies","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"CAT_ZOOMIES","art":"../assets/art/F01_sigB.png","rules":"Deal 3 HP to one rival, add +1 Heat Ring, draw 1 Shared.","flavor":"Mach 3 across the sleeping captain."},{"id":"F01-5","qty":2,"name":"Hairball Curse","type":"Curse","atk":0,"isBoss":false,"isBomb":false,"effect":"CURSE_BURN_1_ATK_1","art":"../assets/art/F01_board.png","rules":"Victim has -1 Strike Power and loses 1 HP at Start of Turn.","flavor":"Wet crunch inside your space boot."},{"id":"F01-6","qty":2,"name":"Cat Reflexes","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":false,"effect":"INST_NOPE_HEAL2","art":"../assets/art/F01_board.png","rules":"NOPE! Cancel any card or Strike and heal 2 HP.","flavor":"Always lands upright."}]},{"id":"F02","name":"Janusze Biznesu","theme":"Januszex Intergalactic Sp. z o.o.","color":"#EAB308","tag":"JANUSZ","art":"../assets/art/F02_board.png","sigAArt":"../assets/art/F02_sigA.png","sigBArt":"../assets/art/F02_sigB.png","passiveName":"Cebula Deal","passiveRules":"When a rival plays a Boss Crew, heal 2 HP. Strikes deal +1 HP to Crown Holder.","bossName":"Prezes w Passacie B5 TDI","playstyle":"Frugal diesel-powered syndicate that taxes the Crown Holder, steals Boosts for management, and vetoes raises with NOPE!","deck":[{"id":"F02-1","qty":1,"name":"Prezes w Passacie B5 TDI","type":"Crew","atk":3,"isBoss":true,"isBomb":false,"effect":"JANUSZ_PASSAT","art":"../assets/art/F02_board.png","rules":"ATK 3. On Play: add +1 Heat. +1 ATK per Heat Ring (max +2).","flavor":"Wyciety DPF and 480k on the clock."},{"id":"F02-2","qty":3,"name":"Stazysta za Bog Zaplac","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F02_board.png","rules":"ATK 2. Unpaid internship counts as experience.","flavor":"Coffee is a privilege, Areczek."},{"id":"F02-3","qty":2,"name":"Areczku, dla Zarzadu...","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"JANUSZ_ZARZAD","art":"../assets/art/F02_sigA.png","rules":"Steal 1 Boost from the leader (or 2 HP) and heal 2 HP.","flavor":"Bonuses are strictly for upper management."},{"id":"F02-4","qty":2,"name":"Nie Ma Na Podwyzki","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":true,"effect":"INST_NOPE_BURN2","art":"../assets/art/F02_sigB.png","rules":"NOPE! Cancel a card or Strike and deal 2 HP to its player.","flavor":"Tough quarter, maybe next fiscal year."},{"id":"F02-5","qty":2,"name":"Faktura VAT","type":"Curse","atk":0,"isBoss":false,"isBomb":false,"effect":"CURSE_BURN_1_ATK_1","art":"../assets/art/F02_board.png","rules":"Victim has -1 Strike Power and loses 1 HP at Start of Turn.","flavor":"Net 90 days payable in tears."},{"id":"F02-6","qty":2,"name":"Rozmowa Roczna","type":"Boost","atk":0,"boostPower":1,"isBoss":false,"isBomb":false,"effect":"BOOST_HEAL_1_PWR_1","art":"../assets/art/F02_board.png","rules":"+1 Strike Power. Start of Turn: heal 1 HP.","flavor":"We are a family here."}]},{"id":"F03","name":"Babcia Pierogi Cartel","theme":"Thermonuclear Kitchen Syndicate","color":"#F97316","tag":"BABCIA","art":"../assets/art/F03_board.png","sigAArt":"../assets/art/F03_sigA.png","sigBArt":"../assets/art/F03_sigB.png","passiveName":"You Look Too Thin!","passiveRules":"Whenever your Crew leaves play or you take 4+ Strike damage, heal 2 HP.","bossName":"Babcia Jadzia","playstyle":"Unkillable kitchen cartel that sustains through borscht healing, food-coma Curses, and Flying Slipper counter-burns.","deck":[{"id":"F03-1","qty":1,"name":"Babcia Jadzia","type":"Crew","atk":3,"isBoss":true,"isBomb":false,"effect":"BABCIA_JADZIA","art":"../assets/art/F03_board.png","rules":"ATK 3. On Play: heal 2 HP. On Leave: deal 2 HP to rivals.","flavor":"Nobody leaves this orbit hungry."},{"id":"F03-2","qty":3,"name":"Pierogi Apprentice","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"BABCIA_APPRENTICE","art":"../assets/art/F03_board.png","rules":"ATK 2. When destroyed, heal 1 HP.","flavor":"Pinching dough at sublight speed."},{"id":"F03-3","qty":2,"name":"Eat Everything On Your Plate!","type":"Curse","atk":0,"isBoss":false,"isBomb":true,"effect":"CURSE_FEAST","art":"../assets/art/F03_sigA.png","rules":"Food Coma: victim has -2 Strike Power and loses 1 HP each turn.","flavor":"There is still a third helping."},{"id":"F03-4","qty":2,"name":"Flying Slipper","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":true,"effect":"INST_NOPE_BURN2","art":"../assets/art/F03_sigB.png","rules":"NOPE! Cancel a Strike or Card and deal 2 HP to its player.","flavor":"Heat-seeking orthopedic fury."},{"id":"F03-5","qty":2,"name":"Bottomless Borscht","type":"Boost","atk":0,"boostPower":1,"isBoss":false,"isBomb":false,"effect":"BOOST_HEAL_1_PWR_1","art":"../assets/art/F03_board.png","rules":"+1 Strike Power. Start of Turn: heal 1 HP.","flavor":"Simmering since 1985."},{"id":"F03-6","qty":2,"name":"Kitchen Guilt","type":"Action","atk":0,"isBoss":false,"isBomb":false,"effect":"BABCIA_GUILT","art":"../assets/art/F03_board.png","rules":"Heal 2 HP and deal 3 HP to highest-HP rival.","flavor":"I stayed up all night cooking!"}]},{"id":"F04","name":"Haunted VHS Ghosts","theme":"Be Kind, Rewind Poltergeists","color":"#A855F7","tag":"VHS","art":"../assets/art/F04_board.png","sigAArt":"../assets/art/F04_sigA.png","sigBArt":"../assets/art/F04_sigB.png","passiveName":"Unrewound Static","passiveRules":"Once per turn when you play a Curse or add Heat, zap rivals 1 HP and heal 1.","bossName":"The 1987 Tracking Error","playstyle":"Curse-heavy analog haunt that stacks Heat Rings, drains rivals with static burn, and freezes turns with Freeze Frame.","deck":[{"id":"F04-1","qty":1,"name":"The 1987 Tracking Error","type":"Crew","atk":3,"isBoss":true,"isBomb":false,"effect":"VHS_TRACKING","art":"../assets/art/F04_board.png","rules":"ATK 3. +1 ATK per Heat Ring on Central Sector (max +2).","flavor":"Adjust tracking until reality tears."},{"id":"F04-2","qty":3,"name":"CRT Poltergeist","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F04_board.png","rules":"ATK 2. Static whispers at 60Hz.","flavor":"Never leave the set on channel 3."},{"id":"F04-3","qty":2,"name":"Overdue Late Fee","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"VHS_LATEFEE","art":"../assets/art/F04_sigA.png","rules":"Attach Static Curse (-1 HP/turn) to up to 2 rivals and add +1 Heat.","flavor":"Be kind, rewind, or bleed."},{"id":"F04-4","qty":2,"name":"Freeze Frame","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":true,"effect":"INST_NOPE_HEAL1_DRAW1","art":"../assets/art/F04_sigB.png","rules":"NOPE! Cancel a Strike or Card, heal 1 HP, draw 1 Shared.","flavor":"Paused right before the crash."},{"id":"F04-5","qty":2,"name":"Tracked Tape Curse","type":"Curse","atk":0,"isBoss":false,"isBomb":false,"effect":"CURSE_BURN_1_ATK_1","art":"../assets/art/F04_board.png","rules":"Victim has -1 Strike Power and loses 1 HP at Start of Turn.","flavor":"Magnetic ribbon tangled around your neck."},{"id":"F04-6","qty":2,"name":"Magnetic Rewind","type":"Action","atk":0,"isBoss":false,"isBomb":false,"effect":"VHS_REWIND","art":"../assets/art/F04_board.png","rules":"Return 1 enemy Crew or Boost to hand and deal 3 HP.","flavor":"Rewinding your board state back to zero."}]},{"id":"F05","name":"Bureaucratic Raccoons","theme":"Intergalactic Trash-Audit Authority","color":"#10B981","tag":"TRASH","art":"../assets/art/F05_board.png","sigAArt":"../assets/art/F05_sigA.png","sigBArt":"../assets/art/F05_sigB.png","passiveName":"Surprise Tax Audit","passiveRules":"When struck by a rival, deal 1 HP back to the attacker.","bossName":"Senior Auditor Trash-Panda","playstyle":"Spiky audit syndicate that punishes attackers, confiscates rival assets with Form 1099, and torches tables with Dumpster Fire.","deck":[{"id":"F05-1","qty":1,"name":"Senior Auditor Trash-Panda","type":"Crew","atk":3,"isBoss":true,"isBomb":false,"effect":"TRASH_AUDITOR","art":"../assets/art/F05_board.png","rules":"ATK 3. On Play: deal 1 HP to each living rival.","flavor":"Line 14b says your wallet is ours."},{"id":"F05-2","qty":3,"name":"Permit Clerk","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F05_board.png","rules":"ATK 2. Denied in triplicate.","flavor":"Form 88 requires a stamped selfie."},{"id":"F05-3","qty":2,"name":"Form 1099-CONFISCATE","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"TRASH_CONFISCATE","art":"../assets/art/F05_sigA.png","rules":"Steal 1 Boost or non-Boss Crew from a rival (or deal 3 HP).","flavor":"Asset seizure is 99% of the law."},{"id":"F05-4","qty":2,"name":"Dumpster Fire","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"TRASH_DUMPSTER","art":"../assets/art/F05_sigB.png","rules":"Deal 2 HP to one rival and 1 HP to all other rivals.","flavor":"Clean, ruthless flaming-bin diplomacy."},{"id":"F05-5","qty":2,"name":"Red Tape","type":"Curse","atk":0,"isBoss":false,"isBomb":false,"effect":"CURSE_ATK_2","art":"../assets/art/F05_board.png","rules":"Victim has -2 Strike Power while cursed.","flavor":"Please hold for 47 business days."},{"id":"F05-6","qty":2,"name":"Paper Shredder","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":false,"effect":"INST_NOPE","art":"../assets/art/F05_board.png","rules":"NOPE! Shred any card played or cancel an incoming Strike.","flavor":"What evidence?"}]},{"id":"F06","name":"Disco Pigeon Mafia","theme":"Funkadelic Rooftop Syndicate","color":"#06B6D4","tag":"PIGEON","art":"../assets/art/F06_board.png","sigAArt":"../assets/art/F06_sigA.png","sigBArt":"../assets/art/F06_sigB.png","passiveName":"Zero-Fucks Strut","passiveRules":"You win ALL Dominance Crown ties automatically and ignore the first Curse damage each turn.","bossName":"Don Coo-leone","playstyle":"Crown-hogging disco mobsters who win every power tie, shrug off Curses, and bounce strikes with Mirror-Ball Copycat.","deck":[{"id":"F06-1","qty":1,"name":"Don Coo-leone","type":"Crew","atk":2,"isBoss":true,"isBomb":false,"effect":"PIGEON_DON","art":"../assets/art/F06_board.png","rules":"ATK 2. On Play: drop a +2 Power Boost into your Stable.","flavor":"An offer with extra breadcrumbs."},{"id":"F06-2","qty":3,"name":"Rooftop Bouncer","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F06_board.png","rules":"ATK 2. Velvet rope stays shut.","flavor":"No disco shoes, no entry."},{"id":"F06-3","qty":2,"name":"Windshield Special","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"PIGEON_SPLASH","art":"../assets/art/F06_sigA.png","rules":"Deal 2 HP to target rival and attach a Windshield Curse (-1 HP/turn).","flavor":"Freshly waxed sedan, ruined in seconds."},{"id":"F06-4","qty":2,"name":"Mirror-Ball Copycat","type":"Instant","atk":0,"reactsTo":"STRIKE_OR_TARGET","isBoss":false,"isBomb":true,"effect":"INST_DEFLECT_HEAL1","art":"../assets/art/F06_sigB.png","rules":"Deflect! Redirect a Strike or targeted card to another rival; heal 1 HP.","flavor":"Right back at you, baby."},{"id":"F06-5","qty":2,"name":"Glitter Fever","type":"Boost","atk":0,"boostPower":2,"isBoss":false,"isBomb":false,"effect":"BOOST_PWR_2_ONPLAY_HEAL1","art":"../assets/art/F06_board.png","rules":"+2 Strike Power. On Play: heal 1 HP.","flavor":"Sequins are forever."},{"id":"F06-6","qty":2,"name":"Bread Crumb Bribe","type":"Action","atk":0,"isBoss":false,"isBomb":false,"effect":"DRAW2_HEAL2","art":"../assets/art/F06_board.png","rules":"Draw 2 Shared cards and heal 2 HP.","flavor":"Sourdough opens every door."}]}];
+const SECTORS = [{"id":"S01","pack":"Eldritch Void","name":"Sunken Spire of R'lyeh","art":"../assets/art/S01.png","heatLimit":3,"crownPerkLabel":"Crown: Deal 1 HP to all rivals.","detonateLabel":"Detonate: Rivals take Rift Burn and +1 Curse Mine.","flavor":"Non-Euclidean stone oozes starlight."},{"id":"S02","pack":"Eldritch Void","name":"Whispering Ossuary","art":"../assets/art/S02.png","heatLimit":3,"crownPerkLabel":"Crown: Heal 1 HP.","detonateLabel":"Detonate: Rivals take 2 HP plus Rift Burn.","flavor":"The bones remember every betrayal."},{"id":"S03","pack":"Eldritch Void","name":"Altar of the Blind God","art":"../assets/art/S03.png","heatLimit":3,"crownPerkLabel":"Crown: Draw 1 Shared card.","detonateLabel":"Detonate: Rivals take Rift Burn; lowest-HP heals 2.","flavor":"Madness pays best from a safe distance."},{"id":"S04","pack":"Eldritch Void","name":"Non-Euclidean Library","art":"../assets/art/S04.png","heatLimit":4,"crownPerkLabel":"Crown: Draw 1 Shared card.","detonateLabel":"Detonate: Rivals take Rift Burn; Crown draws 1 card.","flavor":"Knowledge is power; plagiarism is faster."},{"id":"S05","pack":"Eldritch Void","name":"Chasm of Crawling Chaos","art":"../assets/art/S05.png","heatLimit":3,"crownPerkLabel":"Crown: +2 Strike Power this turn.","detonateLabel":"Detonate: Everyone takes 2 HP plus Rift Burn.","flavor":"One crack splits the whole cosmos."},{"id":"S06","pack":"Eldritch Void","name":"Star-Spawn Nursery","art":"../assets/art/S06.png","heatLimit":4,"crownPerkLabel":"Crown: +1 Strike Power and heal 1 HP.","detonateLabel":"Detonate: Rivals lose 1 non-Boss Crew plus Rift Burn.","flavor":"Don't touch the glowing eggs."},{"id":"S07","pack":"Derelict Mega-Station","name":"Leaking Fusion Core","art":"../assets/art/S07.png","heatLimit":3,"crownPerkLabel":"Crown: +2 Strike Power this turn.","detonateLabel":"Detonate: Fusion blast deals 2 HP plus Rift Burn to all.","flavor":"Warning: containment integrity 4%."},{"id":"S08","pack":"Derelict Mega-Station","name":"Airlock Bay 09","art":"../assets/art/S08.png","heatLimit":3,"crownPerkLabel":"Crown: Clear 1 Curse from your Stable.","detonateLabel":"Detonate: Rivals bounce 1 Crew to hand plus Rift Burn.","flavor":"In space nobody hears you rage-quit."},{"id":"S09","pack":"Derelict Mega-Station","name":"Black-Market Medbay","art":"../assets/art/S09.png","heatLimit":4,"crownPerkLabel":"Crown: Heal 2 HP.","detonateLabel":"Detonate: Clear all Curses; rivals take 2 HP per Curse.","flavor":"Side effects include sudden bankruptcy."},{"id":"S10","pack":"Derelict Mega-Station","name":"Cryo-Vault Zeta","art":"../assets/art/S10.png","heatLimit":4,"crownPerkLabel":"Crown: Heal 1 HP and draw 1 Shared card.","detonateLabel":"Detonate: Cryo shatter deals 2 HP plus Rift Burn to rivals.","flavor":"Freshly thawed and furiously armed."},{"id":"S11","pack":"Derelict Mega-Station","name":"Orbital Targeting Array","art":"../assets/art/S11.png","heatLimit":3,"crownPerkLabel":"Crown: Deal 2 HP to highest-HP rival.","detonateLabel":"Detonate: Highest-HP rival takes 3 HP plus Rift Burn.","flavor":"Smile for the orbital laser."},{"id":"S12","pack":"Derelict Mega-Station","name":"Gravity Well Hub","art":"../assets/art/S12.png","heatLimit":4,"crownPerkLabel":"Crown: +2 Strike Power this turn.","detonateLabel":"Detonate: Rivals take Rift Burn; Crown heals 2 HP.","flavor":"Everything falls inward eventually."}];
+const SHARED_CARDS = [{"id":"SH01","qty":3,"name":"Rift Bruiser","type":"Crew","atk":2,"boostPower":0,"isBomb":false,"rules":"ATK 2. Solid frontline brawler.","flavor":"Punch first, ask dimensions later."},{"id":"SH02","qty":2,"name":"Plasma Gunner","type":"Crew","atk":3,"boostPower":0,"isBomb":false,"rules":"ATK 3. Heavy laser support.","flavor":"Runs hot and hits harder."},{"id":"SH03","qty":2,"name":"Scrap Scavenger","type":"Crew","atk":1,"boostPower":0,"isBomb":false,"rules":"ATK 1. On Play: draw 1 Shared card.","flavor":"One bot trash is another bot treasure."},{"id":"SH04","qty":2,"name":"Shield Drone","type":"Crew","atk":1,"boostPower":0,"isBomb":false,"rules":"ATK 1. On Play: heal 2 HP.","flavor":"Beep boop, trauma patched."},{"id":"SH05","qty":2,"name":"Pyro Saboteur","type":"Crew","atk":2,"boostPower":0,"isBomb":false,"rules":"ATK 2. On Play: add +1 Heat Ring to the Sector.","flavor":"Matches sold separately."},{"id":"SH06","qty":2,"name":"Void Stalker","type":"Crew","atk":2,"boostPower":0,"isBomb":false,"rules":"ATK 2. On Play: deal 1 HP to the Crown Holder.","flavor":"Heavy is the head."},{"id":"SH07","qty":3,"name":"Gold Power Riser","type":"Boost","atk":0,"boostPower":2,"isBomb":false,"rules":"+2 Strike Power while in your Stable.","flavor":"Higher ground wins fights."},{"id":"SH08","qty":2,"name":"Overclocked Core","type":"Boost","atk":0,"boostPower":1,"isBomb":false,"rules":"+1 Strike Power. Start of Turn: add +1 Heat Ring.","flavor":"Safety limiter removed."},{"id":"SH09","qty":2,"name":"Nanite Med-Bay","type":"Boost","atk":0,"boostPower":1,"isBomb":false,"rules":"+1 Strike Power. Start of Turn: heal 1 HP.","flavor":"Patching meatbags since 1986."},{"id":"SH10","qty":1,"name":"Thorns Plating","type":"Boost","atk":0,"boostPower":1,"isBomb":false,"rules":"+1 Strike Power. When struck, deal 1 HP back.","flavor":"Touch it and regret it."},{"id":"SH11","qty":2,"name":"Spiky Curse Mine","type":"Curse","atk":0,"boostPower":0,"isBomb":false,"rules":"Start of Turn: victim loses 1 HP.","flavor":"No clipping needed—just drop the bomb."},{"id":"SH12","qty":2,"name":"Rusty Shackles","type":"Curse","atk":0,"boostPower":0,"isBomb":false,"rules":"Victim has -2 Strike Power while cursed.","flavor":"Hard to swing in handcuffs."},{"id":"SH13","qty":2,"name":"Gravity Anchor","type":"Curse","atk":0,"boostPower":0,"isBomb":false,"rules":"Victim has -1 Strike Power and loses 1 HP each turn.","flavor":"Everything weighs ten tons."},{"id":"SH14","qty":1,"name":"Hot Potato Bomb","type":"Curse","atk":0,"boostPower":0,"isBomb":false,"rules":"Start of Turn: victim loses 2 HP, then discards this Curse.","flavor":"Catch!"},{"id":"SH15","qty":2,"name":"Rift Meltdown","type":"Action","atk":0,"boostPower":0,"isBomb":true,"rules":"Deal 3 HP to all rivals and add +1 Heat Ring.","flavor":"Warning: containment integrity 4%."},{"id":"SH16","qty":1,"name":"Tax Audit From Hell","type":"Action","atk":0,"boostPower":0,"isBomb":true,"rules":"Steal 1 Boost from a rival and deal 3 HP to them.","flavor":"Penalties compounded per second."},{"id":"SH17","qty":1,"name":"Hostile Takeover","type":"Action","atk":0,"boostPower":0,"isBomb":true,"rules":"Steal 1 non-Boss Crew from a rival into your Stable.","flavor":"Your staff works for us now."},{"id":"SH18","qty":3,"name":"System Purge","type":"Action","atk":0,"boostPower":0,"isBomb":false,"rules":"Remove all Curses on you and heal 2 HP.","flavor":"Clean reboot in safe mode."},{"id":"SH19","qty":3,"name":"Laser Barrage","type":"Action","atk":0,"boostPower":0,"isBomb":false,"rules":"Deal 3 HP to any one rival.","flavor":"Subtlety is overrated."},{"id":"SH20","qty":4,"name":"NOPE!","type":"Instant","atk":0,"boostPower":0,"isBomb":false,"rules":"Cancel any card just played or an incoming Strike.","flavor":"Not on my watch."},{"id":"SH21","qty":2,"name":"Double NOPE!","type":"Instant","atk":0,"boostPower":0,"isBomb":false,"rules":"Uncancellable! Cancel any card, Strike, or NOPE! on stack.","flavor":"Say NOPE again. I dare you."},{"id":"SH22","qty":2,"name":"Deflect!","type":"Instant","atk":0,"boostPower":0,"isBomb":false,"rules":"Redirect an incoming Strike or targeted card to another rival.","flavor":"Wrong address."},{"id":"SH23","qty":1,"name":"Emergency Medkit","type":"Instant","atk":0,"boostPower":0,"isBomb":false,"rules":"Cancel an incoming Strike against you and heal 2 HP.","flavor":"Duct tape and adrenaline."},{"id":"SH24","qty":1,"name":"Shatter Ray","type":"Instant","atk":0,"boostPower":0,"isBomb":false,"rules":"NOPE! Cancel a card just played and deal 1 HP to its player.","flavor":"Return to sender in pieces."}];
+const FACTION_CARDS = [{"id":"F01-1","qty":1,"name":"Admiral Whiskers","type":"Crew","atk":4,"isBoss":true,"isBomb":false,"effect":"CAT_WHISKERS","art":"../assets/art/F01_board.png","rules":"ATK 4. First time destroyed, stays in your Stable and heals 2 HP.","flavor":"Nine lives and zero respect for gravity.","factionId":"F01","factionTag":"CATS","color":"#EC4899"},{"id":"F01-2","qty":3,"name":"Alley Scrapper","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F01_board.png","rules":"ATK 2. Claws out, eyes wide.","flavor":"Hisses at laser pointers.","factionId":"F01","factionTag":"CATS","color":"#EC4899"},{"id":"F01-3","qty":2,"name":"If I Fits, I Sits","type":"Boost","atk":0,"boostPower":2,"isBoss":false,"isBomb":true,"effect":"CAT_FITS","art":"../assets/art/F01_sigA.png","rules":"+2 Strike Power. On Play: heal 2 HP.","flavor":"If the box is hot, the cat claims it.","factionId":"F01","factionTag":"CATS","color":"#EC4899"},{"id":"F01-4","qty":2,"name":"3 AM Zoomies","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"CAT_ZOOMIES","art":"../assets/art/F01_sigB.png","rules":"Deal 3 HP to one rival, add +1 Heat Ring, draw 1 Shared.","flavor":"Mach 3 across the sleeping captain.","factionId":"F01","factionTag":"CATS","color":"#EC4899"},{"id":"F01-5","qty":2,"name":"Hairball Curse","type":"Curse","atk":0,"isBoss":false,"isBomb":false,"effect":"CURSE_BURN_1_ATK_1","art":"../assets/art/F01_board.png","rules":"Victim has -1 Strike Power and loses 1 HP at Start of Turn.","flavor":"Wet crunch inside your space boot.","factionId":"F01","factionTag":"CATS","color":"#EC4899"},{"id":"F01-6","qty":2,"name":"Cat Reflexes","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":false,"effect":"INST_NOPE_HEAL2","art":"../assets/art/F01_board.png","rules":"NOPE! Cancel any card or Strike and heal 2 HP.","flavor":"Always lands upright.","factionId":"F01","factionTag":"CATS","color":"#EC4899"},{"id":"F02-1","qty":1,"name":"Prezes w Passacie B5 TDI","type":"Crew","atk":3,"isBoss":true,"isBomb":false,"effect":"JANUSZ_PASSAT","art":"../assets/art/F02_board.png","rules":"ATK 3. On Play: add +1 Heat. +1 ATK per Heat Ring (max +2).","flavor":"Wyciety DPF and 480k on the clock.","factionId":"F02","factionTag":"JANUSZ","color":"#EAB308"},{"id":"F02-2","qty":3,"name":"Stazysta za Bog Zaplac","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F02_board.png","rules":"ATK 2. Unpaid internship counts as experience.","flavor":"Coffee is a privilege, Areczek.","factionId":"F02","factionTag":"JANUSZ","color":"#EAB308"},{"id":"F02-3","qty":2,"name":"Areczku, dla Zarzadu...","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"JANUSZ_ZARZAD","art":"../assets/art/F02_sigA.png","rules":"Steal 1 Boost from the leader (or 2 HP) and heal 2 HP.","flavor":"Bonuses are strictly for upper management.","factionId":"F02","factionTag":"JANUSZ","color":"#EAB308"},{"id":"F02-4","qty":2,"name":"Nie Ma Na Podwyzki","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":true,"effect":"INST_NOPE_BURN2","art":"../assets/art/F02_sigB.png","rules":"NOPE! Cancel a card or Strike and deal 2 HP to its player.","flavor":"Tough quarter, maybe next fiscal year.","factionId":"F02","factionTag":"JANUSZ","color":"#EAB308"},{"id":"F02-5","qty":2,"name":"Faktura VAT","type":"Curse","atk":0,"isBoss":false,"isBomb":false,"effect":"CURSE_BURN_1_ATK_1","art":"../assets/art/F02_board.png","rules":"Victim has -1 Strike Power and loses 1 HP at Start of Turn.","flavor":"Net 90 days payable in tears.","factionId":"F02","factionTag":"JANUSZ","color":"#EAB308"},{"id":"F02-6","qty":2,"name":"Rozmowa Roczna","type":"Boost","atk":0,"boostPower":1,"isBoss":false,"isBomb":false,"effect":"BOOST_HEAL_1_PWR_1","art":"../assets/art/F02_board.png","rules":"+1 Strike Power. Start of Turn: heal 1 HP.","flavor":"We are a family here.","factionId":"F02","factionTag":"JANUSZ","color":"#EAB308"},{"id":"F03-1","qty":1,"name":"Babcia Jadzia","type":"Crew","atk":3,"isBoss":true,"isBomb":false,"effect":"BABCIA_JADZIA","art":"../assets/art/F03_board.png","rules":"ATK 3. On Play: heal 2 HP. On Leave: deal 2 HP to rivals.","flavor":"Nobody leaves this orbit hungry.","factionId":"F03","factionTag":"BABCIA","color":"#F97316"},{"id":"F03-2","qty":3,"name":"Pierogi Apprentice","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"BABCIA_APPRENTICE","art":"../assets/art/F03_board.png","rules":"ATK 2. When destroyed, heal 1 HP.","flavor":"Pinching dough at sublight speed.","factionId":"F03","factionTag":"BABCIA","color":"#F97316"},{"id":"F03-3","qty":2,"name":"Eat Everything On Your Plate!","type":"Curse","atk":0,"isBoss":false,"isBomb":true,"effect":"CURSE_FEAST","art":"../assets/art/F03_sigA.png","rules":"Food Coma: victim has -2 Strike Power and loses 1 HP each turn.","flavor":"There is still a third helping.","factionId":"F03","factionTag":"BABCIA","color":"#F97316"},{"id":"F03-4","qty":2,"name":"Flying Slipper","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":true,"effect":"INST_NOPE_BURN2","art":"../assets/art/F03_sigB.png","rules":"NOPE! Cancel a Strike or Card and deal 2 HP to its player.","flavor":"Heat-seeking orthopedic fury.","factionId":"F03","factionTag":"BABCIA","color":"#F97316"},{"id":"F03-5","qty":2,"name":"Bottomless Borscht","type":"Boost","atk":0,"boostPower":1,"isBoss":false,"isBomb":false,"effect":"BOOST_HEAL_1_PWR_1","art":"../assets/art/F03_board.png","rules":"+1 Strike Power. Start of Turn: heal 1 HP.","flavor":"Simmering since 1985.","factionId":"F03","factionTag":"BABCIA","color":"#F97316"},{"id":"F03-6","qty":2,"name":"Kitchen Guilt","type":"Action","atk":0,"isBoss":false,"isBomb":false,"effect":"BABCIA_GUILT","art":"../assets/art/F03_board.png","rules":"Heal 2 HP and deal 3 HP to highest-HP rival.","flavor":"I stayed up all night cooking!","factionId":"F03","factionTag":"BABCIA","color":"#F97316"},{"id":"F04-1","qty":1,"name":"The 1987 Tracking Error","type":"Crew","atk":3,"isBoss":true,"isBomb":false,"effect":"VHS_TRACKING","art":"../assets/art/F04_board.png","rules":"ATK 3. +1 ATK per Heat Ring on Central Sector (max +2).","flavor":"Adjust tracking until reality tears.","factionId":"F04","factionTag":"VHS","color":"#A855F7"},{"id":"F04-2","qty":3,"name":"CRT Poltergeist","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F04_board.png","rules":"ATK 2. Static whispers at 60Hz.","flavor":"Never leave the set on channel 3.","factionId":"F04","factionTag":"VHS","color":"#A855F7"},{"id":"F04-3","qty":2,"name":"Overdue Late Fee","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"VHS_LATEFEE","art":"../assets/art/F04_sigA.png","rules":"Attach Static Curse (-1 HP/turn) to up to 2 rivals and add +1 Heat.","flavor":"Be kind, rewind, or bleed.","factionId":"F04","factionTag":"VHS","color":"#A855F7"},{"id":"F04-4","qty":2,"name":"Freeze Frame","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":true,"effect":"INST_NOPE_HEAL1_DRAW1","art":"../assets/art/F04_sigB.png","rules":"NOPE! Cancel a Strike or Card, heal 1 HP, draw 1 Shared.","flavor":"Paused right before the crash.","factionId":"F04","factionTag":"VHS","color":"#A855F7"},{"id":"F04-5","qty":2,"name":"Tracked Tape Curse","type":"Curse","atk":0,"isBoss":false,"isBomb":false,"effect":"CURSE_BURN_1_ATK_1","art":"../assets/art/F04_board.png","rules":"Victim has -1 Strike Power and loses 1 HP at Start of Turn.","flavor":"Magnetic ribbon tangled around your neck.","factionId":"F04","factionTag":"VHS","color":"#A855F7"},{"id":"F04-6","qty":2,"name":"Magnetic Rewind","type":"Action","atk":0,"isBoss":false,"isBomb":false,"effect":"VHS_REWIND","art":"../assets/art/F04_board.png","rules":"Return 1 enemy Crew or Boost to hand and deal 3 HP.","flavor":"Rewinding your board state back to zero.","factionId":"F04","factionTag":"VHS","color":"#A855F7"},{"id":"F05-1","qty":1,"name":"Senior Auditor Trash-Panda","type":"Crew","atk":3,"isBoss":true,"isBomb":false,"effect":"TRASH_AUDITOR","art":"../assets/art/F05_board.png","rules":"ATK 3. On Play: deal 1 HP to each living rival.","flavor":"Line 14b says your wallet is ours.","factionId":"F05","factionTag":"TRASH","color":"#10B981"},{"id":"F05-2","qty":3,"name":"Permit Clerk","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F05_board.png","rules":"ATK 2. Denied in triplicate.","flavor":"Form 88 requires a stamped selfie.","factionId":"F05","factionTag":"TRASH","color":"#10B981"},{"id":"F05-3","qty":2,"name":"Form 1099-CONFISCATE","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"TRASH_CONFISCATE","art":"../assets/art/F05_sigA.png","rules":"Steal 1 Boost or non-Boss Crew from a rival (or deal 3 HP).","flavor":"Asset seizure is 99% of the law.","factionId":"F05","factionTag":"TRASH","color":"#10B981"},{"id":"F05-4","qty":2,"name":"Dumpster Fire","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"TRASH_DUMPSTER","art":"../assets/art/F05_sigB.png","rules":"Deal 2 HP to one rival and 1 HP to all other rivals.","flavor":"Clean, ruthless flaming-bin diplomacy.","factionId":"F05","factionTag":"TRASH","color":"#10B981"},{"id":"F05-5","qty":2,"name":"Red Tape","type":"Curse","atk":0,"isBoss":false,"isBomb":false,"effect":"CURSE_ATK_2","art":"../assets/art/F05_board.png","rules":"Victim has -2 Strike Power while cursed.","flavor":"Please hold for 47 business days.","factionId":"F05","factionTag":"TRASH","color":"#10B981"},{"id":"F05-6","qty":2,"name":"Paper Shredder","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":false,"effect":"INST_NOPE","art":"../assets/art/F05_board.png","rules":"NOPE! Shred any card played or cancel an incoming Strike.","flavor":"What evidence?","factionId":"F05","factionTag":"TRASH","color":"#10B981"},{"id":"F06-1","qty":1,"name":"Don Coo-leone","type":"Crew","atk":2,"isBoss":true,"isBomb":false,"effect":"PIGEON_DON","art":"../assets/art/F06_board.png","rules":"ATK 2. On Play: drop a +2 Power Boost into your Stable.","flavor":"An offer with extra breadcrumbs.","factionId":"F06","factionTag":"PIGEON","color":"#06B6D4"},{"id":"F06-2","qty":3,"name":"Rooftop Bouncer","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F06_board.png","rules":"ATK 2. Velvet rope stays shut.","flavor":"No disco shoes, no entry.","factionId":"F06","factionTag":"PIGEON","color":"#06B6D4"},{"id":"F06-3","qty":2,"name":"Windshield Special","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"PIGEON_SPLASH","art":"../assets/art/F06_sigA.png","rules":"Deal 2 HP to target rival and attach a Windshield Curse (-1 HP/turn).","flavor":"Freshly waxed sedan, ruined in seconds.","factionId":"F06","factionTag":"PIGEON","color":"#06B6D4"},{"id":"F06-4","qty":2,"name":"Mirror-Ball Copycat","type":"Instant","atk":0,"reactsTo":"STRIKE_OR_TARGET","isBoss":false,"isBomb":true,"effect":"INST_DEFLECT_HEAL1","art":"../assets/art/F06_sigB.png","rules":"Deflect! Redirect a Strike or targeted card to another rival; heal 1 HP.","flavor":"Right back at you, baby.","factionId":"F06","factionTag":"PIGEON","color":"#06B6D4"},{"id":"F06-5","qty":2,"name":"Glitter Fever","type":"Boost","atk":0,"boostPower":2,"isBoss":false,"isBomb":false,"effect":"BOOST_PWR_2_ONPLAY_HEAL1","art":"../assets/art/F06_board.png","rules":"+2 Strike Power. On Play: heal 1 HP.","flavor":"Sequins are forever.","factionId":"F06","factionTag":"PIGEON","color":"#06B6D4"},{"id":"F06-6","qty":2,"name":"Bread Crumb Bribe","type":"Action","atk":0,"isBoss":false,"isBomb":false,"effect":"DRAW2_HEAL2","art":"../assets/art/F06_board.png","rules":"Draw 2 Shared cards and heal 2 HP.","flavor":"Sourdough opens every door.","factionId":"F06","factionTag":"PIGEON","color":"#06B6D4"}];
+const DRAFT_CARDS = SHARED_CARDS;
+const PLAYER_REFS = [{"id":"REF01","badge":"PLAYER REFERENCE","pill":"MTG FIT","color":"#0ea5e9","title":"V2 Turn Cheat Sheet","sub":"Start 20 HP (Max 25) • Zero Energy!","rules":"1. START OF TURN:\n• Trigger your Boosts -> Enemy Curses on you.\n• Hold Dominance Crown? Trigger Central Sector Crown Perk + stack +1 Heat Ring! (Heat >= Limit -> DETONATE + Rift Burn 1–3!)\n\n2. PLAY PHASE (NOPE!-able Stack!):\n• Play 1 card (Crew max 4, Boost max 3, Curse max 3, or Action) OR Pass & Draw +1 Shared.\n\n3. STRIKE PHASE:\n• Strike 1 rival for Crew + Boost ATK - Curse penalty (Seat 1 skips Round 1 Strike).\n\n4. END DRAW:\n• Draw 1 Faction + 1 Shared card. Discard down to 7. Last Faction Standing wins!"},{"id":"REF02","badge":"3D PIECES LEGEND","pill":"ZERO-CLIP","color":"#e11d48","title":"3D Hardware Guide","sub":"No Clipping — Stack & Drop Only","rules":"• HP DIAL (0–25): Track your Faction HP (Start 20, 0 = Eliminated).\n• HEAT TOWER + RINGS: Stack +1 Heat Ring when Crown triggers at Start of Turn. Hit Sector Heat Limit (3–4) -> DETONATE!\n• DOMINANCE CROWN: Worn by highest Total Crew Power (PIGEON wins all ties!).\n• GOLD RISER: +2 Power under a Crew.\n• CURSE TOKEN: Marks Curses on a Stable (max 3).\n\nSleeves: 6x12 (72x Color-Coded) • 48x Black Shared • 12x Blue Sectors • 8x Clear/Gold (6 Boards + 2 Refs)"}];
+/* @SSOT:PNP_DATA:END */
 
 let customCards = [];
+let activeCategory = 'ALL';
 
 const TYPE_COLOR = {
-  Combat: '#e11d48',
-  Sabotage: '#9333ea',
-  Upgrade: '#0284c7',
-  Scheme: '#d97706',
-  Action: '#059669'
+  Crew: '#e11d48',
+  Boost: '#0284c7',
+  Curse: '#9333ea',
+  Action: '#059669',
+  Instant: '#d97706'
 };
 
-function makeDraftCardHTML(c) {
+const FACTION_STAMPS = {
+  F01: "'84 08 12",
+  F02: "'88 04 19",
+  F03: "'85 09 03",
+  F04: "'87 10 31",
+  F05: "'83 05 14",
+  F06: "'82 07 22"
+};
+
+function escHtml(v) {
+  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function makeSharedCardHTML(c) {
   const frame = TYPE_COLOR[c.type] || '#475569';
+  const pill = c.isBomb ? '💣 BOMB' : (c.type === 'Instant' ? '⚡ INSTANT' : `${c.qty || 1}×`);
+  const pwrText = c.type === 'Crew' && c.atk
+    ? `ATK ${c.atk}`
+    : (c.type === 'Boost' && c.boostPower ? `+${c.boostPower} PWR` : '');
   return `<div class="card" style="--frame:${frame}">
     <div class="card-inner">
       <div>
         <div class="card-top">
-          <span class="badge">${c.era} • ${c.type}</span>
-          <span class="cost-pill">${c.cost} EN</span>
+          <span class="badge">SHARED • ${escHtml(c.type)}</span>
+          <span class="cost-pill">${pill}</span>
         </div>
-        <div class="card-title">${c.name}</div>
-        ${c.power ? `<div class="power-box">${c.power} PWR</div>` : ''}
+        <div class="card-title">${escHtml(c.name)}</div>
+        ${pwrText ? `<div class="power-box">${pwrText}</div>` : ''}
       </div>
-      <div class="rules">${c.rules}</div>
+      <div class="rules">${escHtml(c.rules)}</div>
       <div>
-        ${c.flavor ? `<div class="flavor">"${c.flavor}"</div>` : ''}
-        <div class="footer-meta"><span>RIFT RAGE</span><span>${c.id}</span></div>
+        ${c.flavor ? `<div class="flavor">"${escHtml(c.flavor)}"</div>` : ''}
+        <div class="footer-meta"><span>SHARED DECK (BLACK)</span><span>${escHtml(c.id)}</span></div>
       </div>
+    </div>
+  </div>`;
+}
+
+function makeRefCardHTML(r) {
+  return `<div class="card" style="--frame:${r.color}">
+    <div class="card-inner">
+      <div>
+        <div class="card-top">
+          <span class="badge">${escHtml(r.badge)}</span>
+          <span class="cost-pill">${escHtml(r.pill)}</span>
+        </div>
+        <div class="card-title">${escHtml(r.title)}</div>
+        <div class="card-sub">${escHtml(r.sub)}</div>
+      </div>
+      <div class="rules" style="white-space:pre-line;font-size:7.1pt;line-height:1.27">${escHtml(r.rules)}</div>
+      <div class="footer-meta"><span>SLIDE INTO MTG SLEEVE</span><span>${escHtml(r.id)}</span></div>
     </div>
   </div>`;
 }
 
 function makeSectorCardHTML(s) {
   const frame = s.pack === 'Eldritch Void' ? '#7c3aed' : '#0891b2';
-  return `<div class="card" style="--frame:${frame}">
-    <div class="card-inner">
-      <div>
-        <div class="card-top">
-          <span class="badge">${s.pack}</span>
-          <span class="cost-pill">H: ${s.h}</span>
+  return `<div class="card fullart" style="--frame:${frame}">
+    <div class="fullart-bleed">
+      <img class="fullart-art" src="${escHtml(s.art)}" alt="${escHtml(s.name)}" />
+      <div class="fullart-vignette"></div>
+      <div class="fullart-pinline"></div>
+      <div class="fullart-header">
+        <div class="fullart-header-top">
+          <span class="fullart-badge">${escHtml(s.pack)}</span>
+          <span class="fullart-pill">HEAT: ${s.heatLimit}</span>
         </div>
-        <div class="card-title">${s.name}</div>
-        <div class="sector-grid">
-          <div class="sector-stat"><span>1ST / 2ND / 3RD</span>${s.vp}</div>
-          <div class="sector-stat" style="grid-column:span 2"><span>RAID BONUS</span>${s.raid}</div>
-        </div>
+        <div class="fullart-title">${escHtml(s.name)}</div>
       </div>
-      <div class="rules"><strong>COLLAPSE TWIST:</strong> ${s.twist}</div>
-      <div>
-        <div class="flavor">"${s.flavor}"</div>
-        <div class="footer-meta"><span>SECTOR CARD</span><span>${s.id}</span></div>
+      <div class="fullart-mid">
+        <span class="cam-stamp">'86 11 27</span>
+      </div>
+      <div class="fullart-rules-box">
+        <div style="margin-bottom:0.8mm"><strong>👑 ${escHtml(s.crownPerkLabel)}</strong></div>
+        <div><strong>💥 ${escHtml(s.detonateLabel)}</strong></div>
+        <div class="fullart-footer"><span>CENTRAL SECTOR</span><span>${escHtml(s.id)}</span></div>
       </div>
     </div>
   </div>`;
 }
 
-function makeFactionCardsHTML(f) {
-  const board = `<div class="card" style="--frame:${f.color}">
-    <div class="card-inner">
-      <div>
-        <div class="card-top">
-          <span class="badge">FACTION BOARD</span>
-          <span class="cost-pill">${f.tag}</span>
+function makeFactionBoardHTML(f) {
+  const totalDeck = (f.deck || []).reduce((s, c) => s + (Number(c.qty) || 1), 0);
+  return `<div class="card fullart" style="--frame:${f.color}">
+    <div class="fullart-bleed">
+      <img class="fullart-art" src="${escHtml(f.art)}" alt="${escHtml(f.name)}" />
+      <div class="fullart-vignette"></div>
+      <div class="fullart-pinline"></div>
+      <div class="fullart-header">
+        <div class="fullart-header-top">
+          <span class="fullart-badge">FACTION BOARD</span>
+          <span class="fullart-pill">${escHtml(f.tag)}</span>
         </div>
-        <div class="card-title">${f.name}</div>
-        <div class="card-sub">${f.theme}</div>
+        <div class="fullart-title">${escHtml(f.name)}</div>
+        <div class="fullart-sub">${escHtml(f.theme)}</div>
       </div>
-      <div class="rules">
-        <div style="margin-bottom:1.8mm"><strong>PASSIVE:</strong> ${f.passive}</div>
-        <div style="margin-bottom:1.5mm"><strong>CHAMPION:</strong> ${f.champ}</div>
-        ${f.flaw ? `<div style="color:#be123c;font-weight:700">${f.flaw}</div>` : ''}
+      <div class="fullart-mid">
+        <div class="fullart-pwr">BOSS: ${escHtml(f.bossName)}</div>
+        <span class="cam-stamp">${FACTION_STAMPS[f.id] || "'86 11 27"}</span>
       </div>
-      <div class="footer-meta"><span>6 GRUNTS • 1 CHAMP</span><span>${f.id}</span></div>
+      <div class="fullart-rules-box">
+        <div style="margin-bottom:0.8mm"><strong>PASSIVE — ${escHtml(f.passiveName)}:</strong> ${escHtml(f.passiveRules)}</div>
+        <div>${escHtml(f.playstyle)}</div>
+        <div class="fullart-footer"><span>${totalDeck}-CARD DECK • 20 HP</span><span>${escHtml(f.id)}</span></div>
+      </div>
     </div>
   </div>`;
+}
 
-  const sigs = [f.sigA, f.sigB].map((s, idx) => `<div class="card" style="--frame:${f.color}">
-    <div class="card-inner">
-      <div>
-        <div class="card-top">
-          <span class="badge">${f.tag} SIG ${idx === 0 ? 'A' : 'B'}</span>
-          <span class="cost-pill">${s.cost} EN</span>
+function makeFactionCardHTML(c) {
+  const tagPill = c.isBoss ? 'BOSS' : (c.isBomb ? '💣 BOMB' : (c.type === 'Instant' ? '⚡ INSTANT' : `${c.qty}×`));
+  const pwr = c.type === 'Crew' && c.atk
+    ? `ATK ${c.atk}`
+    : (c.type === 'Boost' && c.boostPower ? `+${c.boostPower} PWR` : '');
+  return `<div class="card fullart" style="--frame:${c.color}">
+    <div class="fullart-bleed">
+      <img class="fullart-art" src="${escHtml(c.art)}" alt="${escHtml(c.name)}" />
+      <div class="fullart-vignette"></div>
+      <div class="fullart-pinline"></div>
+      <div class="fullart-header">
+        <div class="fullart-header-top">
+          <span class="fullart-badge">${escHtml(c.factionTag)} • ${escHtml(c.type)}</span>
+          <span class="fullart-pill">${tagPill}</span>
         </div>
-        <div class="card-title">${s.name}</div>
-        <div class="card-sub">${f.name} • ${s.type}</div>
-        ${s.power ? `<div class="power-box">${s.power} PWR</div>` : ''}
+        <div class="fullart-title">${escHtml(c.name)}</div>
+        <div class="fullart-sub">${escHtml(c.factionTag)} Personal Faction Deck</div>
       </div>
-      <div class="rules">${s.rules}</div>
-      <div class="footer-meta"><span>CHOOSE 1 PER ERA</span><span>${f.id}-S${idx+1}</span></div>
+      <div class="fullart-mid">
+        ${pwr ? `<div class="fullart-pwr">${pwr}</div>` : '<span></span>'}
+        <span class="cam-stamp">${FACTION_STAMPS[c.factionId] || "'86 11 27"}</span>
+      </div>
+      <div class="fullart-rules-box">
+        <div>${escHtml(c.rules)}</div>
+        ${c.flavor ? `<div style="font-style:italic;opacity:0.8;margin-top:0.7mm">"${escHtml(c.flavor)}"</div>` : ''}
+        <div class="fullart-footer"><span>${escHtml(c.factionTag)} DECK</span><span>${escHtml(c.id)}</span></div>
+      </div>
     </div>
-  </div>`);
+  </div>`;
+}
 
-  return [board, ...sigs];
+function makeCardBackHTML({ color, label, sub, isShared = false }) {
+  return `<div class="card ${isShared ? 'shared-back' : ''}" style="--frame:${color}">
+    <div class="card-back-inner">
+      <div class="card-back-emblem" style="color:${isShared ? '#f8fafc' : color}">${escHtml(label)}</div>
+      <div style="font-size:11pt;font-weight:900;letter-spacing:0.06em">RIFT RAGE V2</div>
+      <div class="card-back-sub">${escHtml(sub)}</div>
+    </div>
+  </div>`;
 }
 
 function render() {
   const expand = document.getElementById('chk-expand').checked;
+  const includeBacks = document.getElementById('chk-backs').checked;
   const ink = document.getElementById('chk-ink').checked;
+  const factionFilter = document.getElementById('sel-faction').value;
   document.body.classList.toggle('ink-saver', ink);
 
   const cards = [];
-  const eras = new Set();
-  if (document.getElementById('chk-era1').checked) eras.add('Era I');
-  if (document.getElementById('chk-era2').checked) eras.add('Era II');
-  if (document.getElementById('chk-era3').checked) eras.add('Era III');
 
-  for (const c of DRAFT_CARDS) {
-    if (!eras.has(c.era)) continue;
-    const count = expand ? c.qty : 1;
-    for (let i = 0; i < count; i++) cards.push(makeDraftCardHTML(c));
+  if (activeCategory === 'ALL' || activeCategory === 'BOARDS') {
+    for (const f of FACTIONS) cards.push(makeFactionBoardHTML(f));
   }
-  if (document.getElementById('chk-sectors').checked) {
+
+  if (activeCategory === 'ALL' || activeCategory === 'FACTION_DECKS') {
+    for (const c of FACTION_CARDS) {
+      if (factionFilter !== 'ALL' && c.factionId !== factionFilter) continue;
+      const count = expand ? (Number(c.qty) || 1) : 1;
+      for (let i = 0; i < count; i++) cards.push(makeFactionCardHTML(c));
+    }
+  }
+
+  if (activeCategory === 'ALL' || activeCategory === 'SHARED') {
+    for (const c of SHARED_CARDS) {
+      const count = expand ? (Number(c.qty) || 1) : 1;
+      for (let i = 0; i < count; i++) cards.push(makeSharedCardHTML(c));
+    }
+  }
+
+  if (activeCategory === 'ALL' || activeCategory === 'SECTORS') {
     for (const s of SECTORS) cards.push(makeSectorCardHTML(s));
   }
-  if (document.getElementById('chk-factions').checked) {
-    for (const f of FACTIONS) cards.push(...makeFactionCardsHTML(f));
+
+  if (activeCategory === 'ALL' || activeCategory === 'REFS') {
+    for (const r of PLAYER_REFS) cards.push(makeRefCardHTML(r));
   }
-  for (const cc of customCards) cards.push(makeDraftCardHTML(cc));
+
+  for (const cc of customCards) cards.push(makeSharedCardHTML(cc));
+
+  if (includeBacks) {
+    for (const f of FACTIONS) {
+      cards.push(makeCardBackHTML({ color: f.color, label: f.tag, sub: `${f.name} • Faction Deck (12)` }));
+    }
+    for (let i = 0; i < 3; i++) {
+      cards.push(makeCardBackHTML({ color: '#e11d48', label: 'SHARED', sub: 'Shared Generic Deck (48 • Black)', isShared: true }));
+    }
+  }
 
   const container = document.getElementById('sheets');
   container.innerHTML = '';
@@ -486,9 +803,18 @@ function render() {
     container.appendChild(sheet);
   }
   const pages = Math.ceil(cards.length / 9);
-  document.getElementById('stats').textContent = `${cards.length} cards • ${pages} A4 sheet${pages===1?'':'s'}`;
+  document.getElementById('stats').textContent = `${cards.length} cards • ${pages} A4 sheet${pages === 1 ? '' : 's'}`;
 }
 
+document.querySelectorAll('.toolbar button.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeCategory = btn.dataset.cat;
+    document.querySelectorAll('.toolbar button.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    render();
+  });
+});
+
+document.getElementById('sel-faction').addEventListener('change', render);
 document.querySelectorAll('.toolbar input[type=checkbox]').forEach(el => el.addEventListener('change', render));
 
 document.getElementById('csv-upload').addEventListener('change', (e) => {
@@ -508,10 +834,11 @@ document.getElementById('csv-upload').addEventListener('change', (e) => {
       for (let q = 0; q < qty; q++) {
         customCards.push({
           id: row.cardid || `CSV-${i}`,
-          era: row.era || 'Custom',
-          type: row.type || 'Sabotage',
-          cost: row.cost || '1',
-          power: row.power || '',
+          qty: 1,
+          type: row.type || 'Action',
+          atk: Number(row.atk || 0),
+          boostPower: Number(row.boostpower || 0),
+          isBomb: row.isbomb === 'true',
           name: row.name,
           rules: row.rules || '',
           flavor: row.flavor || ''
@@ -522,6 +849,12 @@ document.getElementById('csv-upload').addEventListener('change', (e) => {
   };
   reader.readAsText(file);
 });
+
+if (window.location.protocol.startsWith('http')) {
+  fetch('../app/index.html', { method: 'HEAD' }).then(r => {
+    if (!r.ok) document.getElementById('link-studio').href = '../index.html';
+  }).catch(() => {});
+}
 
 render();
 </script>

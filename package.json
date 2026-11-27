@@ -2,10 +2,16 @@
   "name": "rift-rage",
   "version": "2.0.0",
   "type": "module",
-  "description": "RIFT RAGE v2.0 — Smash Up x Blood Rage hybrid board game with zero-clip 3D-printable STL hardware, AI balance harness, MTG-sleeve print studio, and live GitHub Pages Web Lab.",
+  "description": "RIFT RAGE V2 (Unstable Rift Edition) — Algorithmic-Rules-First Unstable Unicorns x King-of-the-Hill 20-HP board game with 1980s Polaroid Borderless MTG Full-Art, AI balance harness, zero-clip 3D STL kit, and Antigravity SSOT harness.",
   "scripts": {
+    "generate": "node scripts/generate_all.mjs --write",
+    "sync": "node scripts/generate_all.mjs --write",
+    "sync:check": "node scripts/generate_all.mjs --check",
     "test": "node scripts/test.mjs",
-    "sim": "node engine/harness.mjs --games 300 --players 4 --pack MIXED",
-    "build:pages": "node scripts/build_pages.mjs"
+    "sim": "node engine/harness.mjs --games 600 --players 4 --pack MIXED --personas --fpa --dead-cards",
+    "audit": "node scripts/balance_audit.mjs",
+    "audit:gate": "node scripts/balance_audit.mjs --gate",
+    "build:pages": "node scripts/build_pages.mjs",
+    "harness:verify": "node scripts/generate_all.mjs --check && node scripts/test.mjs && node scripts/balance_audit.mjs --gate && node scripts/build_pages.mjs"
   }
 }

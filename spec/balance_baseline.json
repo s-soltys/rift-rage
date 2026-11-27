@@ -1,0 +1,602 @@
+{
+  "generatedAt": "2026-11-27T18:29:16.938Z",
+  "coreVersion": "2.0.0",
+  "fourPlayer": {
+    "meta": {
+      "games": 600,
+      "playerCount": 4,
+      "pack": "MIXED",
+      "usePersonas": false,
+      "targetWinRate": 25,
+      "tolerancePct": 6,
+      "avgRoundsPerGame": 7.1,
+      "avgNopesPerGame": 6.85,
+      "avgDetonationsPerGame": 2.19,
+      "avgEliminationsPerGame": 3,
+      "avgActionsPerGame": 149.4
+    },
+    "factions": [
+      {
+        "id": "F05",
+        "name": "Bureaucratic Raccoons",
+        "tag": "TRASH",
+        "color": "#10B981",
+        "games": 415,
+        "wins": 113,
+        "totalHp": 726,
+        "totalDamage": 8693,
+        "totalNopes": 701,
+        "winRate": 27.2,
+        "avgHp": 1.7,
+        "avgDamage": 20.9,
+        "delta": 2.2,
+        "status": "BALANCED"
+      },
+      {
+        "id": "F02",
+        "name": "Janusze Biznesu",
+        "tag": "JANUSZ",
+        "color": "#EAB308",
+        "games": 403,
+        "wins": 109,
+        "totalHp": 788,
+        "totalDamage": 9092,
+        "totalNopes": 813,
+        "winRate": 27,
+        "avgHp": 2,
+        "avgDamage": 22.6,
+        "delta": 2,
+        "status": "BALANCED"
+      },
+      {
+        "id": "F04",
+        "name": "Haunted VHS Ghosts",
+        "tag": "VHS",
+        "color": "#A855F7",
+        "games": 419,
+        "wins": 110,
+        "totalHp": 878,
+        "totalDamage": 10535,
+        "totalNopes": 844,
+        "winRate": 26.3,
+        "avgHp": 2.1,
+        "avgDamage": 25.1,
+        "delta": 1.3,
+        "status": "BALANCED"
+      },
+      {
+        "id": "F06",
+        "name": "Disco Pigeon Mafia",
+        "tag": "PIGEON",
+        "color": "#06B6D4",
+        "games": 389,
+        "wins": 98,
+        "totalHp": 873,
+        "totalDamage": 8019,
+        "totalNopes": 316,
+        "winRate": 25.2,
+        "avgHp": 2.2,
+        "avgDamage": 20.6,
+        "delta": 0.2,
+        "status": "BALANCED"
+      },
+      {
+        "id": "F03",
+        "name": "Babcia Pierogi Cartel",
+        "tag": "BABCIA",
+        "color": "#F97316",
+        "games": 388,
+        "wins": 90,
+        "totalHp": 752,
+        "totalDamage": 8257,
+        "totalNopes": 768,
+        "winRate": 23.2,
+        "avgHp": 1.9,
+        "avgDamage": 21.3,
+        "delta": -1.8,
+        "status": "BALANCED"
+      },
+      {
+        "id": "F01",
+        "name": "Space Cats",
+        "tag": "CATS",
+        "color": "#EC4899",
+        "games": 386,
+        "wins": 80,
+        "totalHp": 654,
+        "totalDamage": 7795,
+        "totalNopes": 667,
+        "winRate": 20.7,
+        "avgHp": 1.7,
+        "avgDamage": 20.2,
+        "delta": -4.3,
+        "status": "BALANCED"
+      }
+    ],
+    "seatStats": [
+      {
+        "seat": 1,
+        "games": 600,
+        "wins": 154,
+        "totalHp": 1178,
+        "winRate": 25.7,
+        "avgHp": 2,
+        "delta": 0.7,
+        "status": "BALANCED"
+      },
+      {
+        "seat": 2,
+        "games": 600,
+        "wins": 159,
+        "totalHp": 1205,
+        "winRate": 26.5,
+        "avgHp": 2,
+        "delta": 1.5,
+        "status": "BALANCED"
+      },
+      {
+        "seat": 3,
+        "games": 600,
+        "wins": 152,
+        "totalHp": 1205,
+        "winRate": 25.3,
+        "avgHp": 2,
+        "delta": 0.3,
+        "status": "BALANCED"
+      },
+      {
+        "seat": 4,
+        "games": 600,
+        "wins": 135,
+        "totalHp": 1083,
+        "winRate": 22.5,
+        "avgHp": 1.8,
+        "delta": -2.5,
+        "status": "BALANCED"
+      }
+    ],
+    "personaStats": [
+      {
+        "id": "BALANCED",
+        "games": 2400,
+        "wins": 600,
+        "winRate": 25
+      }
+    ],
+    "alerts": [],
+    "fpaAlerts": [],
+    "topCards": [
+      {
+        "name": "Gold Power Riser",
+        "plays": 64,
+        "wins": 36,
+        "playRatePct": 2.7,
+        "winRate": 56.3,
+        "flags": [
+          "AUTO_INCLUDE"
+        ]
+      },
+      {
+        "name": "CRT Poltergeist",
+        "plays": 55,
+        "wins": 24,
+        "playRatePct": 2.3,
+        "winRate": 43.6,
+        "flags": []
+      },
+      {
+        "name": "Nanite Med-Bay",
+        "plays": 173,
+        "wins": 73,
+        "playRatePct": 7.2,
+        "winRate": 42.2,
+        "flags": []
+      },
+      {
+        "name": "Stazysta za Bog Zaplac",
+        "plays": 80,
+        "wins": 33,
+        "playRatePct": 3.3,
+        "winRate": 41.3,
+        "flags": []
+      },
+      {
+        "name": "Overclocked Core",
+        "plays": 105,
+        "wins": 42,
+        "playRatePct": 4.4,
+        "winRate": 40,
+        "flags": []
+      },
+      {
+        "name": "Rift Bruiser",
+        "plays": 100,
+        "wins": 40,
+        "playRatePct": 4.2,
+        "winRate": 40,
+        "flags": []
+      },
+      {
+        "name": "Rozmowa Roczna",
+        "plays": 105,
+        "wins": 40,
+        "playRatePct": 4.4,
+        "winRate": 38.1,
+        "flags": []
+      },
+      {
+        "name": "Areczku, dla Zarzadu...",
+        "plays": 220,
+        "wins": 82,
+        "playRatePct": 9.2,
+        "winRate": 37.3,
+        "flags": []
+      }
+    ],
+    "weakCards": [
+      {
+        "name": "Hairball Curse",
+        "plays": 180,
+        "wins": 42,
+        "playRatePct": 7.5,
+        "winRate": 23.3,
+        "flags": []
+      },
+      {
+        "name": "3 AM Zoomies",
+        "plays": 295,
+        "wins": 69,
+        "playRatePct": 12.3,
+        "winRate": 23.4,
+        "flags": []
+      },
+      {
+        "name": "Spiky Curse Mine",
+        "plays": 383,
+        "wins": 94,
+        "playRatePct": 16,
+        "winRate": 24.5,
+        "flags": []
+      },
+      {
+        "name": "If I Fits, I Sits",
+        "plays": 283,
+        "wins": 71,
+        "playRatePct": 11.8,
+        "winRate": 25.1,
+        "flags": []
+      },
+      {
+        "name": "Cat Reflexes",
+        "plays": 246,
+        "wins": 62,
+        "playRatePct": 10.3,
+        "winRate": 25.2,
+        "flags": []
+      }
+    ],
+    "deadCards": [
+      {
+        "name": "Kitchen Guilt",
+        "plays": 9,
+        "wins": 6,
+        "playRatePct": 0.4,
+        "winRate": 66.7,
+        "flags": [
+          "DEAD_CARD"
+        ]
+      }
+    ],
+    "autoIncludes": [
+      {
+        "name": "Gold Power Riser",
+        "plays": 64,
+        "wins": 36,
+        "playRatePct": 2.7,
+        "winRate": 56.3,
+        "flags": [
+          "AUTO_INCLUDE"
+        ]
+      }
+    ]
+  },
+  "fourPlayerPersonas": {
+    "meta": {
+      "games": 600,
+      "playerCount": 4,
+      "pack": "MIXED",
+      "usePersonas": true,
+      "targetWinRate": 25,
+      "tolerancePct": 6,
+      "avgRoundsPerGame": 7.2,
+      "avgNopesPerGame": 6.72,
+      "avgDetonationsPerGame": 2.29,
+      "avgEliminationsPerGame": 3.01,
+      "avgActionsPerGame": 149.9
+    },
+    "factions": [
+      {
+        "id": "F03",
+        "name": "Babcia Pierogi Cartel",
+        "tag": "BABCIA",
+        "color": "#F97316",
+        "games": 401,
+        "wins": 108,
+        "totalHp": 885,
+        "totalDamage": 8662,
+        "totalNopes": 713,
+        "winRate": 26.9,
+        "avgHp": 2.2,
+        "avgDamage": 21.6,
+        "delta": 1.9,
+        "status": "BALANCED"
+      },
+      {
+        "id": "F05",
+        "name": "Bureaucratic Raccoons",
+        "tag": "TRASH",
+        "color": "#10B981",
+        "games": 408,
+        "wins": 105,
+        "totalHp": 670,
+        "totalDamage": 8231,
+        "totalNopes": 723,
+        "winRate": 25.7,
+        "avgHp": 1.6,
+        "avgDamage": 20.2,
+        "delta": 0.7,
+        "status": "BALANCED"
+      },
+      {
+        "id": "F06",
+        "name": "Disco Pigeon Mafia",
+        "tag": "PIGEON",
+        "color": "#06B6D4",
+        "games": 391,
+        "wins": 100,
+        "totalHp": 696,
+        "totalDamage": 8122,
+        "totalNopes": 317,
+        "winRate": 25.6,
+        "avgHp": 1.8,
+        "avgDamage": 20.8,
+        "delta": 0.6,
+        "status": "BALANCED"
+      },
+      {
+        "id": "F04",
+        "name": "Haunted VHS Ghosts",
+        "tag": "VHS",
+        "color": "#A855F7",
+        "games": 416,
+        "wins": 104,
+        "totalHp": 833,
+        "totalDamage": 10681,
+        "totalNopes": 832,
+        "winRate": 25,
+        "avgHp": 2,
+        "avgDamage": 25.7,
+        "delta": 0,
+        "status": "BALANCED"
+      },
+      {
+        "id": "F02",
+        "name": "Janusze Biznesu",
+        "tag": "JANUSZ",
+        "color": "#EAB308",
+        "games": 401,
+        "wins": 98,
+        "totalHp": 739,
+        "totalDamage": 8662,
+        "totalNopes": 772,
+        "winRate": 24.4,
+        "avgHp": 1.8,
+        "avgDamage": 21.6,
+        "delta": -0.6,
+        "status": "BALANCED"
+      },
+      {
+        "id": "F01",
+        "name": "Space Cats",
+        "tag": "CATS",
+        "color": "#EC4899",
+        "games": 383,
+        "wins": 85,
+        "totalHp": 597,
+        "totalDamage": 8571,
+        "totalNopes": 675,
+        "winRate": 22.2,
+        "avgHp": 1.6,
+        "avgDamage": 22.4,
+        "delta": -2.8,
+        "status": "BALANCED"
+      }
+    ],
+    "seatStats": [
+      {
+        "seat": 1,
+        "games": 600,
+        "wins": 139,
+        "totalHp": 1045,
+        "winRate": 23.2,
+        "avgHp": 1.7,
+        "delta": -1.8,
+        "status": "BALANCED"
+      },
+      {
+        "seat": 2,
+        "games": 600,
+        "wins": 157,
+        "totalHp": 1170,
+        "winRate": 26.2,
+        "avgHp": 1.9,
+        "delta": 1.2,
+        "status": "BALANCED"
+      },
+      {
+        "seat": 3,
+        "games": 600,
+        "wins": 157,
+        "totalHp": 1159,
+        "winRate": 26.2,
+        "avgHp": 1.9,
+        "delta": 1.2,
+        "status": "BALANCED"
+      },
+      {
+        "seat": 4,
+        "games": 600,
+        "wins": 147,
+        "totalHp": 1046,
+        "winRate": 24.5,
+        "avgHp": 1.7,
+        "delta": -0.5,
+        "status": "BALANCED"
+      }
+    ],
+    "personaStats": [
+      {
+        "id": "BALANCED",
+        "games": 497,
+        "wins": 123,
+        "winRate": 24.7
+      },
+      {
+        "id": "AGGRO",
+        "games": 451,
+        "wins": 107,
+        "winRate": 23.7
+      },
+      {
+        "id": "CONTROL",
+        "games": 474,
+        "wins": 118,
+        "winRate": 24.9
+      },
+      {
+        "id": "CHAOS",
+        "games": 480,
+        "wins": 131,
+        "winRate": 27.3
+      },
+      {
+        "id": "GREEDY",
+        "games": 498,
+        "wins": 121,
+        "winRate": 24.3
+      }
+    ],
+    "alerts": [],
+    "fpaAlerts": [],
+    "topCards": [
+      {
+        "name": "Gold Power Riser",
+        "plays": 78,
+        "wins": 35,
+        "playRatePct": 3.3,
+        "winRate": 44.9,
+        "flags": []
+      },
+      {
+        "name": "Rift Bruiser",
+        "plays": 116,
+        "wins": 45,
+        "playRatePct": 4.8,
+        "winRate": 38.8,
+        "flags": []
+      },
+      {
+        "name": "Overclocked Core",
+        "plays": 177,
+        "wins": 68,
+        "playRatePct": 7.4,
+        "winRate": 38.4,
+        "flags": []
+      },
+      {
+        "name": "Thorns Plating",
+        "plays": 69,
+        "wins": 26,
+        "playRatePct": 2.9,
+        "winRate": 37.7,
+        "flags": []
+      },
+      {
+        "name": "Pierogi Apprentice",
+        "plays": 95,
+        "wins": 34,
+        "playRatePct": 4,
+        "winRate": 35.8,
+        "flags": []
+      },
+      {
+        "name": "Rozmowa Roczna",
+        "plays": 126,
+        "wins": 45,
+        "playRatePct": 5.3,
+        "winRate": 35.7,
+        "flags": []
+      },
+      {
+        "name": "System Purge",
+        "plays": 492,
+        "wins": 172,
+        "playRatePct": 20.5,
+        "winRate": 35,
+        "flags": []
+      },
+      {
+        "name": "Nanite Med-Bay",
+        "plays": 218,
+        "wins": 76,
+        "playRatePct": 9.1,
+        "winRate": 34.9,
+        "flags": []
+      }
+    ],
+    "weakCards": [
+      {
+        "name": "Tracked Tape Curse",
+        "plays": 195,
+        "wins": 44,
+        "playRatePct": 8.1,
+        "winRate": 22.6,
+        "flags": []
+      },
+      {
+        "name": "Cat Reflexes",
+        "plays": 262,
+        "wins": 62,
+        "playRatePct": 10.9,
+        "winRate": 23.7,
+        "flags": []
+      },
+      {
+        "name": "3 AM Zoomies",
+        "plays": 301,
+        "wins": 72,
+        "playRatePct": 12.5,
+        "winRate": 23.9,
+        "flags": []
+      },
+      {
+        "name": "Spiky Curse Mine",
+        "plays": 370,
+        "wins": 92,
+        "playRatePct": 15.4,
+        "winRate": 24.9,
+        "flags": []
+      },
+      {
+        "name": "Paper Shredder",
+        "plays": 288,
+        "wins": 74,
+        "playRatePct": 12,
+        "winRate": 25.7,
+        "flags": []
+      }
+    ],
+    "deadCards": [],
+    "autoIncludes": []
+  }
+}

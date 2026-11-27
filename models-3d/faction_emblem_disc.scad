@@ -4,7 +4,7 @@
 
 $fn = 64;
 
-emblem_text = "VOID"; // Change to "REPO", "SWARM", "SYNC", or your friend's tag!
+emblem_text = "BABCIA"; // Change to "CATS", "JANUSZ", "BABCIA", "VHS", "TRASH", "PIGEON", or your friend's tag!
 disc_d      = 18.0;
 base_h      = 2.0;
 relief_h    = 1.0;
@@ -28,7 +28,7 @@ union() {
         linear_extrude(height = relief_h + 0.2)
             text(
                 emblem_text,
-                size = 4.2,
+                size = len(emblem_text) > 4 ? 3.2 : 4.2,
                 font = "Liberation Sans:style=Bold",
                 halign = "center",
                 valign = "center"

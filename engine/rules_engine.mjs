@@ -1,12 +1,44 @@
-// RIFT RAGE v2.0 — Deterministic Rules Engine + Heuristic Bot + LLM Prompt/Validator Adapter
-// Zero dependencies: runs identically in Node.js (CLI harness) and Web Browser (Rift Rage Lab).
+// RIFT RAGE V2 ("Unstable Rift Edition") — Deterministic Algorithmic Rules Engine
+// Zero Node imports: runs identically in Node.js (CLI harness) and Web Browser (compiled into app/index.html).
 
-import { DEFAULT_FACTIONS, DEFAULT_DRAFT_CARDS, DEFAULT_SECTORS } from './game_data.mjs';
+import { CORE_RULES } from './core_rules.mjs';
+import { DEFAULT_FACTIONS, DEFAULT_SHARED_CARDS, DEFAULT_SECTORS } from './game_data.mjs';
+
+export const AI_PERSONAS = {
+  BALANCED: {
+    id: 'BALANCED',
+    name: 'Balanced Tactician',
+    weights: { crew: 6.8, boss: 9.5, boost: 6.2, curse: 5.5, action: 5.8, bombBonus: 3.0, passDraw: 2.2, strikeAggro: 1.0, nopeValue: 1.0 }
+  },
+  AGGRO: {
+    id: 'AGGRO',
+    name: 'Aggressive Raider',
+    weights: { crew: 7.4, boss: 10.2, boost: 6.8, curse: 4.5, action: 6.5, bombBonus: 3.5, passDraw: 1.0, strikeAggro: 1.35, nopeValue: 0.85 }
+  },
+  CONTROL: {
+    id: 'CONTROL',
+    name: 'Control Saboteur',
+    weights: { crew: 6.2, boss: 8.8, boost: 5.8, curse: 7.4, action: 6.2, bombBonus: 3.2, passDraw: 2.8, strikeAggro: 0.9, nopeValue: 1.25 }
+  },
+  CHAOS: {
+    id: 'CHAOS',
+    name: 'Rift Chaos Agent',
+    weights: { crew: 6.4, boss: 9.0, boost: 5.5, curse: 6.6, action: 7.0, bombBonus: 4.2, passDraw: 2.0, strikeAggro: 1.1, nopeValue: 1.1 }
+  },
+  GREEDY: {
+    id: 'GREEDY',
+    name: 'Crown Opportunist',
+    weights: { crew: 7.2, boss: 10.4, boost: 7.2, curse: 5.0, action: 5.6, bombBonus: 2.8, passDraw: 2.6, strikeAggro: 1.05, nopeValue: 0.95 }
+  }
+};
+
+export const PERSONA_LIST = Object.keys(AI_PERSONAS);
 
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -22,1111 +54,1287 @@ function shuffle(arr, rng) {
   return a;
 }
 
+function livingPlayers(state) {
+  return state.players.filter(p => !p.eliminated);
+}
+
+function nextLivingIdx(state, fromIdx) {
+  const n = state.players.length;
+  for (let step = 1; step <= n; step++) {
+    const idx = (fromIdx + step) % n;
+    if (!state.players[idx].eliminated) return idx;
+  }
+  return fromIdx;
+}
+
+function discardCardToPile(state, card, ownerIdx) {
+  if (!card || card.synthetic) return;
+  if (card.deckSource === 'faction') {
+    const p = state.players[ownerIdx];
+    if (p) p.factionDiscard.push(card);
+  } else {
+    state.sharedDiscard.push(card);
+  }
+}
+
+function drawFromFactionDeck(state, pIdx, count, rng) {
+  const p = state.players[pIdx];
+  const drawn = [];
+  for (let i = 0; i < count; i++) {
+    if (p.factionDeck.length === 0 && p.factionDiscard.length > 0) {
+      p.factionDeck = shuffle(p.factionDiscard, rng);
+      p.factionDiscard = [];
+    }
+    if (p.factionDeck.length > 0) {
+      const card = p.factionDeck.shift();
+      p.hand.push(card);
+      drawn.push(card);
+    }
+  }
+  return drawn;
+}
+
+function drawFromSharedDeck(state, pIdx, count, rng) {
+  const p = state.players[pIdx];
+  const drawn = [];
+  for (let i = 0; i < count; i++) {
+    if (state.sharedDeck.length === 0 && state.sharedDiscard.length > 0) {
+      state.sharedDeck = shuffle(state.sharedDiscard, rng);
+      state.sharedDiscard = [];
+    }
+    if (state.sharedDeck.length > 0) {
+      const card = state.sharedDeck.shift();
+      p.hand.push(card);
+      drawn.push(card);
+    }
+  }
+  return drawn;
+}
+
+export function getCrewCardPower(state, crewCard) {
+  let atk = crewCard.atk || 0;
+  if (crewCard.effect === 'JANUSZ_PASSAT' || crewCard.effect === 'VHS_TRACKING') {
+    atk += Math.min(2, state.sectorHeat || 0);
+  }
+  return atk;
+}
+
+export function getPlayerTotalCrewPower(state, pIdx) {
+  const p = state.players[pIdx];
+  if (!p || p.eliminated) return 0;
+  const crewSum = p.crew.reduce((s, c) => s + getCrewCardPower(state, c), 0);
+  const boostSum = p.boosts.reduce((s, b) => s + (b.boostPower || 0), 0);
+  return crewSum + boostSum;
+}
+
+export function getPlayerCurseAtkPenalty(state, pIdx) {
+  const p = state.players[pIdx];
+  if (!p || p.eliminated) return 0;
+  let pen = 0;
+  for (const c of p.curses) {
+    if (c.effect === 'CURSE_ATK_2' || c.effect === 'CURSE_FEAST') pen += 2;
+    else if (c.effect === 'CURSE_BURN_1_ATK_1') pen += 1;
+  }
+  return pen;
+}
+
+export function getPlayerStrikePower(state, pIdx) {
+  const p = state.players[pIdx];
+  if (!p || p.eliminated) return 0;
+  const total = getPlayerTotalCrewPower(state, pIdx) + (p.tempStrikeBonus || 0);
+  return Math.max(0, total - getPlayerCurseAtkPenalty(state, pIdx));
+}
+
+export function updateCrownHolder(state) {
+  const minPwr = CORE_RULES.crown?.minPowerToHold ?? 1;
+  const contenders = [];
+  for (const p of livingPlayers(state)) {
+    const pwr = getPlayerTotalCrewPower(state, p.idx);
+    if (pwr >= minPwr) {
+      contenders.push({ idx: p.idx, pwr, isPigeon: p.faction.id === 'F06', isPrev: p.idx === state.crownHolder });
+    }
+  }
+  if (!contenders.length) {
+    state.crownHolder = -1;
+    return -1;
+  }
+  const maxPwr = Math.max(...contenders.map(c => c.pwr));
+  const tied = contenders.filter(c => c.pwr === maxPwr);
+  if (tied.length === 1) {
+    state.crownHolder = tied[0].idx;
+  } else {
+    const pigeon = tied.find(c => c.isPigeon);
+    if (pigeon) state.crownHolder = pigeon.idx;
+    else if (CORE_RULES.crown?.holderWinsTies !== false) {
+      const prev = tied.find(c => c.isPrev);
+      state.crownHolder = prev ? prev.idx : -1;
+    } else {
+      state.crownHolder = -1;
+    }
+  }
+  return state.crownHolder;
+}
+
+export function getCrownHolder(state) {
+  return updateCrownHolder(state);
+}
+
+function checkGameEnd(state) {
+  const alive = livingPlayers(state);
+  if (alive.length <= 1) {
+    state.finished = true;
+    state.phase = 'FINISHED';
+    state.winnerIdx = alive.length === 1 ? alive[0].idx : -1;
+    return true;
+  }
+  return false;
+}
+
+function eliminatePlayer(state, targetIdx, sourceIdx = -1) {
+  const p = state.players[targetIdx];
+  if (!p || p.eliminated) return;
+  p.eliminated = true;
+  p.hp = 0;
+  for (const c of p.crew.splice(0)) discardCardToPile(state, c, targetIdx);
+  for (const b of p.boosts.splice(0)) discardCardToPile(state, b, targetIdx);
+  for (const cu of p.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? targetIdx);
+  for (const h of p.hand.splice(0)) discardCardToPile(state, h, targetIdx);
+  if (sourceIdx >= 0 && sourceIdx !== targetIdx && state.players[sourceIdx]) {
+    state.players[sourceIdx].stats.eliminationsScored++;
+  }
+  if (state.crownHolder === targetIdx) state.crownHolder = -1;
+  updateCrownHolder(state);
+  state.log.push(`  [ELIMINATED] ${p.faction.name} drops to 0 HP!`);
+  checkGameEnd(state);
+}
+
+function healPlayer(state, pIdx, amount) {
+  const p = state.players[pIdx];
+  if (!p || p.eliminated || amount <= 0) return 0;
+  const prev = p.hp;
+  p.hp = Math.min(CORE_RULES.hp.max, p.hp + amount);
+  const gained = p.hp - prev;
+  p.stats.healingDone += gained;
+  return gained;
+}
+
+function applyDamage(state, targetIdx, amount, sourceIdx = -1, { isStrike = false, isCurse = false } = {}) {
+  const target = state.players[targetIdx];
+  if (!target || target.eliminated || amount <= 0) return 0;
+
+  if (isCurse && target.faction.id === 'F06' && !target.tempCurseIgnoreUsed) {
+    target.tempCurseIgnoreUsed = true;
+    state.log.push(`  [Zero-Fucks Strut] ${target.faction.tag} shrugs off ${amount} Curse damage!`);
+    return 0;
+  }
+
+  const dealt = Math.min(target.hp, amount);
+  target.hp = Math.max(0, target.hp - dealt);
+  if (sourceIdx >= 0 && sourceIdx !== targetIdx && state.players[sourceIdx]) {
+    state.players[sourceIdx].stats.damageDealt += dealt;
+  }
+
+  if (target.hp <= 0) {
+    eliminatePlayer(state, targetIdx, sourceIdx);
+    return dealt;
+  }
+
+  if (isStrike && dealt >= 4 && target.faction.id === 'F03') {
+    const healed = healPlayer(state, targetIdx, 2);
+    if (healed > 0) state.log.push(`  [You Look Too Thin!] ${target.faction.tag} heals +${healed} HP!`);
+  }
+
+  if (isStrike && sourceIdx >= 0 && sourceIdx !== targetIdx && !state.players[sourceIdx].eliminated) {
+    if (target.faction.id === 'F05') {
+      state.log.push(`  [Surprise Tax Audit] ${target.faction.tag} deals 1 HP back to ${state.players[sourceIdx].faction.tag}!`);
+      applyDamage(state, sourceIdx, 1, targetIdx);
+    }
+    if (!state.players[sourceIdx].eliminated && target.boosts.some(b => b.effect === 'BOOST_THORNS_1')) {
+      applyDamage(state, sourceIdx, 1, targetIdx);
+    }
+  }
+  return dealt;
+}
+
+function removeCrewFromPlay(state, ownerIdx, crewIdx, { returnToHand = false, stolenByIdx = -1 } = {}) {
+  const owner = state.players[ownerIdx];
+  if (!owner || crewIdx < 0 || crewIdx >= owner.crew.length) return null;
+  const crewCard = owner.crew[crewIdx];
+
+  if (!returnToHand && stolenByIdx < 0 && crewCard.effect === 'CAT_WHISKERS' && !owner.whiskersUsed && !owner.eliminated) {
+    owner.whiskersUsed = true;
+    healPlayer(state, ownerIdx, 2);
+    state.log.push(`  [Nine Lives] Admiral Whiskers stays in ${owner.faction.tag}'s Stable (+2 HP)!`);
+    return null;
+  }
+
+  owner.crew.splice(crewIdx, 1);
+
+  if (stolenByIdx >= 0 && state.players[stolenByIdx] && !state.players[stolenByIdx].eliminated) {
+    const thief = state.players[stolenByIdx];
+    if (thief.crew.length >= CORE_RULES.board.maxCrew) {
+      const dropIdx = thief.crew.findIndex(c => !c.isBoss);
+      const [dropped] = thief.crew.splice(dropIdx >= 0 ? dropIdx : 0, 1);
+      discardCardToPile(state, dropped, thief.idx);
+    }
+    thief.crew.push(crewCard);
+  } else if (returnToHand && !owner.eliminated) {
+    owner.hand.push(crewCard);
+  } else {
+    discardCardToPile(state, crewCard, ownerIdx);
+  }
+
+  if (!owner.eliminated && owner.faction.id === 'F03') {
+    healPlayer(state, ownerIdx, 2);
+  }
+  if (!returnToHand && stolenByIdx < 0 && !owner.eliminated && crewCard.effect === 'BABCIA_APPRENTICE') {
+    healPlayer(state, ownerIdx, 1);
+  }
+  if (crewCard.effect === 'BABCIA_JADZIA') {
+    for (const r of livingPlayers(state)) {
+      if (r.idx !== ownerIdx) applyDamage(state, r.idx, 2, ownerIdx);
+    }
+  }
+  updateCrownHolder(state);
+  return crewCard;
+}
+
+function attachCurseToPlayer(state, targetIdx, curseCard, sourceIdx = -1) {
+  const target = state.players[targetIdx];
+  if (!target || target.eliminated) return;
+  if (target.curses.length >= CORE_RULES.board.maxCursesPerPlayer) {
+    const [old] = target.curses.shift ? [target.curses.shift()] : [null];
+    if (old) discardCardToPile(state, old, old.ownerFactionIdx ?? targetIdx);
+  }
+  target.curses.push({ ...curseCard, ownerFactionIdx: sourceIdx >= 0 ? sourceIdx : targetIdx });
+  triggerVhsStatic(state, sourceIdx);
+}
+
+function triggerVhsStatic(state, pIdx) {
+  if (pIdx < 0) return;
+  const p = state.players[pIdx];
+  if (!p || p.eliminated || p.faction.id !== 'F04' || p.vhsStaticTriggered) return;
+  p.vhsStaticTriggered = true;
+  state.log.push(`  [Unrewound Static] ${p.faction.tag} zaps all rivals for 1 HP and heals 1!`);
+  healPlayer(state, pIdx, 1);
+  for (const r of livingPlayers(state)) {
+    if (r.idx !== pIdx) applyDamage(state, r.idx, 1, pIdx);
+  }
+}
+
+function addHeat(state, amount, sourceIdx, rng) {
+  if (amount <= 0 || state.finished) return;
+  state.sectorHeat += amount;
+  if (sourceIdx >= 0) triggerVhsStatic(state, sourceIdx);
+
+  let guard = 0;
+  while (state.sectorHeat >= (state.currentSector.heatLimit || 3) && !state.finished && guard < 4) {
+    guard++;
+    detonateSector(state, rng);
+  }
+  updateCrownHolder(state);
+}
+
+function detonateSector(state, rng) {
+  const sec = state.currentSector;
+  state.sectorHeat = 0;
+  state.detonations++;
+  const riftBurn = Math.min(CORE_RULES.hp.riftEscalationCap, state.detonations);
+  const crownIdx = updateCrownHolder(state);
+  const rivals = livingPlayers(state).filter(p => p.idx !== crownIdx);
+  const everyone = livingPlayers(state);
+
+  state.log.push(`  [DETONATE #${state.detonations}] ${sec.name} explodes (Rift Burn: ${riftBurn} HP)!`);
+
+  switch (sec.detonateEffect) {
+    case 'DET_CURSE_ALL': {
+      for (const r of rivals) {
+        applyDamage(state, r.idx, riftBurn, crownIdx);
+        if (!r.eliminated) {
+          attachCurseToPlayer(state, r.idx, { id: 'SYN_MINE', name: 'Rift Curse Mine', type: 'Curse', effect: 'CURSE_BURN_1', synthetic: true }, crownIdx);
+        }
+      }
+      break;
+    }
+    case 'DET_BURN_2': {
+      for (const r of rivals) applyDamage(state, r.idx, 2 + riftBurn, crownIdx);
+      break;
+    }
+    case 'DET_ABSENT_HEAL': {
+      for (const r of rivals) applyDamage(state, r.idx, riftBurn, crownIdx);
+      const alive = livingPlayers(state).sort((a, b) => a.hp - b.hp);
+      if (alive.length) healPlayer(state, alive[0].idx, 2);
+      break;
+    }
+    case 'DET_HAND_BURN': {
+      for (const r of rivals) applyDamage(state, r.idx, riftBurn, crownIdx);
+      if (crownIdx >= 0 && !state.players[crownIdx].eliminated) {
+        drawFromSharedDeck(state, crownIdx, 1, rng);
+      }
+      break;
+    }
+    case 'DET_BURN_ALL_2': {
+      for (const pl of everyone) applyDamage(state, pl.idx, 2 + riftBurn, crownIdx);
+      break;
+    }
+    case 'DET_WIPE_WEAK': {
+      for (const r of rivals) {
+        applyDamage(state, r.idx, riftBurn, crownIdx);
+        if (!r.eliminated) {
+          const idx = r.crew.findIndex(c => !c.isBoss);
+          if (idx >= 0) removeCrewFromPlay(state, r.idx, idx);
+        }
+      }
+      break;
+    }
+    case 'DET_BOUNCE_CREW': {
+      for (const r of rivals) {
+        applyDamage(state, r.idx, riftBurn, crownIdx);
+        if (!r.eliminated && r.crew.length > 0) {
+          removeCrewFromPlay(state, r.idx, 0, { returnToHand: true });
+        }
+      }
+      break;
+    }
+    case 'DET_CLEAR_CURSES': {
+      for (const pl of everyone) {
+        const count = pl.curses.length;
+        for (const cu of pl.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? pl.idx);
+        if (count > 0) applyDamage(state, pl.idx, count * 2, crownIdx);
+      }
+      for (const r of rivals) {
+        if (!r.eliminated) applyDamage(state, r.idx, riftBurn, crownIdx);
+      }
+      break;
+    }
+    case 'DET_SNIPE_3': {
+      const sorted = rivals.slice().sort((a, b) => b.hp - a.hp);
+      if (sorted[0]) applyDamage(state, sorted[0].idx, 3 + riftBurn, crownIdx);
+      for (const r of sorted.slice(1)) applyDamage(state, r.idx, riftBurn, crownIdx);
+      break;
+    }
+    case 'DET_PULL_CREW': {
+      for (const r of rivals) applyDamage(state, r.idx, riftBurn, crownIdx);
+      if (crownIdx >= 0 && !state.players[crownIdx].eliminated) healPlayer(state, crownIdx, 2);
+      break;
+    }
+    default: {
+      for (const r of rivals) applyDamage(state, r.idx, riftBurn, crownIdx);
+      break;
+    }
+  }
+
+  if (state.finished) return;
+
+  state.sectorDiscard.push(sec);
+  if (state.sectorDeck.length === 0 && state.sectorDiscard.length > 0) {
+    state.sectorDeck = shuffle(state.sectorDiscard, rng);
+    state.sectorDiscard = [];
+  }
+  if (state.sectorDeck.length > 0) {
+    state.currentSector = state.sectorDeck.shift();
+    state.log.push(`  [NEW SECTOR] ${state.currentSector.name} (Heat Limit: ${state.currentSector.heatLimit})`);
+  }
+}
+
 export function createGameState({
   factionIds = ['F01', 'F02', 'F03', 'F04'],
   pack = 'MIXED',
   seed = Date.now(),
+  personas = null,
   factionsData = DEFAULT_FACTIONS,
-  draftCardsData = DEFAULT_DRAFT_CARDS,
+  sharedCardsData = DEFAULT_SHARED_CARDS,
   sectorsData = DEFAULT_SECTORS
 } = {}) {
   const rng = mulberry32(seed);
   const fMap = new Map(factionsData.map(f => [f.id, f]));
+  let seq = 1;
+
+  let sectorPool = sectorsData.filter(s => pack === 'MIXED' || s.pack === pack);
+  if (sectorPool.length < 3) sectorPool = sectorsData.slice();
+  sectorPool = shuffle(sectorPool.map(s => structuredClone(s)), rng);
+  const currentSector = sectorPool.shift();
+
+  const sharedDeck = [];
+  for (const sc of sharedCardsData) {
+    const qty = Number(sc.qty) || 1;
+    for (let q = 0; q < qty; q++) {
+      sharedDeck.push({ ...structuredClone(sc), uid: `SH${seq++}`, deckSource: 'shared' });
+    }
+  }
+  const shuffledShared = shuffle(sharedDeck, rng);
+
   const players = factionIds.map((fid, idx) => {
     const f = structuredClone(fMap.get(fid) || factionsData[idx % factionsData.length]);
+    const personaId = (personas && personas[idx] && AI_PERSONAS[personas[idx]]) ? personas[idx] : 'BALANCED';
+    const fDeck = [];
+    for (const fc of (f.deck || [])) {
+      const qty = Number(fc.qty) || 1;
+      for (let q = 0; q < qty; q++) {
+        fDeck.push({ ...structuredClone(fc), uid: `FC${seq++}`, deckSource: 'faction', ownerFactionId: f.id });
+      }
+    }
+    const hpDelta = CORE_RULES.seatEquity?.startingHpDeltaBySeat?.[idx] || 0;
     return {
       idx,
       faction: f,
-      glory: 0,
-      energy: 6,
-      gruntsInReserve: f.maxGrunts || 6,
-      champInReserve: true,
+      persona: personaId,
+      hp: Math.min(CORE_RULES.hp.max, Math.max(1, CORE_RULES.hp.starting + hpDelta)),
+      eliminated: false,
       hand: [],
-      schemes: [],
-      tuckedUpgrades: [],
-      curseMines: 0,
-      passed: false,
-      // Per-era trackers
-      catShoveCount: 0,
-      catNineLivesUsed: false,
-      januszFreeGruntUsed: false,
-      januszEnvyCount: 0,
-      swarmEnergyCount: 0,
-      swarmGloryCount: 0,
-      champDiedThisEra: false,
-      stats: { raidsWon: 0, raidsLost: 0, collapsesScored: 0, hazardsPlaced: 0, minesPlaced: 0, cardsPlayed: [] }
+      crew: [],
+      boosts: [],
+      curses: [],
+      factionDeck: shuffle(fDeck, rng),
+      factionDiscard: [],
+      tempStrikeBonus: 0,
+      tempCurseIgnoreUsed: false,
+      catsStrikeTriggered: false,
+      vhsStaticTriggered: false,
+      whiskersUsed: false,
+      stats: {
+        damageDealt: 0,
+        healingDone: 0,
+        strikesMade: 0,
+        nopesPlayed: 0,
+        cardsPlayed: [],
+        eliminationsScored: 0
+      }
     };
   });
 
-  // Build Sector Ring (5 active Sectors)
-  let pool = sectorsData.filter(s => pack === 'MIXED' || s.pack === pack);
-  if (pool.length < 6) pool = sectorsData.slice();
-  pool = shuffle(pool.map(s => structuredClone(s)), rng);
-
-  const activeSectors = pool.slice(0, 5).map((s, slot) => ({
-    slot,
-    ...s,
-    rings: 0,
-    hazardRings: 0,
-    raidBonusClaimed: false,
-    scorched: false,
-    units: [] // { id, owner, isChamp, buffs }
-  }));
-  const sectorDeck = pool.slice(5);
-
-  // Build Era Decks
-  const eraDecks = { 1: [], 2: [], 3: [] };
-  let cardUid = 1;
-  for (const c of draftCardsData) {
-    const qty = Number(c.qty) || 1;
-    for (let q = 0; q < qty; q++) {
-      eraDecks[c.era].push({ ...structuredClone(c), uid: `D${cardUid++}` });
-    }
-  }
-  eraDecks[1] = shuffle(eraDecks[1], rng);
-  eraDecks[2] = shuffle(eraDecks[2], rng);
-  eraDecks[3] = shuffle(eraDecks[3], rng);
-
   const state = {
     seed,
-    era: 1,
-    firstPlayer: 0,
+    round: 1,
     turnPlayer: 0,
-    unitSeq: 1,
-    collapsesThisEra: 0,
-    totalCollapses: 0,
+    phase: 'START_TURN',
+    crownHolder: -1,
+    currentSector,
+    sectorHeat: 0,
+    sectorDeck: sectorPool,
+    sectorDiscard: [],
+    sharedDeck: shuffledShared,
+    sharedDiscard: [],
+    detonations: 0,
+    totalNopes: 0,
     totalActions: 0,
+    cardSeq: seq,
     finished: false,
+    winnerIdx: -1,
+    pendingReaction: null,
     players,
-    sectors: activeSectors,
-    sectorDeck,
-    eraDecks,
     log: []
   };
 
-  // Free starting Grunt for each player onto distinct sectors
   players.forEach((p, idx) => {
-    const sec = state.sectors[idx % state.sectors.length];
-    p.gruntsInReserve--;
-    sec.units.push({ id: `U${state.unitSeq++}`, owner: p.idx, isChamp: false, buffs: 0 });
+    const startHand = CORE_RULES.seatEquity?.startingHandBySeat?.[idx] ?? CORE_RULES.board.startingHandSize;
+    const facCount = Math.min(2, startHand);
+    const shCount = Math.max(0, startHand - facCount);
+    drawFromFactionDeck(state, idx, facCount, rng);
+    drawFromSharedDeck(state, idx, shCount, rng);
   });
-  state.log.push(`=== GAME START (${players.map(p => p.faction.name).join(' vs ')}) ===`);
+
+  state.log.push(`=== RIFT RAGE V2 START (${players.map(p => p.faction.tag).join(' vs ')}) | Sector: ${currentSector.name} ===`);
   return { state, rng };
 }
 
-export function adjSlots(slot, total = 5) {
-  return [(slot - 1 + total) % total, (slot + 1) % total];
-}
-
-export function getUnitPower(state, sector, unit) {
-  let pwr = unit.isChamp ? (state.players[unit.owner].faction.champPower || 3) : 1;
-  pwr += (unit.buffs || 0) * 2;
-  if (unit.isChamp) {
-    const fid = state.players[unit.owner].faction.id;
-    if (fid === 'F02') pwr += Math.min(3, sector.hazardRings); // Prezes w Passacie B5 TDI (cap +3)
-    if (fid === 'F04') pwr += Math.min(2, Math.max(0, sector.units.length - 1)); // Brood Sovereign (cap +2)
+export function startTurn(state, rng) {
+  if (state.finished) return;
+  let p = state.players[state.turnPlayer];
+  if (!p || p.eliminated) {
+    state.turnPlayer = nextLivingIdx(state, state.turnPlayer);
+    p = state.players[state.turnPlayer];
   }
-  return pwr;
-}
+  p.tempStrikeBonus = 0;
+  p.tempCurseIgnoreUsed = false;
+  p.catsStrikeTriggered = false;
+  p.vhsStaticTriggered = false;
 
-export function getPlayerPowerInSector(state, sector, playerIdx) {
-  return sector.units
-    .filter(u => u.owner === playerIdx)
-    .reduce((sum, u) => sum + getUnitPower(state, sector, u), 0);
-}
-
-export function getSectorLeader(state, sector) {
-  if (sector.scorched || sector.units.length === 0) return -1;
-  const scores = [];
-  for (const p of state.players) {
-    const pwr = getPlayerPowerInSector(state, sector, p.idx);
-    if (pwr > 0) scores.push({ idx: p.idx, pwr, capy: p.faction.id === 'F06' });
-  }
-  if (!scores.length) return -1;
-  scores.sort((a, b) => b.pwr - a.pwr || (b.capy ? 1 : 0) - (a.capy ? 1 : 0));
-  if (scores.length > 1 && scores[0].pwr === scores[1].pwr && !scores[0].capy) return -1; // Tied -> no crown
-  return scores[0].idx;
-}
-
-export function getGloryLeader(state, excludeIdx = -1) {
-  let best = -1, bestVal = -999;
-  for (const p of state.players) {
-    if (p.idx === excludeIdx) continue;
-    if (p.glory > bestVal) { bestVal = p.glory; best = p.idx; }
-  }
-  return best;
-}
-
-function addGlory(p, delta) {
-  p.glory = Math.max(0, p.glory + delta);
-}
-
-function transferGlory(fromP, toP, amount) {
-  const actual = Math.min(fromP.glory, amount);
-  fromP.glory -= actual;
-  toP.glory += actual;
-  return actual;
-}
-
-function triggerUnitDestroyed(state, sector, unit, killerIdx = -1) {
-  const owner = state.players[unit.owner];
-  if (unit.isChamp) {
-    // Space Cats: Admiral Whiskers Nine Lives!
-    if (owner.faction.id === 'F01' && !owner.catNineLivesUsed) {
-      const adj = adjSlots(sector.slot).map(s => state.sectors[s]).filter(s => !s.scorched);
-      if (adj.length > 0) {
-        owner.catNineLivesUsed = true;
-        unit.buffs = 0;
-        adj[0].units.push(unit);
-        addGlory(owner, 2);
-        state.log.push(`  [Nine Lives] Admiral Whiskers escapes to ${adj[0].name} (+2 Glory)!`);
-        return;
-      }
-    }
-    owner.champInReserve = true;
-    owner.champDiedThisEra = true;
-    // Void Cultists Champion On Death
-    if (owner.faction.id === 'F03' && !sector.scorched) {
-      sector.hazardRings++;
-      owner.stats.hazardsPlaced++;
-      const victimIdx = sector.units.findIndex(u => u.owner !== owner.idx && !u.isChamp);
-      if (victimIdx >= 0) {
-        const [v] = sector.units.splice(victimIdx, 1);
-        triggerUnitDestroyed(state, sector, v, owner.idx);
-      }
-    }
-  } else {
-    owner.gruntsInReserve++;
+  // Sudden-death Rift escalation if exceeding safety cap
+  if (state.round > (CORE_RULES.safety?.maxRoundsSafetyCap || 30)) {
+    for (const lp of livingPlayers(state)) applyDamage(state, lp.idx, 3, -1);
+    if (checkGameEnd(state)) return;
   }
 
-  // Void Cultists Passive: Martyrdom Engine (+1 Glory per unit destroyed)
-  if (owner.faction.id === 'F03') {
-    addGlory(owner, 1);
+  // 1. Trigger Boosts on active player's board
+  for (const b of p.boosts.slice()) {
+    if (b.effect === 'BOOST_HEAL_2') healPlayer(state, p.idx, 2);
+    else if (b.effect === 'BOOST_HEAL_1_PWR_1' || b.effect === 'BOOST_HEAL_1_PWR_2') healPlayer(state, p.idx, 1);
+    else if (b.effect === 'BOOST_HEAT_1_PWR_1') addHeat(state, 1, p.idx, rng);
   }
-  // Rift Overlord upgrade (anyone)
-  for (const p of state.players) {
-    if (p.tuckedUpgrades.includes('TUCK_OVERLORD')) addGlory(p, 1);
-  }
-  // Hazard Bounty (+1 Glory to killer if sector has Hazard Ring!)
-  if (killerIdx >= 0 && killerIdx !== unit.owner && sector.hazardRings > 0) {
-    addGlory(state.players[killerIdx], 1);
-  }
-}
+  if (state.finished) return;
 
-function noteHazardOrMine(state, playerIdx, isMine = false) {
-  const p = state.players[playerIdx];
-  if (isMine) p.stats.minesPlaced++; else p.stats.hazardsPlaced++;
-  if (p.faction.id === 'F04') {
-    if (p.swarmEnergyCount < 2) { p.swarmEnergyCount++; p.energy = Math.min(9, p.energy + 1); }
-    if (p.swarmGloryCount < 2) { p.swarmGloryCount++; addGlory(p, 1); }
-  }
-  if (p.tuckedUpgrades.includes('TUCK_SADISTIC')) addGlory(p, 2);
-}
-
-function noteChampDeployed(state, deployerIdx) {
-  for (const p of state.players) {
-    if (p.idx !== deployerIdx && p.faction.id === 'F02' && p.januszEnvyCount < 2) {
-      p.januszEnvyCount++;
-      addGlory(p, 1);
-    }
-  }
-}
-
-export function checkAndResolveCollapses(state, rng, depth = 0) {
-  if (depth > 6) return;
-  for (const sec of state.sectors) {
-    if (sec.scorched) continue;
-    if (sec.rings + sec.hazardRings >= sec.collapseHeight) {
-      resolveSectorCollapse(state, sec, rng, depth);
-    }
-  }
-}
-
-export function resolveSectorCollapse(state, sec, rng, depth = 0) {
-  if (sec.scorched) return;
-  state.collapsesThisEra++;
-  state.totalCollapses++;
-
-  // Gravity Well Hub pre-scoring pull
-  if (sec.twist === 'TWIST_PULL_ADJ') {
-    for (const aslot of adjSlots(sec.slot)) {
-      const asec = state.sectors[aslot];
-      if (!asec.scorched && asec.units.length > 0) {
-        const pulled = asec.units.shift();
-        sec.units.push(pulled);
+  // 2. Trigger Curses on active player's board
+  for (const cu of p.curses.slice()) {
+    if (p.eliminated) break;
+    if (cu.effect === 'CURSE_BURN_1' || cu.effect === 'CURSE_BURN_1_ATK_1' || cu.effect === 'CURSE_FEAST') {
+      applyDamage(state, p.idx, 1, cu.ownerFactionIdx ?? -1, { isCurse: true });
+    } else if (cu.effect === 'CURSE_POTATO_2') {
+      applyDamage(state, p.idx, 2, cu.ownerFactionIdx ?? -1, { isCurse: true });
+      const ci = p.curses.indexOf(cu);
+      if (ci >= 0) {
+        p.curses.splice(ci, 1);
+        discardCardToPile(state, cu, cu.ownerFactionIdx ?? p.idx);
       }
     }
   }
 
-  // Rank players
-  const ranks = [];
-  for (const p of state.players) {
-    const pwr = getPlayerPowerInSector(state, sec, p.idx);
-    if (pwr > 0) {
-      const hasChamp = sec.units.some(u => u.owner === p.idx && u.isChamp);
-      ranks.push({ idx: p.idx, pwr, capy: p.faction.id === 'F06', hasChamp });
-    }
-  }
-  ranks.sort((a, b) => b.pwr - a.pwr || (b.capy ? 1 : 0) - (a.capy ? 1 : 0) || (b.hasChamp ? 1 : 0) - (a.hasChamp ? 1 : 0));
-
-  const payouts = sec.vp;
-  const summary = [];
-  ranks.slice(0, 3).forEach((r, place) => {
-    const p = state.players[r.idx];
-    addGlory(p, payouts[place]);
-    p.stats.collapsesScored++;
-    if (p.tuckedUpgrades.includes('TUCK_SCAVENGER')) addGlory(p, 2);
-    summary.push(`${p.faction.tag}:+${payouts[place]}`);
-  });
-
-  state.log.push(`  [COLLAPSE] ${sec.name} (H:${sec.rings}+${sec.hazardRings}Hz) -> ${summary.join(', ') || 'Empty'}`);
-
-  // Collapse Twist
-  const firstP = ranks[0] ? state.players[ranks[0].idx] : null;
-  const secondP = ranks[1] ? state.players[ranks[1].idx] : null;
-
-  if (sec.twist === 'TWIST_HAZARD_ALL') {
-    const others = state.sectors.filter(s => s.slot !== sec.slot && !s.scorched);
-    for (const r of ranks) {
-      if (others.length) {
-        others[Math.floor(rng() * others.length)].hazardRings++;
-        noteHazardOrMine(state, r.idx, false);
-      }
-    }
-  } else if (sec.twist === 'TWIST_TAX_1ST' && firstP && secondP) {
-    transferGlory(firstP, secondP, 2);
-  } else if (sec.twist === 'TWIST_ABSENT_EN') {
-    const present = new Set(ranks.map(r => r.idx));
-    for (const p of state.players) if (!present.has(p.idx)) p.energy = Math.min(9, p.energy + 1);
-  } else if (sec.twist === 'TWIST_2ND_STEAL' && firstP && secondP) {
-    transferGlory(firstP, secondP, 1);
-  } else if (sec.twist === 'TWIST_CHAIN_RINGS') {
-    for (const aslot of adjSlots(sec.slot)) {
-      if (!state.sectors[aslot].scorched) state.sectors[aslot].rings++;
-    }
-  } else if (sec.twist === 'TWIST_HAZARD_PAYOUT' && firstP) {
-    addGlory(firstP, sec.hazardRings * 2);
-  } else if (sec.twist === 'TWIST_BLAST_ADJ') {
-    for (const aslot of adjSlots(sec.slot)) {
-      const asec = state.sectors[aslot];
-      const gi = asec.units.findIndex(u => !u.isChamp);
-      if (gi >= 0) {
-        const [v] = asec.units.splice(gi, 1);
-        triggerUnitDestroyed(state, asec, v, -1);
-      }
-    }
-  } else if (sec.twist === 'TWIST_EVAC_1ST' && firstP) {
-    const ui = sec.units.findIndex(u => u.owner === firstP.idx);
-    const adj = adjSlots(sec.slot).map(s => state.sectors[s]).filter(s => !s.scorched);
-    if (ui >= 0 && adj.length) {
-      const [evac] = sec.units.splice(ui, 1);
-      adj[0].units.push(evac);
-    }
-  } else if (sec.twist === 'TWIST_DETONATE_MINES') {
-    for (const p of state.players) {
-      if (p.curseMines > 0) {
-        addGlory(p, -p.curseMines);
-        p.curseMines = 0;
-      }
-    }
-  } else if (sec.twist === 'TWIST_TOP2_EN') {
-    if (firstP) firstP.energy = Math.min(9, firstP.energy + 1);
-    if (secondP) secondP.energy = Math.min(9, secondP.energy + 1);
-  } else if (sec.twist === 'TWIST_SNIPE_1ST' && firstP) {
-    for (const s of state.sectors) {
-      if (s.slot === sec.slot || s.scorched) continue;
-      const gi = s.units.findIndex(u => u.owner !== firstP.idx && !u.isChamp);
-      if (gi >= 0) {
-        const [v] = s.units.splice(gi, 1);
-        triggerUnitDestroyed(state, s, v, firstP.idx);
-        break;
-      }
-    }
-  }
-
-  // Vaporize remaining units
-  const doomed = sec.units.splice(0, sec.units.length);
-  for (const u of doomed) triggerUnitDestroyed(state, sec, u, -1);
-
-  sec.rings = 0;
-  sec.hazardRings = 0;
-  sec.raidBonusClaimed = false;
-
-  if (state.era === 3) {
-    sec.scorched = true;
-    state.log.push(`  [SCORCHED] Slot ${sec.slot + 1} permanently destroyed in Era III!`);
-  } else if (state.sectorDeck.length > 0) {
-    const next = state.sectorDeck.shift();
-    Object.assign(sec, { ...next, slot: sec.slot, rings: 0, hazardRings: 0, raidBonusClaimed: false, scorched: false, units: [] });
-  }
-
-  // Chain reaction collapses
-  checkAndResolveCollapses(state, rng, depth + 1);
-}
-
-// --- PHASE 1: DRAFT ---
-export function runEraDraft(state, rng, pickCardFn) {
-  const n = state.players.length;
-  const dealCount = n <= 4 ? 6 : 5;
-  const deck = state.eraDecks[state.era];
-  let hands = state.players.map(() => deck.splice(0, dealCount));
-
-  // Reset per-Era state
-  state.collapsesThisEra = 0;
-  const startEn = state.era === 1 ? 6 : (state.era === 2 ? 7 : 8);
-  for (const p of state.players) {
-    p.energy = startEn;
-    p.passed = false;
-    p.catShoveCount = 0;
-    p.catNineLivesUsed = false;
-    p.januszFreeGruntUsed = false;
-    p.januszEnvyCount = 0;
-    p.swarmEnergyCount = 0;
-    p.swarmGloryCount = 0;
-    p.champDiedThisEra = false;
-  }
-  for (const s of state.sectors) s.raidBonusClaimed = false;
-
-  // Draft 4 cards
-  for (let round = 0; round < 4; round++) {
-    const picks = state.players.map((p, i) => {
-      const h = hands[i];
-      if (!h.length) return -1;
-      return pickCardFn(state, i, h, rng);
-    });
-    state.players.forEach((p, i) => {
-      const idx = picks[i];
-      if (idx >= 0 && idx < hands[i].length) {
-        const [card] = hands[i].splice(idx, 1);
-        p.hand.push(card);
-      }
-    });
-    // Pass Left (Eras 1,3) or Right (Era 2)
-    if (state.era === 2) {
-      hands = [hands[n - 1], ...hands.slice(0, n - 1)];
-    } else {
-      hands = [...hands.slice(1), hands[0]];
-    }
-  }
-
-  // Choose 1 of 2 Faction Signature Cards
-  for (const p of state.players) {
-    const sigChoices = [structuredClone(p.faction.sigA), structuredClone(p.faction.sigB)];
-    const chosenIdx = pickCardFn(state, p.idx, sigChoices, rng);
-    p.hand.push(sigChoices[chosenIdx === 1 ? 1 : 0]);
-  }
-  state.log.push(`--- ERA ${state.era} DRAFT COMPLETE (Starting Energy: ${startEn}) ---`);
-}
-
-// --- PHASE 2: STRICT LEGAL ACTIONS ---
-export function getLegalActions(state, pIdx) {
-  const p = state.players[pIdx];
-  const actions = [{ type: 'PASS', label: 'Pass (end Era turns)' }];
-  if (p.passed) return actions;
-
-  const activeSecs = state.sectors.filter(s => !s.scorched);
-  if (!activeSecs.length) return actions;
-
-  // 1. Deploy Grunt
-  const gruntCost = (p.faction.id === 'F02' && !p.januszFreeGruntUsed) ? 0 : 1;
-  if (p.gruntsInReserve > 0 && p.energy >= gruntCost) {
-    for (const s of activeSecs) {
-      actions.push({
-        type: 'DEPLOY_GRUNT', sector: s.slot, cost: gruntCost,
-        label: `Deploy Grunt -> ${s.name} (${gruntCost} EN)`
-      });
-    }
-  }
-
-  // 2. Deploy Champion
-  const champCost = p.faction.champCost || 2;
-  if (p.champInReserve && p.energy >= champCost) {
-    for (const s of activeSecs) {
-      actions.push({
-        type: 'DEPLOY_CHAMPION', sector: s.slot, cost: champCost,
-        label: `Deploy ${p.faction.champName} -> ${s.name} (${champCost} EN, +1 Ring)`
-      });
-    }
-  }
-
-  // 3. March (1 EN)
-  if (p.energy >= 1) {
-    for (const s of activeSecs) {
-      if (s.units.some(u => u.owner === pIdx)) {
-        for (const to of adjSlots(s.slot)) {
-          if (!state.sectors[to].scorched) {
-            actions.push({
-              type: 'MARCH', from: s.slot, to, cost: 1,
-              label: `March ${s.name} -> ${state.sectors[to].name} (1 EN)`
-            });
-          }
-        }
-      }
-    }
-  }
-
-  // 4. Play Non-Combat Cards
-  p.hand.forEach((c, hi) => {
-    if (c.type === 'Combat') return;
-    if (c.type === 'Scheme' && p.schemes.length >= 2) return;
-    if (p.energy < (c.cost || 0)) return;
-    if (c.effect === 'VOID_ACCEL' && !activeSecs.some(s => s.units.some(u => u.owner === pIdx && !u.isChamp))) return;
-    if (c.effect === 'FORCE_COLLAPSE' && !activeSecs.some(s => s.rings + s.hazardRings >= 2)) return;
-    actions.push({
-      type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name, cost: c.cost || 0,
-      label: `Play ${c.name} [${c.type}] (${c.cost || 0} EN)`
-    });
-  });
-
-  // 5. Instigate a Raid (0 EN!) — allowed if player has units there & (bonus unclaimed OR enemy present)
-  for (const s of activeSecs) {
-    const mine = s.units.some(u => u.owner === pIdx);
-    const enemy = s.units.some(u => u.owner !== pIdx);
-    if (mine && (!s.raidBonusClaimed || enemy)) {
-      actions.push({
-        type: 'RAID', sector: s.slot, cost: 0,
-        label: `Instigate Raid at ${s.name} (0 EN)`
-      });
-    }
-  }
-
-  return actions;
-}
-
-function chooseBestCombatCard(state, pIdx, sector, raiderIdx, rng) {
-  const p = state.players[pIdx];
-  const combatCards = p.hand
-    .map((c, idx) => ({ c, idx }))
-    .filter(x => x.c.type === 'Combat');
-  if (!combatCards.length) return null;
-
-  const myBase = getPlayerPowerInSector(state, sector, pIdx);
-  const maxEnemy = Math.max(0, ...state.players
-    .filter(o => o.idx !== pIdx)
-    .map(o => getPlayerPowerInSector(state, sector, o.idx)));
-
-  // Score each combat card tactically
-  let best = combatCards[0], bestScore = -999;
-  for (const item of combatCards) {
-    const c = item.c;
-    let sc = (c.power || 0) * 1.4;
-    if (c.effect.startsWith('LOSE_') || c.effect === 'VOID_BARGAIN') {
-      // Awesome when behind!
-      sc += (myBase < maxEnemy ? 8 : -2);
-    } else if (c.effect === 'PWR_PER_HAZARD_3') {
-      sc += sector.hazardRings * 4;
-    } else if (c.effect === 'SWARM_CONSUME' || c.effect === 'BEFORE_HAZARD_KILL') {
-      sc += sector.hazardRings > 0 ? 6 : 0;
-    } else if (c.effect === 'BEFORE_CANCEL') {
-      sc += 4;
-    }
-    sc += rng() * 0.5;
-    if (sc > bestScore) { bestScore = sc; best = item; }
-  }
-  return best;
-}
-
-function resolveRaid(state, sector, raiderIdx, rng) {
-  const raider = state.players[raiderIdx];
-
-  // Call to Arms: other players may pull 1 unit from adjacent (or ANY if Vulture Thrusters)
-  for (const p of state.players) {
-    if (p.idx === raiderIdx) continue;
-    const sources = p.tuckedUpgrades.includes('TUCK_VULTURE')
-      ? state.sectors.filter(s => s.slot !== sector.slot && !s.scorched)
-      : adjSlots(sector.slot).map(sl => state.sectors[sl]).filter(s => !s.scorched);
-
-    for (const src of sources) {
-      const ui = src.units.findIndex(u => u.owner === p.idx);
-      if (ui >= 0 && rng() < 0.65) {
-        const [u] = src.units.splice(ui, 1);
-        sector.units.push(u);
-        break;
-      }
-    }
-  }
-
-  // Orbital Repo Passive: Hostile Takeover (steal 1 Energy)
-  for (const p of state.players) {
-    if (p.idx !== raiderIdx && p.faction.id === 'F05' && sector.units.some(u => u.owner === p.idx)) {
-      if (raider.energy > 0) {
-        raider.energy--;
-        p.energy = Math.min(9, p.energy + 1);
-      }
-    }
-  }
-
-  // Space Cats Passive on Raid (up to 2x/Era, +2 Glory on shove!)
-  if (raider.faction.id === 'F01' && raider.catShoveCount < 2) {
-    const ei = sector.units.findIndex(u => u.owner !== raiderIdx && !u.isChamp);
-    const adj = adjSlots(sector.slot).map(sl => state.sectors[sl]).filter(s => !s.scorched);
-    if (ei >= 0 && adj.length) {
-      raider.catShoveCount++;
-      const [shoved] = sector.units.splice(ei, 1);
-      adj[0].units.push(shoved);
-      adj[0].rings++;
-      addGlory(raider, 2);
-    }
-  }
-
-  const participants = state.players
-    .filter(p => sector.units.some(u => u.owner === p.idx))
-    .map(p => p.idx);
-
-  // Uncontested Raid -> Raider wins immediately!
-  if (participants.length === 1) {
-    applyRaidBonus(state, sector, raiderIdx, rng);
-    sector.rings++;
-    state.log.push(`  [RAID] ${raider.faction.tag} claims uncontested ${sector.name} (+1 Ring)`);
+  if (p.eliminated || state.finished) {
+    if (!checkGameEnd(state)) advanceToNextTurn(state, rng);
     return;
   }
 
-  // Simultaneous Combat Card selection
-  const played = new Map(); // pIdx -> { c, idx }
-  for (const pIdx of participants) {
-    const choice = chooseBestCombatCard(state, pIdx, sector, raiderIdx, rng);
-    if (choice) {
-      played.set(pIdx, choice.c);
-      state.players[pIdx].hand.splice(choice.idx, 1);
-      state.players[pIdx].stats.cardsPlayed.push(choice.c.name);
+  // 3. Crown Holder Perk + +1 Heat Ring
+  const crownIdx = updateCrownHolder(state);
+  if (crownIdx === p.idx) {
+    const sec = state.currentSector;
+    state.log.push(`  [CROWN] ${p.faction.tag} triggers ${sec.name} (${sec.crownPerkLabel})`);
+    switch (sec.crownPerk) {
+      case 'CROWN_DRAIN_1':
+        for (const r of livingPlayers(state)) if (r.idx !== p.idx) applyDamage(state, r.idx, 1, p.idx);
+        break;
+      case 'CROWN_HEAL_1':
+        healPlayer(state, p.idx, 1);
+        if (sec.id === 'S10') drawFromSharedDeck(state, p.idx, 1, rng);
+        break;
+      case 'CROWN_HEAL_2':
+        healPlayer(state, p.idx, 2);
+        break;
+      case 'CROWN_DRAW_1':
+        drawFromSharedDeck(state, p.idx, 1, rng);
+        break;
+      case 'CROWN_STRIKE_2':
+        p.tempStrikeBonus += 2;
+        break;
+      case 'CROWN_STRIKE_1':
+        p.tempStrikeBonus += 1;
+        healPlayer(state, p.idx, 1);
+        break;
+      case 'CROWN_PURGE_1':
+        if (p.curses.length > 0) {
+          const [removed] = p.curses.splice(0, 1);
+          discardCardToPile(state, removed, removed.ownerFactionIdx ?? p.idx);
+        }
+        break;
+      case 'CROWN_SNIPE_2': {
+        const top = livingPlayers(state).filter(r => r.idx !== p.idx).sort((a, b) => b.hp - a.hp)[0];
+        if (top) applyDamage(state, top.idx, 2, p.idx);
+        break;
+      }
+    }
+    if (!state.finished && !p.eliminated) {
+      addHeat(state, CORE_RULES.hardware.heatRingHeight || 1, p.idx, rng);
     }
   }
 
-  // Check Eldritch Eclipse cancel
-  let eclipseOwner = -1;
-  for (const [pIdx, c] of played.entries()) {
-    if (c.effect === 'BEFORE_CANCEL') { eclipseOwner = pIdx; break; }
+  if (p.eliminated || state.finished) {
+    if (!checkGameEnd(state)) advanceToNextTurn(state, rng);
+    return;
   }
 
-  // Resolve Before Combat effects
-  const bonusPwr = new Map();
-  for (const [pIdx, c] of played.entries()) {
-    if (eclipseOwner >= 0 && pIdx !== eclipseOwner) continue;
-    const p = state.players[pIdx];
-    if (c.effect === 'BEFORE_HAZARD_1') {
-      sector.hazardRings++;
-      noteHazardOrMine(state, pIdx, false);
-    } else if (c.effect === 'BEFORE_STEAL_EN2') {
-      const rival = participants.find(x => x !== pIdx && state.players[x].energy > 0);
-      if (rival !== undefined) {
-        const amt = Math.min(2, state.players[rival].energy);
-        state.players[rival].energy -= amt;
-        p.energy = Math.min(9, p.energy + amt);
-      }
-    } else if (c.effect === 'JANUSZ_PODWYZKI') {
-      let extra = 0;
-      for (const rIdx of participants) {
-        if (rIdx === pIdx) continue;
-        if (state.players[rIdx].energy > 0) state.players[rIdx].energy--;
-        else extra += 2;
-      }
-      bonusPwr.set(pIdx, (bonusPwr.get(pIdx) || 0) + extra);
-    } else if (c.effect === 'SWARM_CONSUME' || c.effect === 'BEFORE_HAZARD_KILL') {
-      if (sector.hazardRings > 0) {
-        const ei = sector.units.findIndex(u => u.owner !== pIdx && !u.isChamp);
-        if (ei >= 0) {
-          const [v] = sector.units.splice(ei, 1);
-          triggerUnitDestroyed(state, sector, v, pIdx);
-          addGlory(p, 2);
-        }
-      }
-    } else if (c.effect === 'CAT_ZOOMIES') {
-      const ei = sector.units.findIndex(u => u.owner !== pIdx && !u.isChamp);
-      const adj = adjSlots(sector.slot).map(sl => state.sectors[sl]).filter(s => !s.scorched);
-      if (ei >= 0 && adj.length) {
-        const [sh] = sector.units.splice(ei, 1);
-        adj[0].units.push(sh);
-        addGlory(p, 2);
-      }
-    } else if (c.effect === 'CAPY_COPY') {
-      let maxEnemyCardPwr = 2;
-      for (const [oIdx, oc] of played.entries()) {
-        if (oIdx !== pIdx && (oc.power || 0) > maxEnemyCardPwr) maxEnemyCardPwr = oc.power;
-      }
-      bonusPwr.set(pIdx, maxEnemyCardPwr - 2);
-    } else if (c.effect === 'PWR_PER_HAZARD_3') {
-      bonusPwr.set(pIdx, sector.hazardRings * 3);
-    }
-  }
-
-  // Compute Total Power
-  const totals = participants.map(pIdx => {
-    const c = played.get(pIdx);
-    const base = getPlayerPowerInSector(state, sector, pIdx);
-    const cp = c ? (c.power || 0) : 0;
-    const bp = bonusPwr.get(pIdx) || 0;
-    return { pIdx, total: base + cp + bp, capy: state.players[pIdx].faction.id === 'F06' };
-  }).filter(t => sector.units.some(u => u.owner === t.pIdx));
-
-  if (!totals.length) { sector.rings++; return; }
-  totals.sort((a, b) => b.total - a.total || (b.capy ? 1 : 0) - (a.capy ? 1 : 0));
-
-  const isTie = totals.length > 1 && totals[0].total === totals[1].total && !totals[0].capy;
-  const winnerIdx = isTie ? -1 : totals[0].pIdx;
-
-  // Resolve Outcomes
-  let nukeAll = false;
-  for (const t of totals) {
-    const p = state.players[t.pIdx];
-    const c = played.get(t.pIdx);
-    if (t.pIdx === winnerIdx) {
-      p.stats.raidsWon++;
-      applyRaidBonus(state, sector, winnerIdx, rng);
-      if (p.faction.id === 'F05') {
-        for (const loser of totals) {
-          if (loser.pIdx !== winnerIdx) transferGlory(state.players[loser.pIdx], p, 1);
-        }
-      }
-      // Winner discards played card (already removed from hand)
-    } else {
-      p.stats.raidsLost++;
-      // Loser returns Combat card to hand!
-      if (c) {
-        p.hand.push(c);
-        // Trigger "If you lose" effects (unless cancelled by Eclipse)
-        if (!(eclipseOwner >= 0 && t.pIdx !== eclipseOwner)) {
-          if (c.effect === 'LOSE_STEAL_2' && winnerIdx >= 0) transferGlory(state.players[winnerIdx], p, 2);
-          if (c.effect === 'LOSE_EN2_VP2') { p.energy = Math.min(9, p.energy + 2); addGlory(p, 2); }
-          if (c.effect === 'VOID_BARGAIN' && winnerIdx >= 0) {
-            transferGlory(state.players[winnerIdx], p, 2);
-            sector.hazardRings++;
-            noteHazardOrMine(state, t.pIdx, false);
-          }
-          if (c.effect === 'LOSE_STEAL_3_KILL' && winnerIdx >= 0) {
-            transferGlory(state.players[winnerIdx], p, 3);
-            const wi = sector.units.findIndex(u => u.owner === winnerIdx && !u.isChamp);
-            if (wi >= 0) {
-              const [v] = sector.units.splice(wi, 1);
-              triggerUnitDestroyed(state, sector, v, t.pIdx);
-            }
-          }
-          if (c.effect === 'LOSE_NUKE_ALL') nukeAll = true;
-        }
-      }
-      // Destroy all losing units in sector
-      const lostUnits = [];
-      sector.units = sector.units.filter(u => {
-        if (u.owner === t.pIdx) { lostUnits.push(u); return false; }
-        return true;
-      });
-      for (const u of lostUnits) triggerUnitDestroyed(state, sector, u, winnerIdx);
-    }
-  }
-
-  if (nukeAll && winnerIdx >= 0) {
-    const survivors = sector.units.splice(0, sector.units.length);
-    for (const u of survivors) triggerUnitDestroyed(state, sector, u, -1);
-  }
-
-  sector.rings++;
-  const winStr = winnerIdx >= 0 ? state.players[winnerIdx].faction.tag : 'MUTUAL TIE';
-  state.log.push(`  [RAID] ${sector.name}: ${totals.map(t => `${state.players[t.pIdx].faction.tag}(${t.total})`).join(' vs ')} -> ${winStr}`);
+  state.phase = 'PLAY';
 }
 
-function applyRaidBonus(state, sector, pIdx, rng) {
-  if (sector.raidBonusClaimed) return;
-  sector.raidBonusClaimed = true;
+function advanceToNextTurn(state, rng) {
+  if (checkGameEnd(state)) return;
+  const prev = state.turnPlayer;
+  const next = nextLivingIdx(state, prev);
+  if (next <= prev) state.round++;
+  state.turnPlayer = next;
+  state.phase = 'START_TURN';
+}
+
+function finishTurnDraw(state, pIdx, rng) {
+  if (checkGameEnd(state)) return;
   const p = state.players[pIdx];
-  switch (sector.raidBonus) {
-    case 'VP2': addGlory(p, 2); break;
-    case 'EN1_VP1': p.energy = Math.min(9, p.energy + 1); addGlory(p, 1); break;
-    case 'EN2': p.energy = Math.min(9, p.energy + 2); break;
-    case 'VP2_RING1': addGlory(p, 2); sector.rings++; break;
-    case 'HAZARD1': {
-      const active = state.sectors.filter(s => !s.scorched);
-      if (active.length) { active[Math.floor(rng() * active.length)].hazardRings++; noteHazardOrMine(state, pIdx, false); }
+  if (p && !p.eliminated) {
+    drawFromFactionDeck(state, pIdx, CORE_RULES.board.drawPerTurn?.faction ?? 1, rng);
+    drawFromSharedDeck(state, pIdx, CORE_RULES.board.drawPerTurn?.shared ?? 1, rng);
+    if (p.hand.length > CORE_RULES.board.handLimit) {
+      state.phase = 'DISCARD';
+      return;
+    }
+  }
+  advanceToNextTurn(state, rng);
+}
+
+function getCardTargetKind(card) {
+  if (!card) return 'NONE';
+  if (card.type === 'Curse') return 'RIVAL';
+  if (card.type === 'Action') {
+    const singleTarget = [
+      'CAT_ZOOMIES', 'VHS_REWIND', 'TRASH_CONFISCATE', 'TRASH_DUMPSTER',
+      'PIGEON_SPLASH', 'ACT_AUDIT_HELL', 'ACT_TAKEOVER', 'ACT_BURN_3'
+    ];
+    if (singleTarget.includes(card.effect)) return 'RIVAL';
+  }
+  return 'NONE';
+}
+
+function canInstantReactTo(card, topStackItem, responderIdx) {
+  if (!card || card.type !== 'Instant' || !topStackItem) return false;
+  if (topStackItem.card?.uncancellable) return false;
+  const r = card.reactsTo || 'ANY';
+  if (r === 'ANY') return true;
+  if (r === 'STRIKE') return topStackItem.kind === 'STRIKE' && topStackItem.targetIdx === responderIdx;
+  if (r === 'CARD') return topStackItem.kind === 'PLAY_CARD' || topStackItem.kind === 'INSTANT';
+  if (r === 'STRIKE_OR_TARGET') {
+    if (topStackItem.kind === 'STRIKE') return topStackItem.targetIdx === responderIdx;
+    if (topStackItem.kind === 'PLAY_CARD') return topStackItem.targetIdx === responderIdx;
+    return false;
+  }
+  return false;
+}
+
+export function getLegalActions(state, pIdx) {
+  if (state.finished) return [];
+  const p = state.players[pIdx];
+  if (!p || p.eliminated) return [];
+
+  if (state.phase === 'REACTION' && state.pendingReaction) {
+    const pr = state.pendingReaction;
+    if (pr.respondersQueue[0] !== pIdx) return [];
+    const top = pr.stack[pr.stack.length - 1];
+    const actions = [{ type: 'PASS_REACTION', label: 'Pass (Do not react)' }];
+    const rivals = livingPlayers(state).filter(r => r.idx !== pIdx && r.idx !== top.playerIdx);
+    p.hand.forEach((c, hi) => {
+      if (!canInstantReactTo(c, top, pIdx)) return;
+      if (c.effect === 'INST_DEFLECT' || c.effect === 'INST_DEFLECT_HEAL1') {
+        for (const r of rivals) {
+          actions.push({
+            type: 'PLAY_INSTANT', handIdx: hi, cardId: c.id, cardName: c.name, redirectTargetIdx: r.idx,
+            label: `${c.name} -> Redirect to ${r.faction.tag}`
+          });
+        }
+      } else {
+        actions.push({
+          type: 'PLAY_INSTANT', handIdx: hi, cardId: c.id, cardName: c.name,
+          label: `${c.name}: ${c.rules}`
+        });
+      }
+    });
+    return actions;
+  }
+
+  if (state.turnPlayer !== pIdx) return [];
+
+  if (state.phase === 'DISCARD') {
+    return p.hand.map((c, hi) => ({
+      type: 'DISCARD_CARD', handIdx: hi, cardId: c.id, cardName: c.name,
+      label: `Discard ${c.name} (${c.type})`
+    }));
+  }
+
+  if (state.phase === 'STRIKE') {
+    const pwr = getPlayerStrikePower(state, pIdx);
+    const r1Skip = state.round === 1 && pIdx === 0 && CORE_RULES.seatEquity?.seat1SkipRound1Strike;
+    const actions = [];
+    if (pwr > 0 && !r1Skip) {
+      for (const r of livingPlayers(state)) {
+        if (r.idx === pIdx) continue;
+        actions.push({
+          type: 'STRIKE', targetIdx: r.idx, power: pwr,
+          label: `Strike ${r.faction.tag} (${r.hp} HP) for ${pwr} PWR`
+        });
+      }
+    }
+    actions.push({ type: 'SKIP_STRIKE', label: r1Skip ? 'Skip Strike (Seat 1 Round 1 Equity)' : 'Skip Strike' });
+    return actions;
+  }
+
+  if (state.phase === 'PLAY') {
+    const actions = [{ type: 'PASS_DRAW', label: 'Pass & Draw +1 Shared card' }];
+    const rivals = livingPlayers(state).filter(r => r.idx !== pIdx);
+    p.hand.forEach((c, hi) => {
+      if (c.type === 'Instant') return;
+      const tKind = getCardTargetKind(c);
+      if (tKind === 'RIVAL') {
+        for (const r of rivals) {
+          if (c.type === 'Curse' && r.curses.length >= CORE_RULES.board.maxCursesPerPlayer && rivals.some(x => x.curses.length < CORE_RULES.board.maxCursesPerPlayer)) {
+            continue;
+          }
+          actions.push({
+            type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name, targetIdx: r.idx,
+            label: `Play ${c.name} [${c.type}] -> ${r.faction.tag}`
+          });
+        }
+      } else {
+        actions.push({
+          type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name, targetIdx: -1,
+          label: `Play ${c.name} [${c.type}]`
+        });
+      }
+    });
+    return actions;
+  }
+
+  return [];
+}
+
+function buildRespondersQueue(state, excludeIdx) {
+  const queue = [];
+  const n = state.players.length;
+  for (let step = 1; step < n; step++) {
+    const idx = (excludeIdx + step) % n;
+    if (!state.players[idx].eliminated) queue.push(idx);
+  }
+  return queue;
+}
+
+function resolvePlayedCardEffect(state, pIdx, card, targetIdx, rng) {
+  const p = state.players[pIdx];
+  if (p.eliminated) {
+    discardCardToPile(state, card, pIdx);
+    return;
+  }
+  const rivals = livingPlayers(state).filter(r => r.idx !== pIdx);
+  const fallbackTarget = (targetIdx >= 0 && state.players[targetIdx] && !state.players[targetIdx].eliminated)
+    ? state.players[targetIdx]
+    : rivals[0];
+
+  if (card.type === 'Crew') {
+    if (p.crew.length >= CORE_RULES.board.maxCrew) {
+      const dropIdx = p.crew.findIndex(c => !c.isBoss);
+      removeCrewFromPlay(state, pIdx, dropIdx >= 0 ? dropIdx : 0);
+    }
+    p.crew.push(card);
+    state.log.push(`  [CREW] ${p.faction.tag} deploys ${card.name} (ATK ${card.atk})`);
+
+    if (card.isBoss) {
+      for (const r of rivals) {
+        if (r.faction.id === 'F02') {
+          const h = healPlayer(state, r.idx, 2);
+          if (h > 0) state.log.push(`  [Cebula Deal] ${r.faction.tag} heals +${h} HP!`);
+        }
+      }
+    }
+
+    switch (card.effect) {
+      case 'JANUSZ_PASSAT':
+        addHeat(state, 1, pIdx, rng);
+        break;
+      case 'BABCIA_JADZIA':
+        healPlayer(state, pIdx, 2);
+        break;
+      case 'TRASH_AUDITOR':
+        for (const r of rivals) applyDamage(state, r.idx, 1, pIdx);
+        break;
+      case 'PIGEON_DON': {
+        const synBoost = { id: 'SYN_DON_RISER', name: 'Don Power Riser', type: 'Boost', boostPower: 2, effect: 'BOOST_PWR_2', synthetic: true };
+        if (p.boosts.length >= CORE_RULES.board.maxBoosts) {
+          const [old] = p.boosts.splice(0, 1);
+          discardCardToPile(state, old, pIdx);
+        }
+        p.boosts.push(synBoost);
+        break;
+      }
+      case 'CREW_DRAW_1':
+        drawFromSharedDeck(state, pIdx, 1, rng);
+        break;
+      case 'CREW_HEAL_2':
+        healPlayer(state, pIdx, 2);
+        break;
+      case 'CREW_HEAT_1':
+        addHeat(state, 1, pIdx, rng);
+        break;
+      case 'CREW_PING_CROWN': {
+        const ch = updateCrownHolder(state);
+        if (ch >= 0 && ch !== pIdx) applyDamage(state, ch, 1, pIdx);
+        break;
+      }
+    }
+    updateCrownHolder(state);
+    return;
+  }
+
+  if (card.type === 'Boost') {
+    if (p.boosts.length >= CORE_RULES.board.maxBoosts) {
+      const [old] = p.boosts.splice(0, 1);
+      discardCardToPile(state, old, pIdx);
+    }
+    p.boosts.push(card);
+    state.log.push(`  [BOOST] ${p.faction.tag} equips ${card.name}`);
+    if (card.effect === 'CAT_FITS') healPlayer(state, pIdx, 2);
+    if (card.effect === 'BOOST_PWR_2_ONPLAY_HEAL1') healPlayer(state, pIdx, 1);
+    updateCrownHolder(state);
+    return;
+  }
+
+  if (card.type === 'Curse') {
+    if (fallbackTarget) {
+      attachCurseToPlayer(state, fallbackTarget.idx, card, pIdx);
+      state.log.push(`  [CURSE] ${p.faction.tag} curses ${fallbackTarget.faction.tag} with ${card.name}`);
+    } else {
+      discardCardToPile(state, card, pIdx);
+    }
+    return;
+  }
+
+  // Action cards
+  state.log.push(`  [ACTION] ${p.faction.tag} resolves ${card.name}`);
+  switch (card.effect) {
+    case 'CAT_ZOOMIES':
+      if (fallbackTarget) applyDamage(state, fallbackTarget.idx, 3, pIdx);
+      addHeat(state, 1, pIdx, rng);
+      if (!p.eliminated) drawFromSharedDeck(state, pIdx, 1, rng);
+      break;
+    case 'JANUSZ_ZARZAD': {
+      const crownIdx = updateCrownHolder(state);
+      const leader = (crownIdx >= 0 && crownIdx !== pIdx)
+        ? state.players[crownIdx]
+        : rivals.slice().sort((a, b) => b.hp - a.hp)[0];
+      if (leader && leader.boosts.length > 0) {
+        const [stolen] = leader.boosts.splice(0, 1);
+        if (p.boosts.length >= CORE_RULES.board.maxBoosts) {
+          const [old] = p.boosts.splice(0, 1);
+          discardCardToPile(state, old, pIdx);
+        }
+        p.boosts.push(stolen);
+      } else if (leader) {
+        applyDamage(state, leader.idx, 2, pIdx);
+      }
+      if (!p.eliminated) healPlayer(state, pIdx, 2);
       break;
     }
-    case 'RING1': {
-      const active = state.sectors.filter(s => !s.scorched);
-      if (active.length) active[Math.floor(rng() * active.length)].rings++;
+    case 'BABCIA_GUILT': {
+      healPlayer(state, pIdx, 2);
+      const top = rivals.slice().sort((a, b) => b.hp - a.hp)[0];
+      if (top) applyDamage(state, top.idx, 3, pIdx);
       break;
     }
-    case 'BUFF1': {
-      const u = sector.units.find(x => x.owner === pIdx);
-      if (u) u.buffs++;
+    case 'VHS_LATEFEE': {
+      const sorted = rivals.slice().sort((a, b) => a.curses.length - b.curses.length || b.hp - a.hp).slice(0, 2);
+      for (const r of sorted) {
+        attachCurseToPlayer(state, r.idx, { id: 'SYN_STATIC', name: 'Static Curse', type: 'Curse', effect: 'CURSE_BURN_1', synthetic: true }, pIdx);
+      }
+      addHeat(state, 1, pIdx, rng);
       break;
     }
-    case 'FREE_GRUNT': {
-      if (p.gruntsInReserve > 0) {
-        p.gruntsInReserve--;
-        sector.units.push({ id: `U${state.unitSeq++}`, owner: pIdx, isChamp: false, buffs: 0 });
+    case 'VHS_REWIND': {
+      if (fallbackTarget) {
+        if (fallbackTarget.crew.length > 0) {
+          removeCrewFromPlay(state, fallbackTarget.idx, 0, { returnToHand: true });
+        } else if (fallbackTarget.boosts.length > 0) {
+          const [b] = fallbackTarget.boosts.splice(0, 1);
+          fallbackTarget.hand.push(b);
+        }
+        applyDamage(state, fallbackTarget.idx, 3, pIdx);
       }
       break;
     }
-    case 'SHOVE1': {
-      const ei = sector.units.findIndex(x => x.owner !== pIdx);
-      const adj = adjSlots(sector.slot).map(sl => state.sectors[sl]).filter(s => !s.scorched);
-      if (ei >= 0 && adj.length) {
-        const [sh] = sector.units.splice(ei, 1);
-        adj[0].units.push(sh);
+    case 'TRASH_CONFISCATE': {
+      if (fallbackTarget) {
+        if (fallbackTarget.boosts.length > 0) {
+          const [b] = fallbackTarget.boosts.splice(0, 1);
+          if (p.boosts.length >= CORE_RULES.board.maxBoosts) {
+            const [old] = p.boosts.splice(0, 1);
+            discardCardToPile(state, old, pIdx);
+          }
+          p.boosts.push(b);
+        } else {
+          const ci = fallbackTarget.crew.findIndex(c => !c.isBoss);
+          if (ci >= 0) removeCrewFromPlay(state, fallbackTarget.idx, ci, { stolenByIdx: pIdx });
+          else applyDamage(state, fallbackTarget.idx, 3, pIdx);
+        }
       }
       break;
     }
+    case 'TRASH_DUMPSTER': {
+      if (fallbackTarget) applyDamage(state, fallbackTarget.idx, 2, pIdx);
+      for (const r of rivals) {
+        if (!fallbackTarget || r.idx !== fallbackTarget.idx) applyDamage(state, r.idx, 1, pIdx);
+      }
+      break;
+    }
+    case 'PIGEON_SPLASH': {
+      if (fallbackTarget) {
+        applyDamage(state, fallbackTarget.idx, 2, pIdx);
+        if (!fallbackTarget.eliminated) {
+          attachCurseToPlayer(state, fallbackTarget.idx, { id: 'SYN_SPLASH', name: 'Windshield Curse', type: 'Curse', effect: 'CURSE_BURN_1', synthetic: true }, pIdx);
+        }
+      }
+      break;
+    }
+    case 'DRAW2_HEAL2':
+      drawFromSharedDeck(state, pIdx, 2, rng);
+      healPlayer(state, pIdx, 2);
+      break;
+    case 'ACT_MELTDOWN':
+      for (const r of rivals) applyDamage(state, r.idx, 3, pIdx);
+      addHeat(state, 1, pIdx, rng);
+      break;
+    case 'ACT_AUDIT_HELL':
+      if (fallbackTarget) {
+        if (fallbackTarget.boosts.length > 0) {
+          const [b] = fallbackTarget.boosts.splice(0, 1);
+          if (p.boosts.length >= CORE_RULES.board.maxBoosts) {
+            const [old] = p.boosts.splice(0, 1);
+            discardCardToPile(state, old, pIdx);
+          }
+          p.boosts.push(b);
+        }
+        applyDamage(state, fallbackTarget.idx, 3, pIdx);
+      }
+      break;
+    case 'ACT_TAKEOVER':
+      if (fallbackTarget) {
+        const ci = fallbackTarget.crew.findIndex(c => !c.isBoss);
+        if (ci >= 0) removeCrewFromPlay(state, fallbackTarget.idx, ci, { stolenByIdx: pIdx });
+        else applyDamage(state, fallbackTarget.idx, 2, pIdx);
+      }
+      break;
+    case 'ACT_PURGE_HEAL2':
+      for (const cu of p.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? pIdx);
+      healPlayer(state, pIdx, 2);
+      break;
+    case 'ACT_BURN_3':
+      if (fallbackTarget) applyDamage(state, fallbackTarget.idx, 3, pIdx);
+      break;
+  }
+
+  discardCardToPile(state, card, pIdx);
+  updateCrownHolder(state);
+}
+
+function resolveStrikeEffect(state, attackerIdx, targetIdx, rng) {
+  const attacker = state.players[attackerIdx];
+  const target = state.players[targetIdx];
+  if (!attacker || attacker.eliminated || !target || target.eliminated) return;
+
+  let pwr = getPlayerStrikePower(state, attackerIdx);
+  const crownIdx = updateCrownHolder(state);
+  if (attacker.faction.id === 'F02' && targetIdx === crownIdx) pwr += 1;
+
+  attacker.stats.strikesMade++;
+  state.log.push(`  [STRIKE] ${attacker.faction.tag} strikes ${target.faction.tag} for ${pwr} HP!`);
+  applyDamage(state, targetIdx, pwr, attackerIdx, { isStrike: true });
+
+  if (!attacker.eliminated && !state.finished && attacker.faction.id === 'F01' && !attacker.catsStrikeTriggered) {
+    attacker.catsStrikeTriggered = true;
+    if (!target.eliminated && target.boosts.length > 0) {
+      const [b] = target.boosts.splice(0, 1);
+      discardCardToPile(state, b, targetIdx);
+      state.log.push(`  [Knock It Off] ${attacker.faction.tag} knocks ${b.name} off ${target.faction.tag}'s table!`);
+    } else if (!target.eliminated) {
+      applyDamage(state, targetIdx, 1, attackerIdx);
+    }
+    if (!state.finished) addHeat(state, 1, attackerIdx, rng);
+  }
+  updateCrownHolder(state);
+}
+
+export function resolveReactionStep(state, rng) {
+  const pr = state.pendingReaction;
+  if (!pr) return;
+
+  // LIFO stack resolution
+  for (let i = pr.stack.length - 1; i >= 1; i--) {
+    const item = pr.stack[i];
+    const below = pr.stack[i - 1];
+    if (!item.cancelled && item.card) {
+      const eff = item.card.effect;
+      if (eff === 'INST_DEFLECT' || eff === 'INST_DEFLECT_HEAL1') {
+        if (item.targetIdx >= 0 && !state.players[item.targetIdx].eliminated) {
+          below.targetIdx = item.targetIdx;
+          state.log.push(`  [DEFLECT!] ${state.players[item.playerIdx].faction.tag} redirects to ${state.players[item.targetIdx].faction.tag}!`);
+        }
+        if (eff === 'INST_DEFLECT_HEAL1') healPlayer(state, item.playerIdx, 1);
+      } else {
+        below.cancelled = true;
+        state.log.push(`  [${item.card.name}] ${state.players[item.playerIdx].faction.tag} cancels ${below.card ? below.card.name : 'Strike'}!`);
+        if (eff === 'INST_NOPE_HEAL1') healPlayer(state, item.playerIdx, 1);
+        else if (eff === 'INST_NOPE_HEAL2' || eff === 'INST_MEDKIT') healPlayer(state, item.playerIdx, 2);
+        else if (eff === 'INST_NOPE_HEAL1_DRAW1') {
+          healPlayer(state, item.playerIdx, 1);
+          drawFromSharedDeck(state, item.playerIdx, 1, rng);
+        }
+        else if (eff === 'INST_NOPE_BURN1') applyDamage(state, below.playerIdx, 1, item.playerIdx);
+        else if (eff === 'INST_NOPE_BURN2') applyDamage(state, below.playerIdx, 2, item.playerIdx);
+        else if (eff === 'INST_NOPE_BURN3') applyDamage(state, below.playerIdx, 3, item.playerIdx);
+      }
+    }
+    discardCardToPile(state, item.card, item.playerIdx);
+  }
+
+  const root = pr.stack[0];
+  state.pendingReaction = null;
+
+  if (!root.cancelled) {
+    if (root.kind === 'PLAY_CARD') {
+      resolvePlayedCardEffect(state, root.playerIdx, root.card, root.targetIdx, rng);
+    } else if (root.kind === 'STRIKE') {
+      resolveStrikeEffect(state, root.playerIdx, root.targetIdx, rng);
+    }
+  } else if (root.kind === 'PLAY_CARD') {
+    discardCardToPile(state, root.card, root.playerIdx);
+  }
+
+  if (checkGameEnd(state)) return;
+
+  const active = state.players[root.playerIdx];
+  if (!active || active.eliminated) {
+    advanceToNextTurn(state, rng);
+    return;
+  }
+
+  if (root.kind === 'PLAY_CARD') {
+    const pwr = getPlayerStrikePower(state, root.playerIdx);
+    const r1Skip = state.round === 1 && root.playerIdx === 0 && CORE_RULES.seatEquity?.seat1SkipRound1Strike;
+    if (pwr > 0 && !r1Skip) {
+      state.phase = 'STRIKE';
+    } else {
+      finishTurnDraw(state, root.playerIdx, rng);
+    }
+  } else {
+    finishTurnDraw(state, root.playerIdx, rng);
   }
 }
 
 export function applyAction(state, pIdx, action, rng) {
-  const p = state.players[pIdx];
+  if (state.finished) return state;
   state.totalActions++;
+  const p = state.players[pIdx];
 
-  if (action.type === 'PASS') {
-    p.passed = true;
-    return;
+  if (action.type === 'PASS_REACTION') {
+    const pr = state.pendingReaction;
+    if (pr && pr.respondersQueue[0] === pIdx) {
+      pr.respondersQueue.shift();
+      if (pr.respondersQueue.length === 0) resolveReactionStep(state, rng);
+    }
+    return state;
   }
 
-  const cost = action.cost || 0;
-  p.energy = Math.max(0, p.energy - cost);
-
-  if (action.type === 'DEPLOY_GRUNT') {
-    if (p.faction.id === 'F02' && !p.januszFreeGruntUsed) p.januszFreeGruntUsed = true;
-    p.gruntsInReserve--;
-    const sec = state.sectors[action.sector];
-    sec.units.push({ id: `U${state.unitSeq++}`, owner: pIdx, isChamp: false, buffs: 0 });
-    state.log.push(`  ${p.faction.tag} deploys Grunt -> ${sec.name}`);
-  } else if (action.type === 'DEPLOY_CHAMPION') {
-    p.champInReserve = false;
-    noteChampDeployed(state, pIdx);
-    const sec = state.sectors[action.sector];
-    const champ = { id: `U${state.unitSeq++}`, owner: pIdx, isChamp: true, buffs: 0 };
-    sec.units.push(champ);
-    sec.rings++; // Heavy Drop!
-    state.log.push(`  ${p.faction.tag} drops ${p.faction.champName} -> ${sec.name} (+1 Ring)`);
-    // Champion On-Deploy abilities
-    if (p.faction.id === 'F02') { // Prezes w Passacie B5 TDI (wyciety DPF -> Hazard Ring!)
-      sec.hazardRings++;
-      noteHazardOrMine(state, pIdx, false);
-    } else if (p.faction.id === 'F05') { // Debt Collector Mech
-      let stolen = 0;
-      for (const o of state.players) {
-        if (o.idx !== pIdx && stolen < 2 && sec.units.some(u => u.owner === o.idx)) {
-          stolen += transferGlory(o, p, 1);
-        }
-      }
-      p.energy = Math.min(9, p.energy + 1);
-    } else if (p.faction.id === 'F06') { // Hot-Spring Sovereign
-      const targetUnit = sec.units.find(u => u.owner === pIdx) || champ;
-      targetUnit.buffs++;
-      addGlory(p, 1);
-    }
-  } else if (action.type === 'MARCH') {
-    const fromSec = state.sectors[action.from];
-    const toSec = state.sectors[action.to];
-    let moved = 0;
-    fromSec.units = fromSec.units.filter(u => {
-      if (u.owner === pIdx && moved < 2) { moved++; toSec.units.push(u); return false; }
-      return true;
-    });
-    // Space Cats Passive on March (up to 2x/Era, +2 Glory!)
-    if (p.faction.id === 'F01' && p.catShoveCount < 2) {
-      const ei = toSec.units.findIndex(u => u.owner !== pIdx && !u.isChamp);
-      const adj = adjSlots(toSec.slot).map(sl => state.sectors[sl]).filter(s => !s.scorched);
-      if (ei >= 0 && adj.length) {
-        p.catShoveCount++;
-        const [sh] = toSec.units.splice(ei, 1);
-        adj[0].units.push(sh);
-        adj[0].rings++;
-        addGlory(p, 2);
-      }
-    }
-    state.log.push(`  ${p.faction.tag} marches ${moved} unit(s) ${fromSec.name} -> ${toSec.name}`);
-  } else if (action.type === 'RAID') {
-    resolveRaid(state, state.sectors[action.sector], pIdx, rng);
-  } else if (action.type === 'PLAY_CARD') {
+  if (action.type === 'PLAY_INSTANT') {
+    const pr = state.pendingReaction;
+    if (!pr || pr.respondersQueue[0] !== pIdx) return state;
     const [card] = p.hand.splice(action.handIdx, 1);
     p.stats.cardsPlayed.push(card.name);
-    resolveNonCombatCard(state, pIdx, card, rng);
+    if (!card.effect.startsWith('INST_DEFLECT')) {
+      p.stats.nopesPlayed++;
+      state.totalNopes++;
+    }
+    pr.stack.push({
+      kind: 'INSTANT',
+      playerIdx: pIdx,
+      card,
+      targetIdx: action.redirectTargetIdx ?? -1,
+      cancelled: false
+    });
+    if (card.uncancellable) {
+      pr.respondersQueue = [];
+      resolveReactionStep(state, rng);
+    } else {
+      pr.respondersQueue = buildRespondersQueue(state, pIdx);
+      if (pr.respondersQueue.length === 0) resolveReactionStep(state, rng);
+    }
+    return state;
   }
 
-  checkAndResolveCollapses(state, rng);
+  if (action.type === 'PASS_DRAW') {
+    state.log.push(`  ${p.faction.tag} passes Play phase (+1 Shared card)`);
+    drawFromSharedDeck(state, pIdx, CORE_RULES.board.passBonusSharedDraw ?? 1, rng);
+    const pwr = getPlayerStrikePower(state, pIdx);
+    const r1Skip = state.round === 1 && pIdx === 0 && CORE_RULES.seatEquity?.seat1SkipRound1Strike;
+    if (pwr > 0 && !r1Skip) state.phase = 'STRIKE';
+    else finishTurnDraw(state, pIdx, rng);
+    return state;
+  }
+
+  if (action.type === 'PLAY_CARD') {
+    const [card] = p.hand.splice(action.handIdx, 1);
+    p.stats.cardsPlayed.push(card.name);
+    const responders = buildRespondersQueue(state, pIdx);
+    state.pendingReaction = {
+      kind: 'PLAY_CARD',
+      sourceIdx: pIdx,
+      card,
+      targetIdx: action.targetIdx ?? -1,
+      stack: [{ kind: 'PLAY_CARD', playerIdx: pIdx, card, targetIdx: action.targetIdx ?? -1, cancelled: false }],
+      respondersQueue: responders
+    };
+    state.phase = 'REACTION';
+    if (responders.length === 0) resolveReactionStep(state, rng);
+    return state;
+  }
+
+  if (action.type === 'STRIKE') {
+    const responders = buildRespondersQueue(state, pIdx);
+    state.pendingReaction = {
+      kind: 'STRIKE',
+      sourceIdx: pIdx,
+      card: null,
+      targetIdx: action.targetIdx,
+      stack: [{ kind: 'STRIKE', playerIdx: pIdx, card: null, targetIdx: action.targetIdx, cancelled: false }],
+      respondersQueue: responders
+    };
+    state.phase = 'REACTION';
+    if (responders.length === 0) resolveReactionStep(state, rng);
+    return state;
+  }
+
+  if (action.type === 'SKIP_STRIKE') {
+    finishTurnDraw(state, pIdx, rng);
+    return state;
+  }
+
+  if (action.type === 'DISCARD_CARD') {
+    const [card] = p.hand.splice(action.handIdx, 1);
+    discardCardToPile(state, card, pIdx);
+    if (p.hand.length <= CORE_RULES.board.handLimit) {
+      advanceToNextTurn(state, rng);
+    }
+    return state;
+  }
+
+  return state;
 }
 
-function resolveNonCombatCard(state, pIdx, card, rng) {
+// --- PERSONA-DRIVEN AI DECISION ENGINE ---
+function scoreCardValue(state, pIdx, card) {
   const p = state.players[pIdx];
-  const active = state.sectors.filter(s => !s.scorched);
-  const leaderIdx = getGloryLeader(state, pIdx);
-  const leader = leaderIdx >= 0 ? state.players[leaderIdx] : null;
-
-  if (card.type === 'Scheme') {
-    p.schemes.push(card);
-    state.log.push(`  ${p.faction.tag} places a secret Scheme face-down`);
-    return;
+  const w = (AI_PERSONAS[p.persona] || AI_PERSONAS.BALANCED).weights;
+  let sc = 0;
+  if (card.type === 'Crew') {
+    sc = (card.isBoss ? w.boss : w.crew) + (card.atk || 0) * 1.4;
+    if (p.crew.length < 2) sc += 2.0;
+    if (card.effect === 'CREW_DRAW_1') sc += 2.2;
+    else if (card.effect === 'CREW_HEAL_2') sc += (p.hp <= 16 ? 2.8 : 1.5);
+    else if (card.effect === 'CREW_HEAT_1' || card.effect === 'CREW_PING_CROWN') sc += 1.4;
+    if (p.crew.length >= CORE_RULES.board.maxCrew) sc -= 5.0;
+  } else if (card.type === 'Boost') {
+    sc = w.boost + (card.boostPower || 0) * 1.5 + (p.hp <= 15 ? 2.2 : 1.0);
+    if (card.effect && card.effect.includes('HEAL')) sc += 2.2;
+    if (card.effect === 'BOOST_THORNS_1' || card.effect === 'BOOST_HEAT_1_PWR_1') sc += 2.0;
+    if (p.boosts.length >= CORE_RULES.board.maxBoosts) sc -= 4.5;
+  } else if (card.type === 'Curse') {
+    sc = w.curse + 1.5;
+  } else if (card.type === 'Action') {
+    sc = w.action + 1.4;
+    if (card.effect === 'ACT_MELTDOWN' || card.effect === 'TRASH_DUMPSTER' || card.effect === 'VHS_LATEFEE') sc += 2.5;
+    if (card.effect === 'JANUSZ_ZARZAD') sc += 2.2;
+    if (card.effect === 'ACT_PURGE_HEAL2') {
+      sc += p.curses.length * 4.5 + (p.hp <= 14 ? 2.5 : -1.0);
+    }
+    if (card.effect === 'DRAW2_HEAL2' || card.effect === 'BABCIA_GUILT') {
+      sc += p.hp <= 16 ? 3.5 : 2.8;
+    }
+  } else if (card.type === 'Instant') {
+    sc = 4.5 * w.nopeValue;
   }
-
-  state.log.push(`  ${p.faction.tag} plays ${card.name} (${card.type})`);
-
-  switch (card.effect) {
-    case 'CAT_FITS': {
-      const empty = active.find(s => !s.units.some(u => u.owner === pIdx)) || active[0];
-      if (empty && p.gruntsInReserve > 0) {
-        p.gruntsInReserve--;
-        empty.units.push({ id: `U${state.unitSeq++}`, owner: pIdx, isChamp: false, buffs: 0 });
-      }
-      addGlory(p, 3);
-      break;
-    }
-    case 'JANUSZ_ZARZAD': {
-      if (leader) transferGlory(leader, p, 2);
-      break;
-    }
-    case 'VOID_ACCEL': {
-      const sec = active.find(s => s.units.some(u => u.owner === pIdx && !u.isChamp));
-      if (sec) {
-        const ui = sec.units.findIndex(u => u.owner === pIdx && !u.isChamp);
-        const [u] = sec.units.splice(ui, 1);
-        triggerUnitDestroyed(state, sec, u, -1);
-        sec.rings += 2;
-        addGlory(p, 2);
-      }
-      break;
-    }
-    case 'SWARM_SPORE':
-    case 'HAZARD_2_SECTORS': {
-      const targets = shuffle(active, rng).slice(0, 2);
-      for (const t of targets) { t.hazardRings++; noteHazardOrMine(state, pIdx, false); }
-      break;
-    }
-    case 'REPO_SEIZE':
-    case 'STEAL_BUFF': {
-      let stolen = false;
-      for (const s of active) {
-        const eu = s.units.find(u => u.owner !== pIdx && u.buffs > 0);
-        if (eu) {
-          eu.buffs--;
-          const mu = active.flatMap(x => x.units).find(u => u.owner === pIdx);
-          if (mu) mu.buffs++;
-          stolen = true;
-          break;
-        }
-      }
-      if (!stolen && leader) {
-        transferGlory(leader, p, 2);
-      }
-      break;
-    }
-    case 'CAPY_SPLASH': {
-      if (leader) { leader.curseMines++; noteHazardOrMine(state, pIdx, true); }
-      const sec = active.find(s => s.units.some(u => u.owner === pIdx) && s.units.some(u => u.owner !== pIdx));
-      if (sec) {
-        const ei = sec.units.findIndex(u => u.owner !== pIdx && !u.isChamp);
-        const adj = adjSlots(sec.slot).map(sl => state.sectors[sl]).filter(s => !s.scorched);
-        if (ei >= 0 && adj.length) {
-          const [sh] = sec.units.splice(ei, 1);
-          adj[0].units.push(sh);
-        }
-      }
-      break;
-    }
-    case 'MINE_AND_STEAL_EN': {
-      if (leader) {
-        leader.curseMines++;
-        noteHazardOrMine(state, pIdx, true);
-        if (leader.energy > 0) { leader.energy--; p.energy = Math.min(9, p.energy + 1); }
-      }
-      break;
-    }
-    case 'ADD_COLLAPSE_2':
-    case 'ADD_COLLAPSE_3': {
-      const amt = card.effect === 'ADD_COLLAPSE_3' ? 3 : 2;
-      // Pick sector where player leads, else closest to collapse
-      const target = active.slice().sort((a, b) => {
-        const la = getSectorLeader(state, a) === pIdx ? 10 : 0;
-        const lb = getSectorLeader(state, b) === pIdx ? 10 : 0;
-        return (lb + b.rings + b.hazardRings) - (la + a.rings + a.hazardRings);
-      })[0];
-      if (target) target.rings += amt;
-      break;
-    }
-    case 'SHOVE_2': {
-      const sec = active.find(s => s.units.some(u => u.owner !== pIdx && !u.isChamp));
-      const adj = sec ? adjSlots(sec.slot).map(sl => state.sectors[sl]).filter(s => !s.scorched) : [];
-      if (sec && adj.length) {
-        let moved = 0;
-        sec.units = sec.units.filter(u => {
-          if (u.owner !== pIdx && !u.isChamp && moved < 2) { moved++; adj[0].units.push(u); return false; }
-          return true;
-        });
-      }
-      break;
-    }
-    case 'BUFF_1_VP_1':
-    case 'BUFF_2':
-    case 'BUFF_2_VP_2': {
-      const myUnits = active.flatMap(s => s.units).filter(u => u.owner === pIdx);
-      const count = card.effect === 'BUFF_1_VP_1' ? 1 : 2;
-      if (myUnits.length) myUnits[0].buffs += count;
-      if (card.effect === 'BUFF_1_VP_1') addGlory(p, 1);
-      if (card.effect === 'BUFF_2_VP_2') addGlory(p, 2);
-      break;
-    }
-    case 'TUCK_SCAVENGER':
-    case 'TUCK_SADISTIC':
-    case 'TUCK_VULTURE':
-    case 'TUCK_OVERLORD': {
-      if (p.tuckedUpgrades.length >= 3) p.tuckedUpgrades.shift();
-      p.tuckedUpgrades.push(card.effect);
-      break;
-    }
-    case 'FORCE_COLLAPSE': {
-      const cand = active.filter(s => s.rings + s.hazardRings >= 2)
-        .sort((a, b) => getPlayerPowerInSector(state, b, pIdx) - getPlayerPowerInSector(state, a, pIdx))[0];
-      if (cand) resolveSectorCollapse(state, cand, rng);
-      break;
-    }
-    case 'MINE_ALL_ENEMIES': {
-      for (const o of state.players) {
-        if (o.idx !== pIdx) { o.curseMines++; noteHazardOrMine(state, pIdx, true); }
-      }
-      break;
-    }
-    case 'PROXY_RAID': {
-      addGlory(p, 2);
-      const sec = active.find(s => !s.units.some(u => u.owner === pIdx) && s.units.length >= 2);
-      if (sec) resolveRaid(state, sec, sec.units[0].owner, rng);
-      break;
-    }
-    case 'STEAL_3_LEADER': {
-      if (leader) transferGlory(leader, p, 3);
-      break;
-    }
-  }
+  if (card.isBomb) sc += w.bombBonus;
+  return sc;
 }
 
-export function resolveEndOfEra(state) {
-  // 1. Curse Mines & Hazard Rot
-  for (const p of state.players) {
-    if (p.curseMines > 0) {
-      addGlory(p, -p.curseMines * 2);
-      p.curseMines = 0;
-    }
-  }
-  for (const s of state.sectors) {
-    if (!s.scorched && s.hazardRings > 0) {
-      const lead = getSectorLeader(state, s);
-      if (lead >= 0 && state.players[lead].faction.id !== 'F06') {
-        addGlory(state.players[lead], -s.hazardRings);
-      }
-    }
-  }
-
-  // 2. Reveal Schemes
-  const totalHazards = state.sectors.reduce((acc, s) => acc + (s.scorched ? 0 : s.hazardRings), 0);
-  const tallest = state.sectors.filter(s => !s.scorched)
-    .sort((a, b) => (b.rings + b.hazardRings) - (a.rings + a.hazardRings))[0];
-
-  for (const p of state.players) {
-    const myUnitsOnBoard = state.sectors.reduce((acc, s) => acc + s.units.filter(u => u.owner === p.idx).length, 0);
-    const crowns = state.sectors.filter(s => !s.scorched && getSectorLeader(state, s) === p.idx).length;
-    for (const sch of p.schemes) {
-      let ok = false, pts = 0;
-      if (sch.effect === 'SCH_COLLAPSE_2') { ok = state.collapsesThisEra >= 2; pts = 4; }
-      else if (sch.effect === 'SCH_HAZARD_2') { ok = totalHazards >= 2; pts = 4; }
-      else if (sch.effect === 'SCH_ZERO_UNITS') { ok = myUnitsOnBoard === 0; pts = 5; }
-      else if (sch.effect === 'SCH_TALLEST') { ok = tallest && getSectorLeader(state, tallest) === p.idx; pts = 6; }
-      else if (sch.effect === 'SCH_CHAMP_DIED') { ok = p.champDiedThisEra; pts = 6; }
-      else if (sch.effect === 'SCH_DOMINATE_2') { ok = crowns >= 2; pts = 8; }
-      else if (sch.effect === 'SCH_CHAOS_3') { ok = totalHazards >= 3; pts = 8; }
-      if (ok) {
-        addGlory(p, pts);
-        state.log.push(`  [SCHEME] ${p.faction.tag} scores ${sch.name} (+${pts} Glory!)`);
-      }
-    }
-    p.schemes = [];
-    // Carry over 1 card max (prefer Combat)
-    p.hand = p.hand.filter(c => !c.id.includes('-')).slice(0, 1);
-  }
-
-  state.log.push(`=== END OF ERA ${state.era}: ${state.players.map(p => `${p.faction.tag}:${p.glory}`).join(' | ')} ===`);
-  if (state.era >= 3) {
-    state.finished = true;
-  } else {
-    state.era++;
-    state.firstPlayer = (state.firstPlayer + 1) % state.players.length;
-    state.turnPlayer = state.firstPlayer;
-  }
-}
-
-// --- TACTICAL HEURISTIC BOT ---
-export function heuristicDraftPick(state, pIdx, cards, rng) {
+export function chooseAIAction(state, pIdx, legalActions, rng) {
+  if (!legalActions.length) return null;
   const p = state.players[pIdx];
-  let best = 0, bestScore = -999;
-  cards.forEach((c, idx) => {
-    let sc = (c.power || 0) * 1.3;
-    if (c.type === 'Sabotage') sc += 3.5;
-    if (c.type === 'Upgrade') sc += (state.era === 1 ? 4.2 : 2.8);
-    if (c.type === 'Scheme') sc += 3.2;
-    if (p.faction.id === 'F03' && (c.effect.startsWith('LOSE_') || c.effect === 'SCH_CHAMP_DIED')) sc += 3;
-    if (p.faction.id === 'F04' && (c.effect.includes('HAZARD') || c.effect === 'TUCK_SADISTIC')) sc += 3.5;
-    if (p.faction.id === 'F02' && c.cost === 0) sc += 1.5;
-    sc += rng() * 1.2;
-    if (sc > bestScore) { bestScore = sc; best = idx; }
-  });
-  return best;
-}
+  const w = (AI_PERSONAS[p.persona] || AI_PERSONAS.BALANCED).weights;
+  const crownIdx = state.crownHolder;
+  const rivals = livingPlayers(state).filter(r => r.idx !== pIdx);
 
-export function heuristicChooseAction(state, pIdx, legalActions, rng) {
-  const p = state.players[pIdx];
+  if (state.phase === 'REACTION' && state.pendingReaction) {
+    const pr = state.pendingReaction;
+    const top = pr.stack[pr.stack.length - 1];
+    const passAction = legalActions.find(a => a.type === 'PASS_REACTION') || legalActions[0];
+    const instants = legalActions.filter(a => a.type === 'PLAY_INSTANT');
+    if (!instants.length) return passAction;
+
+    let threatScore = 0;
+    if (top.kind === 'STRIKE') {
+      const pwr = getPlayerStrikePower(state, top.playerIdx);
+      if (top.targetIdx === pIdx) {
+        threatScore = pwr * 2.2 + (p.hp <= pwr + 2 ? 10 : 0);
+      } else if (top.playerIdx === crownIdx && p.hp <= 10) {
+        threatScore = 1.5;
+      }
+    } else if (top.kind === 'PLAY_CARD' && top.card) {
+      if (top.targetIdx === pIdx) {
+        threatScore = top.card.isBomb ? 9.0 : 5.5;
+      } else if (top.card.isBomb || top.card.isBoss) {
+        threatScore = 6.5;
+      } else if (top.card.type === 'Crew' && top.playerIdx !== pIdx && getPlayerTotalCrewPower(state, top.playerIdx) >= getPlayerTotalCrewPower(state, pIdx)) {
+        threatScore = 4.5;
+      }
+    } else if (top.kind === 'INSTANT') {
+      const root = pr.stack[0];
+      if (root.playerIdx === pIdx) {
+        threatScore = root.card?.isBomb || root.kind === 'STRIKE' ? 8.5 : 5.0;
+      }
+    }
+
+    threatScore *= w.nopeValue;
+    if (threatScore < 5.0) return passAction;
+
+    let bestInst = instants[0], bestInstSc = -999;
+    for (const a of instants) {
+      const card = p.hand[a.handIdx];
+      let sc = 5.0;
+      if (card.effect.startsWith('INST_DEFLECT')) sc += 3.0;
+      if (card.effect === 'INST_MEDKIT' && top.targetIdx === pIdx) sc += 3.5;
+      if (card.effect === 'INST_NOPE_BURN3' || card.effect === 'INST_NOPE_BURN2') sc += 2.0;
+      if (a.redirectTargetIdx !== undefined && a.redirectTargetIdx === crownIdx) sc += 2.0;
+      if (card.uncancellable && pr.stack.length === 1) sc -= 2.0; // save Double NOPE for stacks if possible
+      sc += rng() * 0.8;
+      if (sc > bestInstSc) { bestInstSc = sc; bestInst = a; }
+    }
+    return bestInstSc >= 5.2 ? bestInst : passAction;
+  }
+
   let best = legalActions[0], bestScore = -999;
   for (const a of legalActions) {
     let sc = 0;
-    if (a.type === 'PASS') {
-      sc = p.energy === 0 ? 5 : -10;
-    } else if (a.type === 'DEPLOY_CHAMPION') {
-      const sec = state.sectors[a.sector];
-      sc = 9 + (sec.rings + sec.hazardRings) * 1.8 + sec.vp[0] * 0.5;
-    } else if (a.type === 'DEPLOY_GRUNT') {
-      const sec = state.sectors[a.sector];
-      const mine = getPlayerPowerInSector(state, sec, pIdx);
-      sc = (a.cost === 0 ? 11 : 6.5) + (sec.rings + sec.hazardRings) * 1.2 + (mine === 0 ? 1.5 : 0.4);
+    if (a.type === 'PASS_DRAW') {
+      sc = w.passDraw + (p.hand.length <= 2 ? 3.5 : 0);
     } else if (a.type === 'PLAY_CARD') {
       const card = p.hand[a.handIdx];
-      sc = card.type === 'Scheme' ? 10 : (card.type === 'Upgrade' ? 8.5 : 8.2);
-    } else if (a.type === 'RAID') {
-      const sec = state.sectors[a.sector];
-      const myPwr = getPlayerPowerInSector(state, sec, pIdx);
-      const maxEnemy = Math.max(0, ...state.players.filter(o => o.idx !== pIdx).map(o => getPlayerPowerInSector(state, sec, o.idx)));
-      const hasCombat = p.hand.some(c => c.type === 'Combat');
-      sc = (myPwr > maxEnemy ? 9.5 : (hasCombat ? 6.5 : 1.5)) + (!sec.raidBonusClaimed ? 2.5 : 0);
-    } else if (a.type === 'MARCH') {
-      const to = state.sectors[a.to];
-      sc = 4 + (to.rings + to.hazardRings) * 1.3;
+      sc = scoreCardValue(state, pIdx, card);
+      if (a.targetIdx >= 0) {
+        const tgt = state.players[a.targetIdx];
+        const threat = tgt.hp + getPlayerTotalCrewPower(state, tgt.idx) * 1.4 + (tgt.idx === crownIdx ? 5 : 0);
+        sc += threat * 0.25;
+        if (tgt.hp <= 5) sc += 4.5; // finish weak rival
+      }
+    } else if (a.type === 'STRIKE') {
+      const tgt = state.players[a.targetIdx];
+      const finishBonus = tgt.hp <= a.power ? 20 : (tgt.hp <= a.power + 3 ? 6 : 0);
+      const crownBonus = a.targetIdx === crownIdx ? 5.5 : 0;
+      const thornsPenalty = tgt.faction.id === 'F05' ? -1.5 : 0;
+      sc = (a.power * 2.0 + finishBonus + crownBonus + (25 - tgt.hp) * 0.35 + thornsPenalty) * w.strikeAggro;
+      if (rivals.length > 0 && tgt.hp === Math.max(...rivals.map(r => r.hp))) sc += 1.5;
+    } else if (a.type === 'SKIP_STRIKE') {
+      sc = -5;
+    } else if (a.type === 'DISCARD_CARD') {
+      const card = p.hand[a.handIdx];
+      sc = 20 - scoreCardValue(state, pIdx, card);
     }
-    sc += rng() * 1.8;
+    sc += rng() * 1.1;
     if (sc > bestScore) { bestScore = sc; best = a; }
   }
   return best;
 }
 
-// --- GENERATIVE AI (LLM) PROMPT & STRICT VALIDATOR ADAPTER ---
+// --- LLM PROMPT & STRICT VALIDATOR ADAPTER ---
 export function buildLLMPrompt(state, pIdx, legalActions) {
   const p = state.players[pIdx];
-  const boardSummary = state.sectors.map(s => {
-    if (s.scorched) return `Slot ${s.slot + 1}: [SCORCHED]`;
-    const unitStr = state.players
-      .map(pl => {
-        const pwr = getPlayerPowerInSector(state, s, pl.idx);
-        return pwr > 0 ? `${pl.faction.tag}:${pwr}pwr` : null;
-      })
-      .filter(Boolean).join(', ') || 'Empty';
-    return `Slot ${s.slot + 1} "${s.name}" [Tower ${s.rings + s.hazardRings}/${s.collapseHeight}, Hazards:${s.hazardRings}, VP:${s.vp.join('/')}, RaidBonus:${s.raidBonusClaimed ? 'Claimed' : s.raidLabel}] Units: ${unitStr}`;
-  }).join('\n');
+  const crownHolder = state.crownHolder >= 0 ? state.players[state.crownHolder].faction.tag : 'None';
+  const sec = state.currentSector;
+  const standings = state.players.map(pl => {
+    const pwr = getPlayerTotalCrewPower(state, pl.idx);
+    const status = pl.eliminated ? 'ELIMINATED' : `${pl.hp} HP, Pwr:${pwr}, Crew:${pl.crew.length}/${CORE_RULES.board.maxCrew}, Boosts:${pl.boosts.length}, Curses:${pl.curses.length}`;
+    return `${pl.faction.tag}${pl.idx === pIdx ? ' (YOU)' : ''}${pl.idx === state.crownHolder ? ' [CROWN]' : ''}: ${status}`;
+  }).join(' | ');
 
-  const standings = state.players.map(pl =>
-    `${pl.faction.tag}${pl.idx === pIdx ? ' (YOU)' : ''}: ${pl.glory} Glory, ${pl.energy} EN, Mines:${pl.curseMines}`
-  ).join(' | ');
-
-  const handStr = p.hand.map(c => `${c.name} (${c.type}, ${c.cost}EN${c.power ? `, +${c.power}PWR` : ''}): ${c.rules}`).join('\n');
+  const handStr = p.hand.map(c => `${c.name} (${c.type}${c.atk ? `, ATK ${c.atk}` : ''}): ${c.rules}`).join('\n');
   const actionList = legalActions.map((a, i) => `[${i}] ${a.label}`).join('\n');
 
   return {
-    system: `You are playtesting the board game RIFT RAGE as the faction "${p.faction.name}" (${p.faction.theme}).
+    system: `You are playtesting ${CORE_RULES.gameName} (${CORE_RULES.edition}) as "${p.faction.name}" (${p.faction.theme}).
 Your Passive: ${p.faction.passiveName} — ${p.faction.passiveRules}
-Your Champion: ${p.faction.champName} — ${p.faction.champRules}
-Play ruthlessly to win the most Glory by end of Era 3. Stay in character with a 1-sentence trash-talk taunt!
-You MUST respond with valid JSON ONLY: {"actionIndex": <integer>, "taunt": "<1 sentence in character>", "reason": "<short tactical reason>"}.`,
-    user: `ERA ${state.era}/3 | Standings: ${standings}
-BOARD:
-${boardSummary}
+Goal: Drop rivals to 0 HP; Last Faction Standing wins! Hold Dominance Crown for Sector perks & Heat Detonations.
+Respond with valid JSON ONLY: {"actionIndex": <integer>, "taunt": "<1 sentence>", "reason": "<short reason>"}.`,
+    user: `ROUND ${state.round} | PHASE: ${state.phase} | SECTOR: "${sec.name}" (Heat ${state.sectorHeat}/${sec.heatLimit}, Crown: ${crownHolder})
+Crown Perk: ${sec.crownPerkLabel} | Detonate: ${sec.detonateLabel}
+STANDINGS: ${standings}
 YOUR HAND:
 ${handStr || '(Empty)'}
 LEGAL ACTIONS (pick ONE index):
@@ -1149,62 +1357,119 @@ export function parseAndValidateLLMAction(rawText, legalActions) {
 // --- RUN ONE COMPLETE GAME ---
 export function runFullGame(options = {}) {
   const { state, rng } = createGameState(options);
-  for (let era = 1; era <= 3; era++) {
-    runEraDraft(state, rng, heuristicDraftPick);
-    let safety = 0;
-    while (!state.players.every(p => p.passed) && safety < 200) {
-      safety++;
-      const pIdx = state.turnPlayer;
-      if (!state.players[pIdx].passed) {
-        const legal = getLegalActions(state, pIdx);
-        const chosen = heuristicChooseAction(state, pIdx, legal, rng);
-        applyAction(state, pIdx, chosen, rng);
-      }
-      state.turnPlayer = (state.turnPlayer + 1) % state.players.length;
+  let safetySteps = 0;
+  const maxSteps = 2500;
+
+  while (!state.finished && safetySteps < maxSteps) {
+    safetySteps++;
+    if (state.phase === 'START_TURN') {
+      startTurn(state, rng);
+      if (state.finished) break;
     }
-    resolveEndOfEra(state);
+
+    if (state.phase === 'REACTION' && state.pendingReaction) {
+      const rIdx = state.pendingReaction.respondersQueue[0];
+      if (rIdx === undefined) {
+        resolveReactionStep(state, rng);
+        continue;
+      }
+      const legal = getLegalActions(state, rIdx);
+      const chosen = chooseAIAction(state, rIdx, legal, rng);
+      applyAction(state, rIdx, chosen, rng);
+      continue;
+    }
+
+    const pIdx = state.turnPlayer;
+    const legal = getLegalActions(state, pIdx);
+    if (!legal.length) {
+      advanceToNextTurn(state, rng);
+      continue;
+    }
+    const chosen = chooseAIAction(state, pIdx, legal, rng);
+    applyAction(state, pIdx, chosen, rng);
   }
-  const ranked = state.players.slice().sort((a, b) => b.glory - a.glory || b.stats.raidsWon - a.stats.raidsWon);
+
+  if (!state.finished) {
+    const ranked = state.players.slice().sort((a, b) => (b.eliminated ? -1 : b.hp) - (a.eliminated ? -1 : a.hp) || b.stats.damageDealt - a.stats.damageDealt);
+    state.finished = true;
+    state.phase = 'FINISHED';
+    state.winnerIdx = ranked[0].idx;
+  }
+
+  const ranked = state.players.slice().sort((a, b) => {
+    if (a.idx === state.winnerIdx) return -1;
+    if (b.idx === state.winnerIdx) return 1;
+    if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+    return b.hp - a.hp || b.stats.damageDealt - a.stats.damageDealt;
+  });
   return { state, winner: ranked[0], rankings: ranked };
 }
 
-// --- BATCH BALANCE SIMULATOR ---
+// --- BATCH BALANCE, FPA & CARD-HEALTH SIMULATOR ---
 export function runBalanceBatch({
   games = 100,
-  playerCount = 4,
+  playerCount = CORE_RULES.players.primary,
   factionPool = ['F01', 'F02', 'F03', 'F04', 'F05', 'F06'],
   pack = 'MIXED',
   seedBase = 1337,
+  usePersonas = false,
   factionsData = DEFAULT_FACTIONS,
-  draftCardsData = DEFAULT_DRAFT_CARDS,
+  sharedCardsData = DEFAULT_SHARED_CARDS,
   sectorsData = DEFAULT_SECTORS
 } = {}) {
   const rng = mulberry32(seedBase);
   const stats = {};
   for (const fid of factionPool) {
     const f = factionsData.find(x => x.id === fid);
-    stats[fid] = { id: fid, name: f ? f.name : fid, tag: f ? f.tag : fid, color: f ? f.color : '#888', games: 0, wins: 0, totalGlory: 0, raidsWon: 0, collapses: 0, hazards: 0 };
+    stats[fid] = {
+      id: fid, name: f ? f.name : fid, tag: f ? f.tag : fid, color: f ? f.color : '#888',
+      games: 0, wins: 0, totalHp: 0, totalDamage: 0, totalNopes: 0
+    };
   }
+  const actualCount = Math.min(playerCount, factionPool.length);
+  const seatStats = Array.from({ length: actualCount }, (_, i) => ({ seat: i + 1, games: 0, wins: 0, totalHp: 0 }));
   const cardStats = {};
-  let totalCollapses = 0, totalActions = 0;
+  const personaStats = {};
+  for (const pid of PERSONA_LIST) personaStats[pid] = { id: pid, games: 0, wins: 0 };
+
+  let totalRounds = 0, totalNopes = 0, totalDetonations = 0, totalEliminations = 0, totalActions = 0;
 
   for (let g = 0; g < games; g++) {
-    const picked = shuffle(factionPool, rng).slice(0, Math.min(playerCount, factionPool.length));
+    const picked = shuffle(factionPool, rng).slice(0, actualCount);
+    const personas = usePersonas
+      ? Array.from({ length: actualCount }, () => PERSONA_LIST[Math.floor(rng() * PERSONA_LIST.length)])
+      : null;
+
     const { state, winner } = runFullGame({
-      factionIds: picked, pack, seed: seedBase + g * 97,
-      factionsData, draftCardsData, sectorsData
+      factionIds: picked,
+      pack,
+      seed: seedBase + g * 97,
+      personas,
+      factionsData,
+      sharedCardsData,
+      sectorsData
     });
-    totalCollapses += state.totalCollapses;
+
+    totalRounds += state.round;
+    totalNopes += state.totalNopes;
+    totalDetonations += state.detonations;
+    totalEliminations += state.players.filter(p => p.eliminated).length;
     totalActions += state.totalActions;
+
     for (const p of state.players) {
       const s = stats[p.faction.id];
       s.games++;
-      if (p.idx === winner.idx) s.wins++;
-      s.totalGlory += p.glory;
-      s.raidsWon += p.stats.raidsWon;
-      s.collapses += p.stats.collapsesScored;
-      s.hazards += p.stats.hazardsPlaced + p.stats.minesPlaced;
       const won = p.idx === winner.idx ? 1 : 0;
+      if (won) s.wins++;
+      s.totalHp += p.hp;
+      s.totalDamage += p.stats.damageDealt;
+      s.totalNopes += p.stats.nopesPlayed;
+
+      const ss = seatStats[p.idx];
+      if (ss) { ss.games++; ss.wins += won; ss.totalHp += p.hp; }
+      const ps = personaStats[p.persona];
+      if (ps) { ps.games++; ps.wins += won; }
+
       for (const cn of new Set(p.stats.cardsPlayed)) {
         if (!cardStats[cn]) cardStats[cn] = { name: cn, plays: 0, wins: 0 };
         cardStats[cn].plays++;
@@ -1213,25 +1478,92 @@ export function runBalanceBatch({
     }
   }
 
-  const targetWinRate = 100 / Math.min(playerCount, factionPool.length);
+  const targetWinRate = 100 / actualCount;
+  const tol = CORE_RULES.balance.winRateTolerancePct;
+  const fpaTol = CORE_RULES.balance.fpaMaxDeltaPct;
+  const deadMinPct = CORE_RULES.balance.deadCardMinPlayRatePct;
+  const autoMaxWrPct = CORE_RULES.balance.autoIncludeMaxWinRatePct;
+
   const factionsReport = Object.values(stats).map(s => {
     const winRate = s.games ? +(s.wins / s.games * 100).toFixed(1) : 0;
-    const avgGlory = s.games ? +(s.totalGlory / s.games).toFixed(1) : 0;
+    const avgHp = s.games ? +(s.totalHp / s.games).toFixed(1) : 0;
+    const avgDamage = s.games ? +(s.totalDamage / s.games).toFixed(1) : 0;
     const delta = +(winRate - targetWinRate).toFixed(1);
-    const status = Math.abs(delta) <= 6 ? 'BALANCED' : (delta > 6 ? 'OVERPOWERED' : 'UNDERPOWERED');
-    return { ...s, winRate, avgGlory, delta, status };
+    const status = Math.abs(delta) <= tol ? 'BALANCED' : (delta > tol ? 'OVERPOWERED' : 'UNDERPOWERED');
+    return { ...s, winRate, avgHp, avgDamage, delta, status };
   }).sort((a, b) => b.winRate - a.winRate);
 
-  const topCards = Object.values(cardStats)
+  const seatReport = seatStats.map(s => {
+    const winRate = s.games ? +(s.wins / s.games * 100).toFixed(1) : 0;
+    const avgHp = s.games ? +(s.totalHp / s.games).toFixed(1) : 0;
+    const delta = +(winRate - targetWinRate).toFixed(1);
+    const status = Math.abs(delta) <= fpaTol ? 'BALANCED' : 'SKEWED';
+    return { ...s, winRate, avgHp, delta, status };
+  });
+
+  const totalPlayerGames = games * actualCount;
+  const allCardHealth = Object.values(cardStats).map(c => {
+    const playRatePct = totalPlayerGames ? +(c.plays / totalPlayerGames * 100).toFixed(1) : 0;
+    const winRate = c.plays ? +(c.wins / c.plays * 100).toFixed(1) : 0;
+    const flags = [];
+    if (playRatePct < deadMinPct) flags.push('DEAD_CARD');
+    if (c.plays >= Math.max(12, games * 0.1) && winRate >= autoMaxWrPct) flags.push('AUTO_INCLUDE');
+    return { ...c, playRatePct, winRate, flags };
+  });
+
+  const topCards = allCardHealth
     .filter(c => c.plays >= Math.max(5, games * 0.08))
-    .map(c => ({ ...c, winRate: +(c.wins / c.plays * 100).toFixed(1) }))
     .sort((a, b) => b.winRate - a.winRate);
 
+  const deadCards = allCardHealth.filter(c => c.flags.includes('DEAD_CARD')).sort((a, b) => a.playRatePct - b.playRatePct);
+  const autoIncludes = allCardHealth.filter(c => c.flags.includes('AUTO_INCLUDE')).sort((a, b) => b.winRate - a.winRate);
+
   return {
-    meta: { games, playerCount, pack, targetWinRate: +targetWinRate.toFixed(1), avgCollapsesPerGame: +(totalCollapses / games).toFixed(2), avgActionsPerGame: +(totalActions / games).toFixed(1) },
+    meta: {
+      games,
+      playerCount: actualCount,
+      pack,
+      usePersonas,
+      targetWinRate: +targetWinRate.toFixed(1),
+      tolerancePct: tol,
+      avgRoundsPerGame: +(totalRounds / games).toFixed(1),
+      avgNopesPerGame: +(totalNopes / games).toFixed(2),
+      avgDetonationsPerGame: +(totalDetonations / games).toFixed(2),
+      avgEliminationsPerGame: +(totalEliminations / games).toFixed(2),
+      avgActionsPerGame: +(totalActions / games).toFixed(1)
+    },
     factions: factionsReport,
+    seatStats: seatReport,
+    personaStats: Object.values(personaStats).filter(p => p.games > 0).map(p => ({
+      ...p,
+      winRate: +(p.wins / p.games * 100).toFixed(1)
+    })),
     alerts: factionsReport.filter(f => f.status !== 'BALANCED').map(f => `${f.name}: ${f.status} (${f.winRate}% vs ${targetWinRate.toFixed(1)}% target)`),
+    fpaAlerts: seatReport.filter(s => s.status !== 'BALANCED').map(s => `Seat ${s.seat}: ${s.status} (${s.winRate}% vs ${targetWinRate.toFixed(1)}% target)`),
     topCards: topCards.slice(0, 8),
-    weakCards: topCards.slice(-5).reverse()
+    weakCards: topCards.slice(-5).reverse(),
+    deadCards,
+    autoIncludes
   };
+}
+
+export function suggestTuning(report) {
+  const suggestions = [];
+  for (const f of report.factions || []) {
+    if (f.status === 'OVERPOWERED') {
+      suggestions.push(`[${f.tag}] OVERPOWERED (${f.winRate}%, ${f.delta >= 0 ? '+' : ''}${f.delta}%): Lower Boss/Crew ATK by 1, reduce heal/burn on Signature Bombs by 1, or tighten passive trigger.`);
+    } else if (f.status === 'UNDERPOWERED') {
+      suggestions.push(`[${f.tag}] UNDERPOWERED (${f.winRate}%, ${f.delta}%): Raise Boss/Crew ATK by +1, boost Signature Bomb damage/heal by +1, or strengthen Passive.`);
+    }
+  }
+  for (const s of report.fpaAlerts || []) {
+    suggestions.push(`[FPA] ${s}: Tune seatEquity.seat1SkipRound1Strike, startingHandBySeat, or startingHpDeltaBySeat in spec/core_rules.json.`);
+  }
+  for (const c of (report.autoIncludes || []).slice(0, 3)) {
+    suggestions.push(`[AUTO-INCLUDE] ${c.name} (${c.winRate}% WR / ${c.plays} plays): Reduce ATK/burn/heal by 1.`);
+  }
+  for (const c of (report.deadCards || []).slice(0, 3)) {
+    suggestions.push(`[LOW-PLAY] ${c.name} (${c.playRatePct}% play rate): Increase impact or adjust AI heuristic score.`);
+  }
+  return suggestions;
 }
