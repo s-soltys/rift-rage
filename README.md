@@ -22,17 +22,17 @@
 ---
 
 <!-- @SSOT:README_FACTIONS:START -->
-## The 6 V2 AI-Balanced Factions (600-Game 4P Verified)
-*Generated from `spec/core_rules.json` + `engine/game_data.mjs`. Verified across 600 4-player MIXED-pack simulations (Target `25%`, `0` balance alerts, Avg Rounds `7.1`, Avg NOPE!s `6.85`):*
+## The 6 V3 Base-Breaker Factions (600-Game 4P Verified)
+*Generated from `spec/core_rules.json` + `engine/game_data.mjs`. Verified across 600 4-player MIXED-pack simulations (Target `25%`, `0` balance alerts, Avg Rounds `8.3`, Avg Specials `9.07`):*
 
 | Faction | Tag | 4P Win Rate | Avg End HP | Core Identity & Passive |
 | :--- | :--- | :---: | :---: | :--- |
-| **Space Cats** | `CATS` | **20.7%** (`-4.3%`) | `1.7 HP` | **Knock It Off**: First Strike each turn: destroy 1 target Boost (or +1 HP) and add +1 Heat. |
-| **Janusze Biznesu** | `JANUSZ` | **27%** (`+2%`) | `2 HP` | **Cebula Deal**: When a rival plays a Boss Crew, heal 2 HP. Strikes deal +1 HP to Crown Holder. |
-| **Babcia Pierogi Cartel** | `BABCIA` | **23.2%** (`-1.8%`) | `1.9 HP` | **You Look Too Thin!**: Whenever your Crew leaves play or you take 4+ Strike damage, heal 2 HP. |
-| **Haunted VHS Ghosts** | `VHS` | **26.3%** (`+1.3%`) | `2.1 HP` | **Unrewound Static**: Once per turn when you play a Curse or add Heat, zap rivals 1 HP and heal 1. |
-| **Bureaucratic Raccoons** | `TRASH` | **27.2%** (`+2.2%`) | `1.7 HP` | **Surprise Tax Audit**: When struck by a rival, deal 1 HP back to the attacker. |
-| **Disco Pigeon Mafia** | `PIGEON` | **25.2%** (`+0.2%`) | `2.2 HP` | **Zero-Fucks Strut**: You win ALL Dominance Crown ties automatically and ignore the first Curse damage each turn. |
+| **Space Cats** | `CATS` | **27.7%** (`+2.7%`) | `1.8 HP` | **Knock It Off**: Once per turn when your Crew enters a Base: destroy 1 rival Upgrade there or deal 1 HP. |
+| **Janusze Biznesu** | `JANUSZ` | **24.1%** (`-0.9%`) | `1.7 HP` | **Cebula Deal**: When a rival plays a Boss Crew, heal 1 HP. Your Base breaks deal +1 HP. |
+| **Babcia Pierogi Cartel** | `BABCIA` | **24%** (`-1%`) | `1.8 HP` | **You Look Too Thin!**: Whenever one of your Crew leaves a Base (including Base breaks), heal 1 HP. |
+| **Haunted VHS Ghosts** | `VHS` | **21.7%** (`-3.3%`) | `1.3 HP` | **Unrewound Static**: Once per turn when you play a Curse, zap all rivals 1 HP and heal 1 HP. |
+| **Bureaucratic Raccoons** | `TRASH` | **27.2%** (`+2.2%`) | `1.5 HP` | **Surprise Tax Audit**: When a rival targets you or deals 3+ damage to you, deal 1 HP back. |
+| **Disco Pigeon Mafia** | `PIGEON` | **25.4%** (`+0.4%`) | `1.5 HP` | **Zero-Fucks Strut**: You win ALL Base control ties automatically and ignore the first Curse damage each turn. |
 <!-- @SSOT:README_FACTIONS:END -->
 
 ---

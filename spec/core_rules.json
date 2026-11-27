@@ -1,7 +1,7 @@
 {
-  "version": "2.0.0",
+  "version": "3.0.0",
   "gameName": "RIFT RAGE",
-  "edition": "V2 Unstable Rift Edition",
+  "edition": "V3 Base Breaker Edition",
   "players": {
     "min": 3,
     "max": 5,
@@ -15,12 +15,12 @@
   "hp": {
     "starting": 20,
     "max": 25,
-    "riftEscalationCap": 3
+    "baseBreakTieSplash": 2
   },
   "board": {
-    "centralSectors": 1,
+    "centralSectors": 2,
     "maxCrew": 4,
-    "maxBoosts": 3,
+    "maxUpgrades": 3,
     "maxCursesPerPlayer": 3,
     "handLimit": 7,
     "startingHandSize": 4,
@@ -29,16 +29,15 @@
       "shared": 1
     },
     "passBonusSharedDraw": 1,
-    "powerRiserBonus": 2
-  },
-  "crown": {
-    "minPowerToHold": 1,
-    "holderWinsTies": true
+    "powerRiserBonus": 2,
+    "playLimitPerTurn": {
+      "crew": 1,
+      "nonCrew": 1
+    }
   },
   "seatEquity": {
-    "seat1SkipRound1Strike": true,
-    "startingHandBySeat": [4, 4, 4, 5, 5],
-    "startingHpDeltaBySeat": [0, 0, 0, 0, 0]
+    "startingHandBySeat": [4, 5, 4, 4, 5],
+    "startingHpDeltaBySeat": [1, 0, -1, 0, 0]
   },
   "decks": {
     "factionDeckSize": 12,

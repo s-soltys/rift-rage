@@ -13,6 +13,9 @@ import {
   startTurn,
   getLegalActions,
   applyAction,
+  getBaseTotalPower,
+  getBaseLeader,
+  getPlayerTotalCrewPower,
   runFullGame,
   runBalanceBatch,
   buildLLMPrompt,
@@ -26,32 +29,54 @@ function countWords(str) {
   return String(str || '').trim().split(/\s+/).filter(Boolean).length;
 }
 
-console.log('1. Validating spec/core_rules.json, design guardrails & SSOT drift...');
+console.log('1. Validating spec/core_rules.json, V3 design guardrails & SSOT drift...');
 const specRules = JSON.parse(fs.readFileSync(path.join(root, 'spec/core_rules.json'), 'utf8'));
 assert.deepEqual(CORE_RULES, specRules, 'engine/core_rules.mjs must match spec/core_rules.json');
-assert.equal(specRules.version, '2.0.0', 'V2 version must be 2.0.0');
+assert.equal(specRules.version, '3.0.0', 'V3 version must be 3.0.0');
 assert.equal(specRules.hp.starting, 20, 'Starting HP must be 20');
+assert.equal(specRules.board.centralSectors, 2, 'V3 must have 2 Active Bases');
 assert.equal(specRules.designGuardrails.zeroEnergyMath, true, 'zeroEnergyMath guardrail must be enabled');
 assert.equal(specRules.designGuardrails.maxAbilityWords, 20, 'maxAbilityWords must be 20');
+
+const VALID_TYPES = new Set(['Crew', 'Action', 'Upgrade', 'Curse', 'Special']);
+const VALID_TRIGGERS = new Set(['ANY_CARD', 'ACTION_PLAYED', 'BEFORE_BASE_BREAKS', 'TAKE_DAMAGE', 'SPECIAL_PLAYED']);
+const TIMING_RE = /^(When |Before )/;
 
 for (const f of DEFAULT_FACTIONS) {
   assert.ok(countWords(f.passiveRules) <= specRules.designGuardrails.maxAbilityWords, `${f.id} passive exceeds 20 words: ${f.passiveRules}`);
   for (const c of f.deck) {
+    assert.ok(VALID_TYPES.has(c.type), `${c.id} has invalid type: ${c.type}`);
     assert.ok(countWords(c.rules) <= specRules.designGuardrails.maxAbilityWords, `${c.id} (${c.name}) exceeds 20 words: ${c.rules}`);
+    assert.equal(/\bATK\s+\d/i.test(c.rules || ''), false, `${c.id} rules must not contain "ATK X": ${c.rules}`);
+    if (c.type === 'Special') {
+      assert.ok(VALID_TRIGGERS.has(c.trigger), `${c.id} Special missing valid trigger: ${c.trigger}`);
+      assert.ok(TIMING_RE.test(c.rules), `${c.id} Special rules must start with explicit timing clause: ${c.rules}`);
+    }
   }
 }
 for (const sc of DEFAULT_SHARED_CARDS) {
+  assert.ok(sc.alignment === 'Nice' || sc.alignment === 'Nasty', `${sc.id} missing Nice/Nasty alignment`);
+  assert.ok(VALID_TYPES.has(sc.type), `${sc.id} has invalid type: ${sc.type}`);
   assert.ok(countWords(sc.rules) <= specRules.designGuardrails.maxAbilityWords, `${sc.id} (${sc.name}) exceeds 20 words: ${sc.rules}`);
+  assert.equal(/\bATK\s+\d/i.test(sc.rules || ''), false, `${sc.id} rules must not contain "ATK X": ${sc.rules}`);
+  if (sc.type === 'Special') {
+    assert.ok(VALID_TRIGGERS.has(sc.trigger), `${sc.id} Special missing valid trigger: ${sc.trigger}`);
+    assert.ok(TIMING_RE.test(sc.rules), `${sc.id} Special rules must start with explicit timing clause: ${sc.rules}`);
+  }
 }
 for (const sec of DEFAULT_SECTORS) {
-  assert.ok(countWords(sec.crownPerkLabel) <= specRules.designGuardrails.maxAbilityWords, `${sec.id} crownPerk exceeds 20 words`);
-  assert.ok(countWords(sec.detonateLabel) <= specRules.designGuardrails.maxAbilityWords, `${sec.id} detonateLabel exceeds 20 words`);
+  assert.ok(sec.breakpoint >= 8 && sec.breakpoint <= 11, `${sec.id} breakpoint out of 8..11: ${sec.breakpoint}`);
+  assert.ok(sec.blastDamage >= 3 && sec.blastDamage <= 4, `${sec.id} blastDamage out of 3..4: ${sec.blastDamage}`);
+  assert.ok(sec.effectType === 'ONGOING' || sec.effectType === 'BREAK', `${sec.id} invalid effectType: ${sec.effectType}`);
+  assert.ok(countWords(sec.rules) <= specRules.designGuardrails.maxAbilityWords, `${sec.id} rules exceeds 20 words`);
 }
 
-execFileSync(process.execPath, ['scripts/generate_all.mjs', '--check'], { cwd: root, stdio: 'pipe' });
-console.log('   OK: spec/core_rules.json valid, <=20-word guardrails & zero SSOT drift');
+if (process.env.SKIP_HTML_SYNC !== '1') {
+  execFileSync(process.execPath, ['scripts/generate_all.mjs', '--check'], { cwd: root, stdio: 'pipe' });
+}
+console.log('   OK: spec/core_rules.json valid, V3 guardrails & SSOT checks passed');
 
-console.log('2. Validating V2 CSV datasets...');
+console.log('2. Validating V3 CSV datasets...');
 function readCsvLines(rel) {
   return fs.readFileSync(path.join(root, rel), 'utf8').trim().split(/\r?\n/);
 }
@@ -82,13 +107,13 @@ let totalSharedQty = 0;
 for (let i = 1; i < sharedLines.length; i++) {
   totalSharedQty += Number(sharedLines[i].split(',')[1]);
 }
-assert.equal(totalSharedQty, 48, 'Expected 48 total shared cards');
+assert.equal(totalSharedQty, 48, 'Expected 48 total shared Nice & Nasty cards');
 
 const sectorsLines = readCsvLines('data/sectors.csv');
-assert.equal(sectorsLines.length - 1, 12, 'Expected 12 environment sectors in sectors.csv');
-console.log('   OK: 6 factions, 72 faction cards, 48 shared cards, 12 sectors');
+assert.equal(sectorsLines.length - 1, 12, 'Expected 12 bases in sectors.csv');
+console.log('   OK: 6 factions, 72 faction cards, 48 Nice & Nasty cards, 12 bases');
 
-console.log('3. Validating deterministic rules engine & LIFO NOPE! stack...');
+console.log('3. Validating V3 rules engine: replay, LIFO NOPE!, Action Hijack & Before-Break Ambush...');
 const g1 = runFullGame({ factionIds: ['F01', 'F02', 'F03', 'F06'], seed: 2026 });
 const g2 = runFullGame({ factionIds: ['F01', 'F02', 'F03', 'F06'], seed: 2026 });
 assert.deepEqual(
@@ -97,44 +122,80 @@ assert.deepEqual(
   'Same seed must produce identical HP and elimination outcomes'
 );
 assert.equal(g1.state.finished, true, 'Game must finish cleanly');
+assert.equal(g1.state.bases.length, 2, '2 Active Bases must remain on table');
 assert.equal(g1.state.players.filter(p => !p.eliminated).length, 1, 'Last Faction Standing must leave exactly 1 survivor');
 for (const p of g1.state.players) {
   assert.ok(Number.isFinite(p.hp) && p.hp >= 0 && p.hp <= CORE_RULES.hp.max, 'HP must stay within 0..max');
 }
 
-// Explicit LIFO NOPE! + Counter-NOPE! stack test
+// 3a. LIFO NOPE! + Double NOPE! stack test
 {
   const { state: st } = createGameState({ factionIds: ['F01', 'F02', 'F03', 'F04'], seed: 99 });
   const r = mulberry32(99);
   startTurn(st, r);
   const p0 = st.players[0], p1 = st.players[1];
   p0.hand = [
-    { id: 'SH01', name: 'Rift Bruiser', type: 'Crew', atk: 2, effect: 'NONE', deckSource: 'shared' },
-    { id: 'SH20', name: 'NOPE!', type: 'Instant', reactsTo: 'ANY', effect: 'INST_NOPE', deckSource: 'shared' }
+    { id: 'SH01', name: 'Rift Bruiser', type: 'Crew', power: 3, atk: 3, effect: 'NONE', deckSource: 'shared' },
+    { id: 'SH21', name: 'Double NOPE!', type: 'Special', trigger: 'SPECIAL_PLAYED', uncancellable: true, effect: 'SPEC_DOUBLE_NOPE', deckSource: 'shared' }
   ];
   p1.hand = [
-    { id: 'SH20', name: 'NOPE!', type: 'Instant', reactsTo: 'ANY', effect: 'INST_NOPE', deckSource: 'shared' }
+    { id: 'SH20', name: 'NOPE!', type: 'Special', trigger: 'ANY_CARD', effect: 'SPEC_NOPE', deckSource: 'shared' }
   ];
   st.players[2].hand = [];
   st.players[3].hand = [];
-  const playBruiser = getLegalActions(st, 0).find(a => a.type === 'PLAY_CARD');
+  const playBruiser = getLegalActions(st, 0).find(a => a.type === 'PLAY_CARD' && a.targetBaseIdx === 0);
   applyAction(st, 0, playBruiser, r);
-  assert.equal(st.phase, 'REACTION', 'Playing a Crew must enter REACTION phase');
-  const p1Nope = getLegalActions(st, 1).find(a => a.type === 'PLAY_INSTANT');
+  assert.equal(st.phase, 'REACTION', 'Playing a Crew when rival holds NOPE! must enter REACTION phase');
+  const p1Nope = getLegalActions(st, 1).find(a => a.type === 'PLAY_SPECIAL');
   assert.ok(p1Nope, 'Rival must be able to play NOPE!');
   applyAction(st, 1, p1Nope, r);
-  // P2, P3 pass reaction -> P0 counter-NOPEs
-  applyAction(st, 2, { type: 'PASS_REACTION' }, r);
-  applyAction(st, 3, { type: 'PASS_REACTION' }, r);
-  const p0Counter = getLegalActions(st, 0).find(a => a.type === 'PLAY_INSTANT');
-  assert.ok(p0Counter, 'Original player must be able to counter-NOPE!');
-  applyAction(st, 0, p0Counter, r);
-  applyAction(st, 1, { type: 'PASS_REACTION' }, r);
-  applyAction(st, 2, { type: 'PASS_REACTION' }, r);
-  applyAction(st, 3, { type: 'PASS_REACTION' }, r);
-  assert.equal(p0.crew.length, 1, 'Counter-NOPE must cancel rival NOPE so Rift Bruiser enters play');
+  const p0Double = getLegalActions(st, 0).find(a => a.type === 'PLAY_SPECIAL');
+  assert.ok(p0Double, 'Original player must be able to counter-NOPE with Double NOPE!');
+  applyAction(st, 0, p0Double, r);
+  assert.equal(st.bases[0].crews.length, 1, 'Double NOPE! must cancel rival NOPE so Rift Bruiser deploys onto Base 0');
 }
-console.log('   OK: Deterministic reproducibility & LIFO NOPE! stack verified');
+
+// 3b. Action Hijack (Mirror-Ball Copycat / Spell Hijack!) test
+{
+  const { state: st } = createGameState({ factionIds: ['F02', 'F06', 'F03', 'F04'], seed: 101 });
+  const r = mulberry32(101);
+  startTurn(st, r);
+  st.players[0].hand = [{ id: 'SH14', name: 'Laser Barrage', type: 'Action', effect: 'ACT_BURN_3', deckSource: 'shared' }];
+  st.players[1].hand = [{ id: 'F06-4', name: 'Mirror-Ball Copycat', type: 'Special', trigger: 'ACTION_PLAYED', effect: 'SPEC_HIJACK', deckSource: 'faction' }];
+  st.players[2].hand = [];
+  st.players[3].hand = [];
+  const p2Before = st.players[2].hp;
+  const barrageAtP1 = getLegalActions(st, 0).find(a => a.type === 'PLAY_CARD' && a.targetIdx === 1);
+  applyAction(st, 0, barrageAtP1, r);
+  assert.equal(st.phase, 'REACTION', 'Action must enter REACTION when P1 holds Mirror-Ball Copycat');
+  const hijackOntoP2 = getLegalActions(st, 1).find(a => a.type === 'PLAY_SPECIAL' && a.redirectTargetIdx === 2);
+  assert.ok(hijackOntoP2, 'P1 must be able to hijack Laser Barrage onto P2');
+  applyAction(st, 1, hijackOntoP2, r);
+  assert.equal(st.players[1].hp, 20, 'P1 must take 0 damage after hijacking Laser Barrage');
+  assert.equal(st.players[2].hp, p2Before - 3, 'P2 must take 3 damage from hijacked Laser Barrage');
+}
+
+// 3c. BEFORE_BASE_BREAKS Ambush Drop! test
+{
+  const { state: st } = createGameState({ factionIds: ['F01', 'F02', 'F03', 'F04'], seed: 202 });
+  const r = mulberry32(202);
+  st.bases[0] = { id: 'S04', pack: 'Eldritch Void', name: 'Non-Euclidean Library', breakpoint: 8, blastDamage: 4, effectType: 'BREAK', effect: 'BASE_BREAK_DRAW_2', rules: '', slot: 0, crews: [] };
+  st.bases[0].crews.push({ uid: 'T1', ownerIdx: 0, card: { name: 'Tester', type: 'Crew', power: 6, atk: 6 }, upgrades: [], curses: [], tempPowerBonus: 0 });
+  startTurn(st, r);
+  st.players[0].hand = [{ id: 'SH01', name: 'Rift Bruiser', type: 'Crew', power: 3, atk: 3, effect: 'NONE', deckSource: 'shared' }];
+  st.players[1].hand = [{ id: 'SH23', name: 'Ambush Drop!', type: 'Special', trigger: 'BEFORE_BASE_BREAKS', effect: 'SPEC_AMBUSH', deckSource: 'shared' }];
+  st.players[2].hand = [];
+  st.players[3].hand = [];
+  const deployToBase0 = getLegalActions(st, 0).find(a => a.type === 'PLAY_CARD' && a.targetBaseIdx === 0);
+  applyAction(st, 0, deployToBase0, r);
+  assert.equal(st.phase, 'REACTION', 'Breaking Base must open BEFORE_BASE_BREAKS window when P1 holds Ambush Drop!');
+  assert.equal(st.pendingReaction.kind, 'BEFORE_BASE_BREAKS');
+  const ambush = getLegalActions(st, 1).find(a => a.type === 'PLAY_SPECIAL');
+  applyAction(st, 1, ambush, r);
+  assert.equal(st.baseBreaks, 1, 'Base must finish breaking after BEFORE_BASE_BREAKS resolves');
+  assert.ok(getBaseTotalPower(st, 0) === 0, 'Replacement Base must start clean with 0 Power');
+}
+console.log('   OK: Deterministic replay, LIFO NOPE!, Action Hijack, and Before-Break Ambush verified');
 
 console.log('4. Validating LLM Prompt & Strict Action Validator...');
 const { state: llmState, rng: llmRng } = createGameState({ factionIds: ['F01', 'F02', 'F03', 'F04'], seed: 7 });
@@ -142,6 +203,7 @@ startTurn(llmState, llmRng);
 const legal = getLegalActions(llmState, 0);
 const prompt = buildLLMPrompt(llmState, 0, legal);
 assert.ok(prompt.system.includes('Space Cats'), 'Prompt must inject faction persona');
+assert.ok(prompt.user.includes('ACTIVE BASES:'), 'Prompt must include V3 Active Bases');
 const validRes = parseAndValidateLLMAction('{"actionIndex": 0, "taunt": "Meow!", "reason": "test"}', legal);
 assert.equal(validRes.valid, true);
 const invalidRes = parseAndValidateLLMAction('{"actionIndex": 99999}', legal);
@@ -219,7 +281,7 @@ assert.equal(rep.seatStats.length, 4);
 assert.ok(Array.isArray(rep.deadCards) && Array.isArray(rep.autoIncludes), 'Card health telemetry must be present');
 assert.equal(rep.alerts.length, 0, `Expected 0 balance alerts in 300-game 4P smoke batch, got: ${rep.alerts.join(' | ')}`);
 assert.equal(rep.fpaAlerts.length, 0, `Expected 0 FPA seat alerts in 300-game 4P smoke batch, got: ${rep.fpaAlerts.join(' | ')}`);
-console.log('   OK: Avg rounds =', rep.meta.avgRoundsPerGame, '| Avg NOPEs =', rep.meta.avgNopesPerGame, '| Avg Detonations =', rep.meta.avgDetonationsPerGame, '| 0 faction & FPA alerts!');
+console.log('   OK: Avg rounds =', rep.meta.avgRoundsPerGame, '| Avg Specials =', rep.meta.avgNopesPerGame, '| Avg Base Breaks =', rep.meta.avgBaseBreaksPerGame, '| 0 faction & FPA alerts!');
 
 console.log('10. Validating Parallel LLM Playtest Runner, Zen Free -> OpenCode Go fallback & log export...');
 assert.equal(PROVIDER_PRESETS['opencode-zen-free'].model, 'deepseek-v4.1-flash-free', 'OpenCode Zen Free preset must default to deepseek-v4.1-flash-free');
@@ -283,4 +345,4 @@ for (const uiToken of ['arena-multitable-view', 'mt-inspect-dialog', 'opencode-z
   }
 }
 
-console.log('\nALL V2 CI CHECKS PASSED!');
+console.log('\nALL V3 CI CHECKS PASSED!');

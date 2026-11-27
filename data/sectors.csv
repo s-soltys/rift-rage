@@ -1,13 +1,13 @@
-SectorID,Pack,Name,HeatLimit,CrownPerk,DetonateEffect,Flavor,Art
-S01,Eldritch Void,Sunken Spire of R'lyeh,3,Crown: Deal 1 HP to all rivals.,Detonate: Rivals take Rift Burn and +1 Curse Mine.,Non-Euclidean stone oozes starlight.,assets/art/S01.png
-S02,Eldritch Void,Whispering Ossuary,3,Crown: Heal 1 HP.,Detonate: Rivals take 2 HP plus Rift Burn.,The bones remember every betrayal.,assets/art/S02.png
-S03,Eldritch Void,Altar of the Blind God,3,Crown: Draw 1 Shared card.,Detonate: Rivals take Rift Burn; lowest-HP heals 2.,Madness pays best from a safe distance.,assets/art/S03.png
-S04,Eldritch Void,Non-Euclidean Library,4,Crown: Draw 1 Shared card.,Detonate: Rivals take Rift Burn; Crown draws 1 card.,Knowledge is power; plagiarism is faster.,assets/art/S04.png
-S05,Eldritch Void,Chasm of Crawling Chaos,3,Crown: +2 Strike Power this turn.,Detonate: Everyone takes 2 HP plus Rift Burn.,One crack splits the whole cosmos.,assets/art/S05.png
-S06,Eldritch Void,Star-Spawn Nursery,4,Crown: +1 Strike Power and heal 1 HP.,Detonate: Rivals lose 1 non-Boss Crew plus Rift Burn.,Don't touch the glowing eggs.,assets/art/S06.png
-S07,Derelict Mega-Station,Leaking Fusion Core,3,Crown: +2 Strike Power this turn.,Detonate: Fusion blast deals 2 HP plus Rift Burn to all.,Warning: containment integrity 4%.,assets/art/S07.png
-S08,Derelict Mega-Station,Airlock Bay 09,3,Crown: Clear 1 Curse from your Stable.,Detonate: Rivals bounce 1 Crew to hand plus Rift Burn.,In space nobody hears you rage-quit.,assets/art/S08.png
-S09,Derelict Mega-Station,Black-Market Medbay,4,Crown: Heal 2 HP.,Detonate: Clear all Curses; rivals take 2 HP per Curse.,Side effects include sudden bankruptcy.,assets/art/S09.png
-S10,Derelict Mega-Station,Cryo-Vault Zeta,4,Crown: Heal 1 HP and draw 1 Shared card.,Detonate: Cryo shatter deals 2 HP plus Rift Burn to rivals.,Freshly thawed and furiously armed.,assets/art/S10.png
-S11,Derelict Mega-Station,Orbital Targeting Array,3,Crown: Deal 2 HP to highest-HP rival.,Detonate: Highest-HP rival takes 3 HP plus Rift Burn.,Smile for the orbital laser.,assets/art/S11.png
-S12,Derelict Mega-Station,Gravity Well Hub,4,Crown: +2 Strike Power this turn.,Detonate: Rivals take Rift Burn; Crown heals 2 HP.,Everything falls inward eventually.,assets/art/S12.png
+BaseID,Pack,Name,Breakpoint,BlastDamage,EffectType,Effect,Rules,Art
+S01,Eldritch Void,Sunken Spire of R'lyeh,9,3,ONGOING,BASE_CURSE_ON_DEPLOY,Ongoing: First Crew you deploy here each turn attaches a -1 HP Curse to a rival.,assets/art/S01.png
+S02,Eldritch Void,Whispering Ossuary,8,3,ONGOING,BASE_LEADER_HEAL_1,Ongoing: At Start of Turn this Base leader heals 1 HP.,assets/art/S02.png
+S03,Eldritch Void,Altar of the Blind God,9,3,ONGOING,BASE_LEADER_DRAW_1,Ongoing: At Start of Turn this Base leader draws 1 Nice & Nasty card.,assets/art/S03.png
+S04,Eldritch Void,Non-Euclidean Library,10,4,BREAK,BASE_BREAK_DRAW_2,Break: Winner blasts rivals for 4 HP and draws 2 Nice & Nasty cards.,assets/art/S04.png
+S05,Eldritch Void,Chasm of Crawling Chaos,9,3,BREAK,BASE_BREAK_SPLASH_ALL_2,Break: Winner blasts rivals for 3 HP then ALL players take 2 HP splash.,assets/art/S05.png
+S06,Eldritch Void,Star-Spawn Nursery,11,4,ONGOING,BASE_CREW_PLUS_1,Ongoing: Every Crew deployed here gets +1 Power.,assets/art/S06.png
+S07,Derelict Mega-Station,Leaking Fusion Core,8,4,BREAK,BASE_BREAK_BURN_1,Break: Winner blasts rivals for 4 HP; non-winners lose 1 extra HP.,assets/art/S07.png
+S08,Derelict Mega-Station,Airlock Bay 09,9,3,BREAK,BASE_BREAK_BOUNCE_OTHER,Break: Winner blasts rivals for 3 HP and bounces 1 rival Crew elsewhere to hand.,assets/art/S08.png
+S09,Derelict Mega-Station,Black-Market Medbay,10,3,BREAK,BASE_BREAK_PURGE_HEAL_2,Break: Winner blasts rivals for 3 HP purges all Curses and heals 2 HP.,assets/art/S09.png
+S10,Derelict Mega-Station,Cryo-Vault Zeta,10,4,ONGOING,BASE_UPGRADE_PLUS_1,Ongoing: Upgrades on Crew here grant +1 extra Power.,assets/art/S10.png
+S11,Derelict Mega-Station,Orbital Targeting Array,9,3,BREAK,BASE_BREAK_SNIPE_2,Break: Winner blasts rivals for 3 HP and deals 2 extra HP to highest-HP rival.,assets/art/S11.png
+S12,Derelict Mega-Station,Gravity Well Hub,11,4,ONGOING,BASE_LEADER_PING_1,Ongoing: At Start of Turn this Base leader deals 1 HP to highest-HP rival.,assets/art/S12.png

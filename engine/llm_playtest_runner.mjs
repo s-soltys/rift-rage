@@ -1,4 +1,4 @@
-// RIFT RAGE V2 — Parallel LLM Playtest Runner & Structured Telemetry Generator
+// RIFT RAGE V3 — Parallel LLM Playtest Runner & Structured Telemetry Generator
 // Zero external dependencies. Supports OpenCode Zen Free (auto-fallback -> OpenCode Go),
 // OpenAI-compatible endpoints, local Ollama, and offline Heuristic Bot demos.
 
@@ -17,8 +17,10 @@ import {
   buildLLMPrompt,
   parseAndValidateLLMAction,
   getCrewCardPower,
+  getBaseTotalPower,
+  getBaseLeader,
+  getPlayerAllCrews,
   getPlayerTotalCrewPower,
-  getPlayerStrikePower,
   mulberry32,
   PERSONA_LIST
 } from './rules_engine.mjs';
@@ -328,7 +330,6 @@ function buildTableSnapshot({
   seatMeta,
   lastAction
 }) {
-  const sec = state.currentSector;
   const deciderIdx = getDecisionPlayerIdx(state);
   const pr = state.phase === 'REACTION' && state.pendingReaction ? state.pendingReaction : null;
   const winnerIdx = state.finished ? state.winnerIdx : -1;
@@ -343,28 +344,42 @@ function buildTableSnapshot({
     phase: state.phase,
     deciderIdx,
     turnPlayer: state.turnPlayer,
-    crownHolder: state.crownHolder,
     winnerIdx,
     winnerTag: winnerIdx >= 0 && state.players[winnerIdx] ? state.players[winnerIdx].faction.tag : null,
-    sector: {
-      id: sec.id,
-      name: sec.name,
-      pack: sec.pack,
-      art: sec.art,
-      heat: state.sectorHeat,
-      heatLimit: sec.heatLimit,
-      detonations: state.detonations,
-      crownPerkLabel: sec.crownPerkLabel,
-      detonateLabel: sec.detonateLabel
-    },
+    baseBreaks: state.baseBreaks,
+    bases: state.bases.map(b => ({
+      slot: b.slot,
+      id: b.id,
+      name: b.name,
+      pack: b.pack,
+      art: b.art,
+      breakpoint: b.breakpoint,
+      blastDamage: b.blastDamage,
+      effectType: b.effectType,
+      rules: b.rules,
+      totalPower: getBaseTotalPower(state, b.slot),
+      leaderIdx: getBaseLeader(state, b.slot),
+      crews: b.crews.map(ce => ({
+        uid: ce.uid,
+        ownerIdx: ce.ownerIdx,
+        ownerTag: state.players[ce.ownerIdx]?.faction.tag || '?',
+        name: ce.card.name,
+        power: getCrewCardPower(state, ce, b.slot),
+        isBoss: !!ce.card.isBoss,
+        upgrades: ce.upgrades.map(u => ({ name: u.name, boostPower: u.boostPower || 0 })),
+        curses: ce.curses.map(cu => ({ name: cu.name }))
+      }))
+    })),
     pendingReaction: pr ? {
+      kind: pr.kind,
+      baseSlot: pr.baseSlot,
       stack: pr.stack.map(item => ({
         kind: item.kind,
         playerIdx: item.playerIdx,
         playerTag: state.players[item.playerIdx]?.faction.tag || '?',
         targetIdx: item.targetIdx ?? -1,
         targetTag: item.targetIdx >= 0 && state.players[item.targetIdx] ? state.players[item.targetIdx].faction.tag : '',
-        cardName: item.card?.name || (item.kind === 'STRIKE' ? `Strike (${getPlayerStrikePower(state, item.playerIdx)})` : item.kind)
+        cardName: item.card?.name || (item.kind === 'BASE_BREAK' ? `Base Break #${(item.baseSlot ?? 0) + 1}` : (item.kind === 'DAMAGE' ? `Damage (${item.amount} HP)` : item.kind))
       })),
       respondersQueue: pr.respondersQueue.slice()
     } : null,
@@ -381,10 +396,11 @@ function buildTableSnapshot({
       maxHp: CORE_RULES.hp.max,
       eliminated: p.eliminated,
       crewPower: getPlayerTotalCrewPower(state, p.idx),
-      strikePower: getPlayerStrikePower(state, p.idx),
       handCount: p.hand.length,
-      crew: p.crew.map(c => ({ name: c.name, power: getCrewCardPower(state, c), isBoss: !!c.isBoss })),
-      boosts: p.boosts.map(b => ({ name: b.name, boostPower: b.boostPower || 0 })),
+      playedCrewThisTurn: p.playedCrewThisTurn,
+      playedNonCrewThisTurn: p.playedNonCrewThisTurn,
+      crew: getPlayerAllCrews(state, p.idx).map(ce => ({ name: ce.card.name, power: getCrewCardPower(state, ce, ce.baseSlot), baseSlot: ce.baseSlot, isBoss: !!ce.card.isBoss })),
+      upgrades: p.upgrades.map(u => ({ name: u.name, boostPower: u.boostPower || 0 })),
       curses: p.curses.map(cu => ({ name: cu.name })),
       lastTaunt: seatMeta[p.idx]?.lastTaunt || '',
       lastReason: seatMeta[p.idx]?.lastReason || ''
@@ -396,7 +412,7 @@ function buildTableSnapshot({
 
 function buildHighlightsMarkdown(summary, gameRecords) {
   const lines = [];
-  lines.push(`# Rift Rage V2 — LLM Playtest Highlights (\`${summary.meta.runId}\`)`);
+  lines.push(`# Rift Rage V3 — LLM Playtest Highlights (\`${summary.meta.runId}\`)`);
   lines.push('');
   lines.push(`- **Started:** ${summary.meta.startedAt} | **Duration:** ${summary.meta.durationSec}s`);
   lines.push(`- **Provider:** \`${summary.meta.preset}\` | **Model Used:** \`${summary.meta.modelUsed}\` | **Seat Mode:** \`${summary.meta.seatMode}\``);
@@ -452,10 +468,10 @@ function buildHighlightsMarkdown(summary, gameRecords) {
   if (!blowouts.length && !marathons.length && !nailBiters.length && !stackWars.length) {
     lines.push('- Standard pacing across all completed games (no extreme blowouts or marathon stalls).');
   } else {
-    for (const g of blowouts) lines.push(`- **Fast Blowout (G${g.gameIndex + 1}):** ${g.winnerTag} won in **${g.rounds} rounds** (${g.winnerHp} HP) on *${g.sectorName}*`);
-    for (const g of marathons) lines.push(`- **Marathon Match (G${g.gameIndex + 1}):** ${g.winnerTag} ground out a **${g.rounds}-round** win (${g.detonations} detonations)`);
+    for (const g of blowouts) lines.push(`- **Fast Blowout (G${g.gameIndex + 1}):** ${g.winnerTag} won in **${g.rounds} rounds** (${g.winnerHp} HP, ${g.baseBreaks} Base breaks)`);
+    for (const g of marathons) lines.push(`- **Marathon Match (G${g.gameIndex + 1}):** ${g.winnerTag} ground out a **${g.rounds}-round** win (${g.baseBreaks} Base breaks)`);
     for (const g of nailBiters) lines.push(`- **Nail-Biter (G${g.gameIndex + 1}):** ${g.winnerTag} survived on **${g.winnerHp} HP** after ${g.rounds} rounds`);
-    for (const g of stackWars) lines.push(`- **NOPE! Stack War (G${g.gameIndex + 1}):** Peak stack depth **${g.maxNopeStack}** (${g.nopes} total NOPE!s)`);
+    for (const g of stackWars) lines.push(`- **Special Stack War (G${g.gameIndex + 1}):** Peak stack depth **${g.maxNopeStack}** (${g.nopes} total Specials)`);
   }
   lines.push('');
 
@@ -814,9 +830,10 @@ export async function runPlaytestBatch(options = {}, callbacks = {}) {
       rounds: state.round,
       nopes: state.totalNopes,
       maxNopeStack,
-      detonations: state.detonations,
-      sectorId: state.currentSector.id,
-      sectorName: state.currentSector.name,
+      baseBreaks: state.baseBreaks,
+      detonations: state.baseBreaks,
+      sectorId: state.bases?.[0]?.id || '',
+      sectorName: state.lastBrokenBaseName || state.bases?.[0]?.name || '',
       winnerIdx: winner.idx,
       winnerId: winner.faction.id,
       winnerTag: winner.faction.tag,

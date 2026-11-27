@@ -1,37 +1,37 @@
-CardID,FactionID,FactionTag,Qty,Name,Type,ATK,BoostPower,IsBoss,IsBomb,Effect,Rules,Flavor,Art
-F01-1,F01,CATS,1,Admiral Whiskers,Crew,4,0,true,false,CAT_WHISKERS,ATK 4. First time destroyed stays in your Stable and heals 2 HP.,Nine lives and zero respect for gravity.,assets/art/F01_board.png
-F01-2,F01,CATS,3,Alley Scrapper,Crew,2,0,false,false,NONE,ATK 2. Claws out eyes wide.,Hisses at laser pointers.,assets/art/F01_board.png
-F01-3,F01,CATS,2,If I Fits I Sits,Boost,0,2,false,true,CAT_FITS,+2 Strike Power. On Play: heal 2 HP.,If the box is hot the cat claims it.,assets/art/F01_sigA.png
-F01-4,F01,CATS,2,3 AM Zoomies,Action,0,0,false,true,CAT_ZOOMIES,Deal 3 HP to one rival add +1 Heat Ring draw 1 Shared.,Mach 3 across the sleeping captain.,assets/art/F01_sigB.png
-F01-5,F01,CATS,2,Hairball Curse,Curse,0,0,false,false,CURSE_BURN_1_ATK_1,Victim has -1 Strike Power and loses 1 HP at Start of Turn.,Wet crunch inside your space boot.,assets/art/F01_board.png
-F01-6,F01,CATS,2,Cat Reflexes,Instant,0,0,false,false,INST_NOPE_HEAL2,NOPE! Cancel any card or Strike and heal 2 HP.,Always lands upright.,assets/art/F01_board.png
-F02-1,F02,JANUSZ,1,Prezes w Passacie B5 TDI,Crew,3,0,true,false,JANUSZ_PASSAT,ATK 3. On Play: add +1 Heat. +1 ATK per Heat Ring (max +2).,Wyciety DPF and 480k on the clock.,assets/art/F02_board.png
-F02-2,F02,JANUSZ,3,Stazysta za Bog Zaplac,Crew,2,0,false,false,NONE,ATK 2. Unpaid internship counts as experience.,Coffee is a privilege Areczek.,assets/art/F02_board.png
-F02-3,F02,JANUSZ,2,Areczku dla Zarzadu...,Action,0,0,false,true,JANUSZ_ZARZAD,Steal 1 Boost from the leader (or 2 HP) and heal 2 HP.,Bonuses are strictly for upper management.,assets/art/F02_sigA.png
-F02-4,F02,JANUSZ,2,Nie Ma Na Podwyzki,Instant,0,0,false,true,INST_NOPE_BURN2,NOPE! Cancel a card or Strike and deal 2 HP to its player.,Tough quarter maybe next fiscal year.,assets/art/F02_sigB.png
-F02-5,F02,JANUSZ,2,Faktura VAT,Curse,0,0,false,false,CURSE_BURN_1_ATK_1,Victim has -1 Strike Power and loses 1 HP at Start of Turn.,Net 90 days payable in tears.,assets/art/F02_board.png
-F02-6,F02,JANUSZ,2,Rozmowa Roczna,Boost,0,1,false,false,BOOST_HEAL_1_PWR_1,+1 Strike Power. Start of Turn: heal 1 HP.,We are a family here.,assets/art/F02_board.png
-F03-1,F03,BABCIA,1,Babcia Jadzia,Crew,3,0,true,false,BABCIA_JADZIA,ATK 3. On Play: heal 2 HP. On Leave: deal 2 HP to rivals.,Nobody leaves this orbit hungry.,assets/art/F03_board.png
-F03-2,F03,BABCIA,3,Pierogi Apprentice,Crew,2,0,false,false,BABCIA_APPRENTICE,ATK 2. When destroyed heal 1 HP.,Pinching dough at sublight speed.,assets/art/F03_board.png
-F03-3,F03,BABCIA,2,Eat Everything On Your Plate!,Curse,0,0,false,true,CURSE_FEAST,Food Coma: victim has -2 Strike Power and loses 1 HP each turn.,There is still a third helping.,assets/art/F03_sigA.png
-F03-4,F03,BABCIA,2,Flying Slipper,Instant,0,0,false,true,INST_NOPE_BURN2,NOPE! Cancel a Strike or Card and deal 2 HP to its player.,Heat-seeking orthopedic fury.,assets/art/F03_sigB.png
-F03-5,F03,BABCIA,2,Bottomless Borscht,Boost,0,1,false,false,BOOST_HEAL_1_PWR_1,+1 Strike Power. Start of Turn: heal 1 HP.,Simmering since 1985.,assets/art/F03_board.png
-F03-6,F03,BABCIA,2,Kitchen Guilt,Action,0,0,false,false,BABCIA_GUILT,Heal 2 HP and deal 3 HP to highest-HP rival.,I stayed up all night cooking!,assets/art/F03_board.png
-F04-1,F04,VHS,1,The 1987 Tracking Error,Crew,3,0,true,false,VHS_TRACKING,ATK 3. +1 ATK per Heat Ring on Central Sector (max +2).,Adjust tracking until reality tears.,assets/art/F04_board.png
-F04-2,F04,VHS,3,CRT Poltergeist,Crew,2,0,false,false,NONE,ATK 2. Static whispers at 60Hz.,Never leave the set on channel 3.,assets/art/F04_board.png
-F04-3,F04,VHS,2,Overdue Late Fee,Action,0,0,false,true,VHS_LATEFEE,Attach Static Curse (-1 HP/turn) to up to 2 rivals and add +1 Heat.,Be kind rewind or bleed.,assets/art/F04_sigA.png
-F04-4,F04,VHS,2,Freeze Frame,Instant,0,0,false,true,INST_NOPE_HEAL1_DRAW1,NOPE! Cancel a Strike or Card heal 1 HP draw 1 Shared.,Paused right before the crash.,assets/art/F04_sigB.png
-F04-5,F04,VHS,2,Tracked Tape Curse,Curse,0,0,false,false,CURSE_BURN_1_ATK_1,Victim has -1 Strike Power and loses 1 HP at Start of Turn.,Magnetic ribbon tangled around your neck.,assets/art/F04_board.png
-F04-6,F04,VHS,2,Magnetic Rewind,Action,0,0,false,false,VHS_REWIND,Return 1 enemy Crew or Boost to hand and deal 3 HP.,Rewinding your board state back to zero.,assets/art/F04_board.png
-F05-1,F05,TRASH,1,Senior Auditor Trash-Panda,Crew,3,0,true,false,TRASH_AUDITOR,ATK 3. On Play: deal 1 HP to each living rival.,Line 14b says your wallet is ours.,assets/art/F05_board.png
-F05-2,F05,TRASH,3,Permit Clerk,Crew,2,0,false,false,NONE,ATK 2. Denied in triplicate.,Form 88 requires a stamped selfie.,assets/art/F05_board.png
-F05-3,F05,TRASH,2,Form 1099-CONFISCATE,Action,0,0,false,true,TRASH_CONFISCATE,Steal 1 Boost or non-Boss Crew from a rival (or deal 3 HP).,Asset seizure is 99% of the law.,assets/art/F05_sigA.png
-F05-4,F05,TRASH,2,Dumpster Fire,Action,0,0,false,true,TRASH_DUMPSTER,Deal 2 HP to one rival and 1 HP to all other rivals.,Clean ruthless flaming-bin diplomacy.,assets/art/F05_sigB.png
-F05-5,F05,TRASH,2,Red Tape,Curse,0,0,false,false,CURSE_ATK_2,Victim has -2 Strike Power while cursed.,Please hold for 47 business days.,assets/art/F05_board.png
-F05-6,F05,TRASH,2,Paper Shredder,Instant,0,0,false,false,INST_NOPE,NOPE! Shred any card played or cancel an incoming Strike.,What evidence?,assets/art/F05_board.png
-F06-1,F06,PIGEON,1,Don Coo-leone,Crew,2,0,true,false,PIGEON_DON,ATK 2. On Play: drop a +2 Power Boost into your Stable.,An offer with extra breadcrumbs.,assets/art/F06_board.png
-F06-2,F06,PIGEON,3,Rooftop Bouncer,Crew,2,0,false,false,NONE,ATK 2. Velvet rope stays shut.,No disco shoes no entry.,assets/art/F06_board.png
-F06-3,F06,PIGEON,2,Windshield Special,Action,0,0,false,true,PIGEON_SPLASH,Deal 2 HP to target rival and attach a Windshield Curse (-1 HP/turn).,Freshly waxed sedan ruined in seconds.,assets/art/F06_sigA.png
-F06-4,F06,PIGEON,2,Mirror-Ball Copycat,Instant,0,0,false,true,INST_DEFLECT_HEAL1,Deflect! Redirect a Strike or targeted card to another rival; heal 1 HP.,Right back at you baby.,assets/art/F06_sigB.png
-F06-5,F06,PIGEON,2,Glitter Fever,Boost,0,2,false,false,BOOST_PWR_2_ONPLAY_HEAL1,+2 Strike Power. On Play: heal 1 HP.,Sequins are forever.,assets/art/F06_board.png
-F06-6,F06,PIGEON,2,Bread Crumb Bribe,Action,0,0,false,false,DRAW2_HEAL2,Draw 2 Shared cards and heal 2 HP.,Sourdough opens every door.,assets/art/F06_board.png
+CardID,FactionID,FactionTag,Qty,Name,Type,Power,ATK,BoostPower,AttachTarget,Trigger,IsBoss,IsBomb,Effect,Rules,Art
+F01-1,F01,CATS,1,Admiral Whiskers,Crew,3,3,0,,,true,false,CAT_WHISKERS,First time leaving a Base return to your hand and heal 1 HP.,assets/art/F01_board.png
+F01-2,F01,CATS,3,Alley Scrapper,Crew,2,2,0,,,false,false,NONE,,assets/art/F01_board.png
+F01-3,F01,CATS,2,If I Fits I Sits,Upgrade,0,0,2,CREW,,false,true,CAT_FITS,Attach to your Crew: +2 Power. On Play: heal 1 HP.,assets/art/F01_sigA.png
+F01-4,F01,CATS,2,3 AM Zoomies,Special,0,0,0,,BEFORE_BASE_BREAKS,false,true,SPEC_CAT_ZOOMIES,Before a Base breaks: Move or surge 1 of your Crew there with +2 Power.,assets/art/F01_sigB.png
+F01-5,F01,CATS,2,Hairball Curse,Curse,0,0,0,CREW,,false,false,CURSE_CREW_2_BURN_1,Attach to rival Crew: -2 Power and owner loses 1 HP at Start of Turn.,assets/art/F01_board.png
+F01-6,F01,CATS,2,Cat Reflexes,Special,0,0,0,,TAKE_DAMAGE,false,false,SPEC_PREVENT_HEAL_1,When you would take damage: Prevent that damage and heal 1 HP.,assets/art/F01_board.png
+F02-1,F02,JANUSZ,1,Prezes w Passacie B5 TDI,Crew,3,3,0,,,true,false,JANUSZ_PASSAT,+1 Power for each Upgrade or Curse on this Base (max +3).,assets/art/F02_board.png
+F02-2,F02,JANUSZ,3,Stazysta za Bog Zaplac,Crew,2,2,0,,,false,false,NONE,,assets/art/F02_board.png
+F02-3,F02,JANUSZ,2,Areczku dla Zarzadu...,Action,0,0,0,,,false,true,JANUSZ_ZARZAD,Steal 1 rival Upgrade onto your Crew (or deal 2 HP) and heal 2 HP.,assets/art/F02_sigA.png
+F02-4,F02,JANUSZ,2,Nie Ma Na Podwyzki,Special,0,0,0,,ANY_CARD,false,true,SPEC_NOPE_BURN_2,When a rival plays a card: Cancel it and deal 2 HP to its player.,assets/art/F02_sigB.png
+F02-5,F02,JANUSZ,2,Faktura VAT,Curse,0,0,0,PLAYER,,false,false,CURSE_PLAYER_BURN_1,Attach to rival: Start of Turn victim loses 1 HP.,assets/art/F02_board.png
+F02-6,F02,JANUSZ,2,Rozmowa Roczna,Upgrade,0,0,0,PLAYER,,false,false,UPG_PLAYER_HEAL_1,Attach to you: Start of Turn heal 1 HP.,assets/art/F02_board.png
+F03-1,F03,BABCIA,1,Babcia Jadzia,Crew,3,3,0,,,true,false,BABCIA_JADZIA,On Play: heal 1 HP. When Babcia leaves a Base deal 2 HP to rivals.,assets/art/F03_board.png
+F03-2,F03,BABCIA,3,Pierogi Apprentice,Crew,2,2,0,,,false,false,NONE,,assets/art/F03_board.png
+F03-3,F03,BABCIA,2,Eat Everything On Your Plate!,Curse,0,0,0,CREW,,false,true,CURSE_CREW_2_BURN_1,Attach to rival Crew: -2 Power and owner loses 1 HP at Start of Turn.,assets/art/F03_sigA.png
+F03-4,F03,BABCIA,2,Flying Slipper,Special,0,0,0,,ACTION_PLAYED,false,true,SPEC_NOPE_BURN_2,When a rival plays an Action: Cancel it and deal 2 HP to its player.,assets/art/F03_sigB.png
+F03-5,F03,BABCIA,2,Bottomless Borscht,Upgrade,0,0,0,PLAYER,,false,false,UPG_PLAYER_HEAL_1,Attach to you: Start of Turn heal 1 HP.,assets/art/F03_board.png
+F03-6,F03,BABCIA,2,Kitchen Guilt,Action,0,0,0,,,false,false,BABCIA_GUILT,Heal 1 HP and deal 3 HP to the highest-HP rival.,assets/art/F03_board.png
+F04-1,F04,VHS,1,The 1987 Tracking Error,Crew,4,4,0,,,true,false,VHS_TRACKING,+1 Power for each Curse in play (max +2).,assets/art/F04_board.png
+F04-2,F04,VHS,3,CRT Poltergeist,Crew,2,2,0,,,false,false,NONE,,assets/art/F04_board.png
+F04-3,F04,VHS,2,Overdue Late Fee,Action,0,0,0,,,false,true,VHS_LATEFEE,Attach a Static Curse (-1 HP/turn) to up to 2 rivals.,assets/art/F04_sigA.png
+F04-4,F04,VHS,2,Freeze Frame,Special,0,0,0,,BEFORE_BASE_BREAKS,false,true,SPEC_VHS_FREEZE,Before a Base breaks: Bounce 1 rival Crew there deal 2 HP and draw 1.,assets/art/F04_sigB.png
+F04-5,F04,VHS,2,Tracked Tape Curse,Curse,0,0,0,CREW,,false,false,CURSE_CREW_2_BURN_1,Attach to rival Crew: -2 Power and owner loses 1 HP at Start of Turn.,assets/art/F04_board.png
+F04-6,F04,VHS,2,Magnetic Rewind,Action,0,0,0,,,false,false,VHS_REWIND,Return 1 rival Crew or Upgrade to hand and deal 3 HP.,assets/art/F04_board.png
+F05-1,F05,TRASH,1,Senior Auditor Trash-Panda,Crew,4,4,0,,,true,false,TRASH_AUDITOR,On Play: deal 1 HP to each living rival and heal 2 HP.,assets/art/F05_board.png
+F05-2,F05,TRASH,3,Permit Clerk,Crew,2,2,0,,,false,false,NONE,,assets/art/F05_board.png
+F05-3,F05,TRASH,2,Form 1099-CONFISCATE,Action,0,0,0,,,false,true,TRASH_CONFISCATE,Steal 1 rival Upgrade or non-Boss Crew (or deal 3 HP) and heal 2 HP.,assets/art/F05_sigA.png
+F05-4,F05,TRASH,2,Dumpster Fire,Action,0,0,0,,,false,true,TRASH_DUMPSTER,Deal 3 HP to one rival and 1 HP to all other rivals.,assets/art/F05_sigB.png
+F05-5,F05,TRASH,2,Red Tape,Curse,0,0,0,CREW,,false,false,CURSE_CREW_3_DRAW_1,Attach to rival Crew: -3 Power. On Play: draw 1 Nice & Nasty card.,assets/art/F05_board.png
+F05-6,F05,TRASH,2,Paper Shredder,Special,0,0,0,,ANY_CARD,false,false,SPEC_NOPE_SHRED,When a rival plays a card: Cancel it and destroy 1 rival Upgrade or deal 2 HP.,assets/art/F05_board.png
+F06-1,F06,PIGEON,1,Don Coo-leone,Crew,2,2,0,,,true,false,PIGEON_DON,On Play: attach a +2 Power Riser Upgrade to Don Coo-leone.,assets/art/F06_board.png
+F06-2,F06,PIGEON,3,Rooftop Bouncer,Crew,2,2,0,,,false,false,NONE,,assets/art/F06_board.png
+F06-3,F06,PIGEON,2,Windshield Special,Action,0,0,0,,,false,true,PIGEON_SPLASH,Deal 2 HP to target rival and attach a -1 HP/turn Curse to them.,assets/art/F06_sigA.png
+F06-4,F06,PIGEON,2,Mirror-Ball Copycat,Special,0,0,0,,ACTION_PLAYED,false,true,SPEC_HIJACK,When a rival plays an Action: Hijack it and choose its new target!,assets/art/F06_sigB.png
+F06-5,F06,PIGEON,2,Glitter Fever,Upgrade,0,0,2,CREW,,false,false,UPG_PWR_2,Attach to your Crew: +2 Power.,assets/art/F06_board.png
+F06-6,F06,PIGEON,2,Bread Crumb Bribe,Action,0,0,0,,,false,false,DRAW2_HEAL1,Draw 2 Nice & Nasty cards and heal 1 HP.,assets/art/F06_board.png

@@ -1,8 +1,8 @@
 // AUTO-GENERATED from spec/core_rules.json via scripts/generate_all.mjs — DO NOT HAND-EDIT
 export const CORE_RULES = {
-  "version": "2.0.0",
+  "version": "3.0.0",
   "gameName": "RIFT RAGE",
-  "edition": "V2 Unstable Rift Edition",
+  "edition": "V3 Base Breaker Edition",
   "players": {
     "min": 3,
     "max": 5,
@@ -16,12 +16,12 @@ export const CORE_RULES = {
   "hp": {
     "starting": 20,
     "max": 25,
-    "riftEscalationCap": 3
+    "baseBreakTieSplash": 2
   },
   "board": {
-    "centralSectors": 1,
+    "centralSectors": 2,
     "maxCrew": 4,
-    "maxBoosts": 3,
+    "maxUpgrades": 3,
     "maxCursesPerPlayer": 3,
     "handLimit": 7,
     "startingHandSize": 4,
@@ -30,25 +30,24 @@ export const CORE_RULES = {
       "shared": 1
     },
     "passBonusSharedDraw": 1,
-    "powerRiserBonus": 2
-  },
-  "crown": {
-    "minPowerToHold": 1,
-    "holderWinsTies": true
+    "powerRiserBonus": 2,
+    "playLimitPerTurn": {
+      "crew": 1,
+      "nonCrew": 1
+    }
   },
   "seatEquity": {
-    "seat1SkipRound1Strike": true,
     "startingHandBySeat": [
       4,
-      4,
-      4,
       5,
+      4,
+      4,
       5
     ],
     "startingHpDeltaBySeat": [
+      1,
       0,
-      0,
-      0,
+      -1,
       0,
       0
     ]

@@ -1,25 +1,25 @@
-CardID,Qty,Name,Type,ATK,BoostPower,IsBomb,Effect,Rules,Flavor
-SH01,3,Rift Bruiser,Crew,2,0,false,NONE,ATK 2. Solid frontline brawler.,Punch first ask dimensions later.
-SH02,2,Plasma Gunner,Crew,3,0,false,NONE,ATK 3. Heavy laser support.,Runs hot and hits harder.
-SH03,2,Scrap Scavenger,Crew,1,0,false,CREW_DRAW_1,ATK 1. On Play: draw 1 Shared card.,One bot trash is another bot treasure.
-SH04,2,Shield Drone,Crew,1,0,false,CREW_HEAL_2,ATK 1. On Play: heal 2 HP.,Beep boop trauma patched.
-SH05,2,Pyro Saboteur,Crew,2,0,false,CREW_HEAT_1,ATK 2. On Play: add +1 Heat Ring to the Sector.,Matches sold separately.
-SH06,2,Void Stalker,Crew,2,0,false,CREW_PING_CROWN,ATK 2. On Play: deal 1 HP to the Crown Holder.,Heavy is the head.
-SH07,3,Gold Power Riser,Boost,0,2,false,BOOST_PWR_2,+2 Strike Power while in your Stable.,Higher ground wins fights.
-SH08,2,Overclocked Core,Boost,0,1,false,BOOST_HEAT_1_PWR_1,+1 Strike Power. Start of Turn: add +1 Heat Ring.,Safety limiter removed.
-SH09,2,Nanite Med-Bay,Boost,0,1,false,BOOST_HEAL_1_PWR_1,+1 Strike Power. Start of Turn: heal 1 HP.,Patching meatbags since 1986.
-SH10,1,Thorns Plating,Boost,0,1,false,BOOST_THORNS_1,+1 Strike Power. When struck deal 1 HP back.,Touch it and regret it.
-SH11,2,Spiky Curse Mine,Curse,0,0,false,CURSE_BURN_1,Start of Turn: victim loses 1 HP.,No clipping needed—just drop the bomb.
-SH12,2,Rusty Shackles,Curse,0,0,false,CURSE_ATK_2,Victim has -2 Strike Power while cursed.,Hard to swing in handcuffs.
-SH13,2,Gravity Anchor,Curse,0,0,false,CURSE_BURN_1_ATK_1,Victim has -1 Strike Power and loses 1 HP each turn.,Everything weighs ten tons.
-SH14,1,Hot Potato Bomb,Curse,0,0,false,CURSE_POTATO_2,Start of Turn: victim loses 2 HP then discards this Curse.,Catch!
-SH15,2,Rift Meltdown,Action,0,0,true,ACT_MELTDOWN,Deal 3 HP to all rivals and add +1 Heat Ring.,Warning: containment integrity 4%.
-SH16,1,Tax Audit From Hell,Action,0,0,true,ACT_AUDIT_HELL,Steal 1 Boost from a rival and deal 3 HP to them.,Penalties compounded per second.
-SH17,1,Hostile Takeover,Action,0,0,true,ACT_TAKEOVER,Steal 1 non-Boss Crew from a rival into your Stable.,Your staff works for us now.
-SH18,3,System Purge,Action,0,0,false,ACT_PURGE_HEAL2,Remove all Curses on you and heal 2 HP.,Clean reboot in safe mode.
-SH19,3,Laser Barrage,Action,0,0,false,ACT_BURN_3,Deal 3 HP to any one rival.,Subtlety is overrated.
-SH20,4,NOPE!,Instant,0,0,false,INST_NOPE,Cancel any card just played or an incoming Strike.,Not on my watch.
-SH21,2,Double NOPE!,Instant,0,0,false,INST_DOUBLE_NOPE,Uncancellable! Cancel any card Strike or NOPE! on stack.,Say NOPE again. I dare you.
-SH22,2,Deflect!,Instant,0,0,false,INST_DEFLECT,Redirect an incoming Strike or targeted card to another rival.,Wrong address.
-SH23,1,Emergency Medkit,Instant,0,0,false,INST_MEDKIT,Cancel an incoming Strike against you and heal 2 HP.,Duct tape and adrenaline.
-SH24,1,Shatter Ray,Instant,0,0,false,INST_NOPE_BURN1,NOPE! Cancel a card just played and deal 1 HP to its player.,Return to sender in pieces.
+CardID,Qty,Alignment,Name,Type,Power,ATK,BoostPower,AttachTarget,Trigger,IsBomb,Effect,Rules
+SH01,2,Nice,Rift Bruiser,Crew,3,3,0,,,false,NONE,
+SH02,2,Nice,Plasma Gunner,Crew,4,4,0,,,false,NONE,
+SH03,2,Nice,Scrap Scavenger,Crew,1,1,0,,,false,CREW_DRAW_1,On Play: draw 1 Nice & Nasty card.
+SH04,2,Nice,Shield Drone,Crew,1,1,0,,,false,CREW_HEAL_2,On Play: heal 2 HP.
+SH05,2,Nice,Space Capybara,Crew,2,2,0,,,false,CREW_CAPYBARA,On Play: you and this Base leader each heal 1 HP.
+SH06,2,Nice,Void Mercenary,Crew,2,2,0,,,false,CREW_MERC,On Play: deal 1 HP to this Base leader (or heal 1 HP).
+SH07,3,Nice,Gold Power Riser,Upgrade,0,0,2,CREW,,false,UPG_PWR_2,Attach to your Crew: +2 Power.
+SH08,2,Nice,Nanite Med-Bay,Upgrade,0,0,0,PLAYER,,false,UPG_PLAYER_HEAL_1,Attach to you: Start of Turn heal 1 HP.
+SH09,2,Nice,System Purge,Action,0,0,0,,,false,ACT_PURGE_HEAL2,Remove all Curses on you and your Crew and heal 2 HP.
+SH10,1,Nice,Emergency Medkit,Special,0,0,0,,TAKE_DAMAGE,false,SPEC_PREVENT_HEAL_2,When you would take damage: Prevent that damage and heal 2 HP.
+SH11,2,Nasty,Rift Meltdown,Action,0,0,0,,,true,ACT_MELTDOWN,Deal 3 HP to all rivals.
+SH12,1,Nasty,Tax Audit From Hell,Action,0,0,0,,,true,ACT_AUDIT_HELL,Steal 1 rival Upgrade and deal 3 HP to its owner.
+SH13,1,Nasty,Hostile Takeover,Action,0,0,0,,,true,ACT_TAKEOVER,Steal 1 non-Boss rival Crew onto your side of that Base.
+SH14,3,Nasty,Laser Barrage,Action,0,0,0,,,false,ACT_BURN_3,Deal 3 HP to any one rival.
+SH15,2,Nasty,Airlock Yeet,Action,0,0,0,,,false,ACT_YEET,Bounce 1 rival Crew off a Base to hand and deal 2 HP.
+SH16,2,Nasty,Spiky Curse Mine,Curse,0,0,0,PLAYER,,false,CURSE_PLAYER_BURN_1,Attach to rival: Start of Turn victim loses 1 HP.
+SH17,2,Nasty,Rusty Shackles,Curse,0,0,0,CREW,,false,CURSE_CREW_2,Attach to rival Crew: -2 Power while cursed.
+SH18,2,Nasty,Gravity Anchor,Curse,0,0,0,CREW,,false,CURSE_CREW_1_BURN_1,Attach to rival Crew: -1 Power and owner loses 1 HP each turn.
+SH19,1,Nasty,Hot Potato Bomb,Curse,0,0,0,PLAYER,,false,CURSE_POTATO_2,Attach to rival: Start of Turn victim loses 2 HP then discards this.
+SH20,4,Nasty,NOPE!,Special,0,0,0,,ANY_CARD,false,SPEC_NOPE,When a rival plays a card: Cancel it.
+SH21,2,Nasty,Double NOPE!,Special,0,0,0,,SPECIAL_PLAYED,false,SPEC_DOUBLE_NOPE,When a rival plays a Special: Uncancellable! Cancel that Special.
+SH22,2,Nasty,Spell Hijack!,Special,0,0,0,,ACTION_PLAYED,false,SPEC_HIJACK,When a rival plays an Action: Hijack it and choose its new target!
+SH23,2,Nasty,Ambush Drop!,Special,0,0,0,,BEFORE_BASE_BREAKS,false,SPEC_AMBUSH,Before a Base breaks: Deploy a 3-Power Ambush Crew onto that Base.
+SH24,2,Nasty,Uno Reverse!,Special,0,0,0,,TAKE_DAMAGE,false,SPEC_UNO_REVERSE,When you would take damage: Reflect all of it back to the source!

@@ -1,4 +1,4 @@
-// RIFT RAGE V2 — Algorithmic Rulebook & Reference Card Generator (SSOT Downstream)
+// RIFT RAGE V3 — Algorithmic Rulebook & Reference Card Generator (SSOT Downstream)
 // Generates docs/RULEBOOK.md, player reference cards, Web Lab rules HTML, and README faction tables
 // directly from spec/core_rules.json + engine/game_data.mjs.
 
@@ -14,18 +14,18 @@ export function generateReferenceCards(rules = CORE_RULES) {
       badge: 'PLAYER REFERENCE',
       pill: 'MTG FIT',
       color: '#0ea5e9',
-      title: 'V2 Turn Cheat Sheet',
+      title: 'V3 Base Breaker Turn',
       sub: `Start ${rules.hp.starting} HP (Max ${rules.hp.max}) • Zero Energy!`,
       rules:
         `1. START OF TURN:\n` +
-        `• Trigger your Boosts -> Enemy Curses on you.\n` +
-        `• Hold Dominance Crown? Trigger Central Sector Crown Perk + stack +1 Heat Ring! (Heat >= Limit -> DETONATE + Rift Burn 1–${rules.hp.riftEscalationCap}!)\n\n` +
-        `2. PLAY PHASE (NOPE!-able Stack!):\n` +
-        `• Play 1 card (Crew max ${rules.board.maxCrew}, Boost max ${rules.board.maxBoosts}, Curse max ${rules.board.maxCursesPerPlayer}, or Action) OR Pass & Draw +1 Shared.\n\n` +
-        `3. STRIKE PHASE:\n` +
-        `• Strike 1 rival for Crew + Boost ATK - Curse penalty (Seat 1 skips Round 1 Strike).\n\n` +
+        `• Resolve your Upgrades -> Enemy Curses on you/Crew.\n` +
+        `• Control an Active Base (strictly highest Power; PIGEON wins ties)? Deal 1 HP to all rivals & trigger Ongoing Base perk!\n\n` +
+        `2. PLAY PHASE (NOPE! / Hijack / Ambush Stack!):\n` +
+        `• Play up to 1 Crew (onto Base 1 or Base 2) AND 1 Non-Crew (Action, Upgrade max ${rules.board.maxUpgrades}, Curse max ${rules.board.maxCursesPerPlayer}), OR Pass & Draw +1 Nice & Nasty.\n\n` +
+        `3. BASE BREAKS (Power >= Breakpoint):\n` +
+        `• Before-Break Specials -> Highest Power wins Base & blasts rivals for Blast Damage (3-4 HP)! Flip new Base.\n\n` +
         `4. END DRAW:\n` +
-        `• Draw 1 Faction + 1 Shared card. Discard down to ${rules.board.handLimit}. Last Faction Standing wins!`,
+        `• Draw 1 Faction + 1 Nice & Nasty card (Hand limit ${rules.board.handLimit}). Last Faction Standing wins!`,
       footer: 'SLIDE INTO AN MTG SLEEVE!'
     },
     {
@@ -39,11 +39,11 @@ export function generateReferenceCards(rules = CORE_RULES) {
       sub: 'No Clipping — Stack & Drop Only',
       rules:
         `• HP DIAL (0–${rules.hp.max}): Track your Faction HP (Start ${rules.hp.starting}, 0 = Eliminated).\n` +
-        `• HEAT TOWER + RINGS: Stack +${rules.hardware.heatRingHeight} Heat Ring when Crown triggers at Start of Turn. Hit Sector Heat Limit (3–4) -> DETONATE!\n` +
-        `• DOMINANCE CROWN: Worn by highest Total Crew Power (PIGEON wins all ties!).\n` +
+        `• DOMINANCE CROWN: Marks the current leader on each Active Base (PIGEON wins ties!).\n` +
         `• GOLD RISER: +${rules.hardware.powerRiserBonus} Power under a Crew.\n` +
-        `• CURSE TOKEN: Marks Curses on a Stable (max ${rules.board.maxCursesPerPlayer}).\n\n` +
-        `Sleeves: ${rules.sleeves.factionDecks} • ${rules.sleeves.sharedDeck} Shared • ${rules.sleeves.sectors} Sectors • ${rules.sleeves.factionsAndRefs}`,
+        `• HEAT RINGS: Track Base Breakpoint progress or Blast Escalation.\n` +
+        `• CURSE TOKEN: Marks Curses on a Player or Crew (max ${rules.board.maxCursesPerPlayer}).\n\n` +
+        `Sleeves: ${rules.sleeves.factionDecks} • ${rules.sleeves.sharedDeck} Nice & Nasty • ${rules.sleeves.sectors} Bases • ${rules.sleeves.factionsAndRefs}`,
       footer: `${rules.gameName} ${rules.edition.toUpperCase()}`
     }
   ];
@@ -52,20 +52,20 @@ export function generateReferenceCards(rules = CORE_RULES) {
 export function generateWebRulesSnippetHTML(rules = CORE_RULES) {
   return `<div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
             <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
-              <div class="font-bold text-[var(--primary)]">1. Start of Turn &amp; Crown</div>
-              <p class="text-[var(--muted-foreground)]">Trigger your <strong>Boosts</strong>, then enemy <strong>Curses</strong>. Highest Crew Power wears the <strong>Dominance Crown</strong> (PIGEON wins ties). Crown holder triggers the Central Sector Perk + adds <strong>+1 Heat Ring</strong> (Detonate at 3–4!).</p>
+              <div class="font-bold text-[var(--primary)]">1. Start of Turn &amp; Base Control</div>
+              <p class="text-[var(--muted-foreground)]">Resolve your <strong>Upgrades</strong>, then enemy <strong>Curses</strong>. For each of the <strong>${rules.board.centralSectors} Active Bases</strong> you control (highest Power; PIGEON wins ties), deal <strong>1 HP</strong> to all rivals and trigger its Ongoing perk.</p>
             </div>
             <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
-              <div class="font-bold text-[var(--chart-1)]">2. Play Phase &amp; NOPE! Stack</div>
-              <p class="text-[var(--muted-foreground)]">Zero Energy! Play <strong>1 card</strong> (Crew max ${rules.board.maxCrew}, Boost max ${rules.board.maxBoosts}, Curse max ${rules.board.maxCursesPerPlayer}, or Action) OR <strong>Pass &amp; Draw +1 Shared</strong>. Rivals may respond with LIFO <strong>NOPE!</strong> or <strong>Deflect!</strong> Instants.</p>
+              <div class="font-bold text-[var(--chart-1)]">2. Play Phase (1 Crew + 1 Non-Crew)</div>
+              <p class="text-[var(--muted-foreground)]">Zero Energy! Play up to <strong>1 Crew</strong> (onto Base 1 or 2) AND <strong>1 Non-Crew</strong> (Action, Upgrade, or Curse), OR <strong>Pass &amp; Draw +1 Nice &amp; Nasty</strong>. Rivals react on the LIFO <strong>Special Stack</strong> (NOPE!, Hijack!, Deflect).</p>
             </div>
             <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
-              <div class="font-bold text-[var(--warning)]">3. Strike Phase</div>
-              <p class="text-[var(--muted-foreground)]">Pick <strong>1 living rival</strong> and Strike for your total <strong>Crew + Boost ATK − Curse penalty</strong>. Target may react with <strong>NOPE!</strong> or <strong>Deflect!</strong> (${rules.seatEquity?.seat1SkipRound1Strike ? 'Seat 1 skips Round 1 Strike' : 'All seats strike Round 1'}).</p>
+              <div class="font-bold text-[var(--warning)]">3. Break Bases &amp; Blast Rivals</div>
+              <p class="text-[var(--muted-foreground)]">When Total Power on a Base hits its <strong>Breakpoint (8–11)</strong>, <strong>Before-Break Specials</strong> trigger — then the Base leader blasts all rivals for <strong>3–4 HP</strong> + Break perk, discards Crew there, and flips a fresh Base!</p>
             </div>
             <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
               <div class="font-bold text-[var(--success)]">4. End-of-Turn Draw &amp; Win</div>
-              <p class="text-[var(--muted-foreground)]">Draw <strong>1 Faction + 1 Shared card</strong> at end of turn (hand limit ${rules.board.handLimit}). Escalating Rift Burn (${rules.hp.riftEscalationCap} cap) accelerates detonations. Drop rivals to <strong>0 HP</strong> — <strong>Last Faction Standing wins!</strong></p>
+              <p class="text-[var(--muted-foreground)]">Draw <strong>1 Faction + 1 Nice &amp; Nasty card</strong> (hand limit ${rules.board.handLimit}). Drop every rival to <strong>0 HP</strong> — <strong>Last Faction Standing wins!</strong></p>
             </div>
           </div>`;
 }
@@ -74,30 +74,30 @@ export function generateExportRulesHTML(rules = CORE_RULES) {
   return `<div class="era-flow">
         <div class="era-step">
           <span class="era-num">STEP 1 • START OF TURN</span>
-          <h4>Boosts, Curses &amp; Crown</h4>
+          <h4>Upgrades, Curses &amp; Base Control</h4>
           <p class="small" style="margin-top:4px;">
-            Start at <strong>${rules.hp.starting} HP</strong> (cap ${rules.hp.max}). Trigger your active <strong>Boosts</strong>, then enemy <strong>Curses</strong>. If you wear the <strong>Dominance Crown</strong> (highest Crew Power; <em>Pigeon</em> wins all ties), trigger the Central Sector's <strong>Crown Perk</strong> and stack <strong>+1 Heat Ring</strong> (Detonate at 3–4 + Rift Burn 1–${rules.hp.riftEscalationCap}!).
+            Start at <strong>${rules.hp.starting} HP</strong> (max ${rules.hp.max}). Trigger your <strong>Upgrades</strong>, then enemy <strong>Curses</strong>. For each of the <strong>${rules.board.centralSectors} Active Bases</strong> you lead (highest Power; <em>Pigeon</em> wins ties), deal <strong>1 HP</strong> to rivals and trigger its Ongoing perk.
           </p>
         </div>
         <div class="era-step">
           <span class="era-num">STEP 2 • PLAY PHASE</span>
-          <h4>Play 1 Card or Pass</h4>
+          <h4>1 Crew + 1 Non-Crew (or Pass)</h4>
           <p class="small" style="margin-top:4px;">
-            <strong>Zero Energy math!</strong> Play <strong>1 card</strong> from hand (<em>Crew</em> max ${rules.board.maxCrew}, <em>Boost</em> max ${rules.board.maxBoosts}, <em>Curse</em> max ${rules.board.maxCursesPerPlayer}, or <em>Action</em>) OR <strong>Pass &amp; Draw +1 Shared card</strong>. Any living rival can interrupt on the LIFO <strong>Instant Stack</strong> with <code>NOPE!</code>, <code>Double NOPE!</code>, or <code>Deflect!</code>.
+            <strong>Zero Energy!</strong> Play up to <strong>1 Crew</strong> onto Base 1 or Base 2 AND <strong>1 Non-Crew</strong> (<em>Action</em>, <em>Upgrade</em>, or <em>Curse</em>), OR <strong>Pass &amp; Draw +1 Nice &amp; Nasty</strong>. Any rival can interrupt with out-of-turn <code>Special</code> cards (<code>NOPE!</code>, <code>Spell Hijack!</code>, <code>Uno Reverse!</code>).
           </p>
         </div>
         <div class="era-step">
-          <span class="era-num">STEP 3 • STRIKE</span>
-          <h4>Strike 1 Living Rival</h4>
+          <span class="era-num">STEP 3 • BASE BREAK</span>
+          <h4>Break Bases &amp; Blast Rivals</h4>
           <p class="small" style="margin-top:4px;">
-            Choose 1 living rival and Strike for <code>Crew + Boost ATK − Curse penalty</code>. Defenders may react with <code>NOPE!</code> or <code>Deflect!</code>. (${rules.seatEquity?.seat1SkipRound1Strike ? 'Seat 1 skips Strike on Round 1 for seat equity.' : 'All seats may strike Round 1.'})
+            When Total Power on a Base reaches its <strong>Breakpoint (8–11)</strong>, <em>Before a Base breaks</em> Specials resolve. Then the highest Power player there wins the Base, blasts all rivals for <strong>3–4 HP</strong>, clears Crew there to discard, and flips a replacement Base!
           </p>
         </div>
         <div class="era-step">
           <span class="era-num">STEP 4 • END DRAW</span>
           <h4>Draw 2 &amp; Last Standing</h4>
           <p class="small" style="margin-top:4px;">
-            At end of turn, draw <strong>1 Personal Faction card + 1 Shared card</strong> (reshuffle empty discards). Discard down to <strong>${rules.board.handLimit} cards</strong>. Drop every rival to <strong>0 HP</strong> — <strong>Last Faction Standing wins!</strong>
+            At end of turn, draw <strong>1 Faction + 1 Nice &amp; Nasty card</strong> (reshuffle empty discards). Discard down to <strong>${rules.board.handLimit} cards</strong>. Drop rivals to <strong>0 HP</strong> — <strong>Last Faction Standing wins!</strong>
           </p>
         </div>
       </div>`;
@@ -122,8 +122,8 @@ export function generateReadmeFactionsBlock(
     return `| **${f.name}** | \`${f.tag}\` | ${wr} | ${hp} | **${f.passiveName}**: ${f.passiveRules} |`;
   }).join('\n');
 
-  return `## The ${factions.length} V2 AI-Balanced Factions (${games}-Game ${rules.players.primary}P Verified)
-*Generated from \`spec/core_rules.json\` + \`engine/game_data.mjs\`. Verified across ${games} ${rules.players.primary}-player MIXED-pack simulations (Target \`${target}%\`, \`${alertsCount}\` balance alerts, Avg Rounds \`${avgRounds}\`, Avg NOPE!s \`${avgNopes}\`):*
+  return `## The ${factions.length} V3 Base-Breaker Factions (${games}-Game ${rules.players.primary}P Verified)
+*Generated from \`spec/core_rules.json\` + \`engine/game_data.mjs\`. Verified across ${games} ${rules.players.primary}-player MIXED-pack simulations (Target \`${target}%\`, \`${alertsCount}\` balance alerts, Avg Rounds \`${avgRounds}\`, Avg Specials \`${avgNopes}\`):*
 
 | Faction | Tag | 4P Win Rate | Avg End HP | Core Identity & Passive |
 | :--- | :--- | :---: | :---: | :--- |
@@ -144,8 +144,8 @@ export function generateRulebookMarkdown(
   const factionRows = factions.map(f => {
     const b = bMap.get(f.id);
     const stats = b ? `${b.winRate}% (${b.delta >= 0 ? '+' : ''}${b.delta}%), Avg ${b.avgHp} HP` : 'Balanced';
-    const bombs = f.deck.filter(c => c.isBomb).map(c => `*${c.name}*`).join(' / ');
-    return `| **${f.name}** (\`${f.tag}\`) | **${f.passiveName}:** ${f.passiveRules} | **${f.bossName}** | ${bombs} | ${stats} |`;
+    const sigs = f.deck.filter(c => c.isBomb).map(c => `*${c.name}*`).join(' / ');
+    return `| **${f.name}** (\`${f.tag}\`) | **${f.passiveName}:** ${f.passiveRules} | **${f.bossName}** | ${sigs} | ${stats} |`;
   }).join('\n');
 
   return `<!-- AUTO-GENERATED from spec/core_rules.json + engine/game_data.mjs via \`npm run generate\`. Edit upstream, never this file directly. -->
@@ -160,10 +160,10 @@ export function generateRulebookMarkdown(
 
 ---
 
-## Learn in 2 Minutes (*Unstable Unicorns* × *King of the Hill*)
+## Learn in 2 Minutes (*King of Tokyo* × *Smash Up* × *Unstable Unicorns*)
 - **Zero Energy, Zero VP Math:** Everyone starts at **${rules.hp.starting} HP** (max \`${rules.hp.max}\`). Drop rivals to \`0 HP\` to eliminate them — **Last Faction Standing wins!**
-- **Personal Stable + 1 Central Polaroid Sector:** Build up to **${rules.board.maxCrew} Crew**, **${rules.board.maxBoosts} Boosts**, and endure up to **${rules.board.maxCursesPerPlayer} Curses**. Highest Total Crew Power wears the **Dominance Crown** (0 Power = no Crown; previous holder wins ties, except *Disco Pigeon Mafia* wins ALL ties!).
-- **LIFO Instant Stack:** Play \`NOPE!\`, \`Double NOPE!\`, \`Deflect!\`, or Faction Instants out-of-turn to cancel cards, Strikes, or counter-\`NOPE!\`!
+- **2 Active Polaroid Bases:** Deploy Crew onto either of the **${rules.board.centralSectors} Active Bases** (up to **${rules.board.maxCrew} Crew** per Base, **${rules.board.maxUpgrades} Upgrades**, **${rules.board.maxCursesPerPlayer} Curses**). Break a Base (\`Total Power >= Breakpoint\`) to blast all rivals for **3–4 HP**!
+- **LIFO Special Stack (5 Triggers):** Play out-of-turn \`Special\` cards with explicit timing: \`ANY_CARD\`, \`ACTION_PLAYED\`, \`SPECIAL_PLAYED\`, \`BEFORE_BASE_BREAKS\`, or \`TAKE_DAMAGE\` (\`NOPE!\`, \`Spell Hijack!\`, \`Ambush Drop!\`, \`Uno Reverse!\`).
 
 ---
 
@@ -172,39 +172,40 @@ Every 3D piece has **one simple rule** and never clips onto miniatures:
 | 3D Piece | How You Use It | Rule |
 | :--- | :--- | :--- |
 | **HP Dial (\`0–${rules.hp.max}\`)** | Set to \`${rules.hp.starting}\` at setup | Tracks your Faction HP. Hit \`0\` = eliminated! |
-| **Central Heat Tower + Rings** | Place on the 1 active Sector | Crown holder adds \`+${rules.hardware.heatRingHeight}\` Heat Ring at Start of Turn. Hit \`heatLimit\` (3–4) -> **DETONATE** + Rift Burn (\`1 -> 2 -> ${rules.hp.riftEscalationCap}\` cap) & flip next Polaroid Sector! |
-| **Dominance Crown** | Rest on top of the Heat Tower | Marks the player with highest Total Crew Power. |
+| **Dominance Crown** | Place on leading Base | Marks the current leader on an Active Base (PIGEON wins ties!). |
 | **Gold Power Riser** | Drop under any Crew card | \`+${rules.hardware.powerRiserBonus} Power\` while active. |
-| **Spiky Curse Token** | Place on an enemy Stable | Marks active Curses (max \`${rules.board.maxCursesPerPlayer}\` per player). |
+| **Heat Tower + Rings** | Track Base Breakpoint | Marks accumulating Power toward Base Breakpoint (8–11). |
+| **Spiky Curse Token** | Place on rival Crew/Board | Marks active Curses (max \`${rules.board.maxCursesPerPlayer}\`). |
 
 ---
 
 ## Setup (1 Minute — All MTG-Sleeved!)
 1. **Pick a Faction:** Take your **Faction Board**, **12-card Personal Faction Deck** (${totalFactionCards} cards across 6 factions), and set your **HP Dial to ${rules.hp.starting}**.
-2. **Center of Table:** Shuffle the **${sectors.length} Polaroid Sectors** and flip \`1\` active Sector with the **Heat Tower** at \`0\` rings and **Dominance Crown** beside it.
-3. **Shared Deck (${totalSharedCards} cards):** Shuffle and deal starting hands (Seat 1–3: \`4\` cards, Seat 4–5: \`5\` cards — 2 Faction + 2–3 Shared).
+2. **Center of Table:** Shuffle the **${sectors.length} Polaroid Bases** and flip **${rules.board.centralSectors} Active Bases** face up.
+3. **Nice & Nasty Shared Deck (${totalSharedCards} cards):** Shuffle and deal starting hands by seat (\`${(rules.seatEquity?.startingHandBySeat || [4, 4, 4, 4, 5]).join('/')}\` cards — 2 Faction + remaining Nice & Nasty; HP deltas \`${(rules.seatEquity?.startingHpDeltaBySeat || [0, 0, 0, 0, 0]).map(d => (d >= 0 ? `+${d}` : d)).join('/')}\`).
 
 ---
 
 ## Turn Structure (4 Fast Steps)
 1. **Start of Turn:**
-   - Resolve your active **Boosts**, then enemy **Curses** on your Stable.
-   - If you hold the **Dominance Crown**, trigger the Central Sector's **Crown Perk** and add **+${rules.hardware.heatRingHeight} Heat Ring**. If \`Heat >= Limit\`, **DETONATE!**: resolve Sector Detonate effect, apply escalating Rift Burn (\`1 -> 2 -> ${rules.hp.riftEscalationCap}\` cap), reset Heat to \`0\`, and flip the next Polaroid Sector.
+   - Resolve your active **Upgrades**, then enemy **Curses** on you and your Crew.
+   - For each **Active Base** you control (strictly highest Power; *Disco Pigeon Mafia* wins all ties!), deal **1 HP** to all living rivals and trigger its \`Ongoing\` Base perk.
 2. **Play Phase:**
-   - Play **1 card** from hand (*Crew*, *Boost*, *Curse*, or *Action*) **OR** **Pass & Draw +1 Shared card**.
-   - Any living rival may interrupt on the **LIFO Instant Stack** (\`NOPE!\`, \`Double NOPE!\`, \`Deflect!\`, Faction Instants).
-3. **Strike Phase:**
-   - Choose **1 living rival** and Strike for \`Crew + Boost ATK − Curse penalty\`. Target (or any rival) may react with an Instant.
-   - *Seat Equity:* ${rules.seatEquity?.seat1SkipRound1Strike ? 'Seat 1 skips their Strike on Round 1.' : 'All seats may Strike on Round 1.'}
+   - Play up to **1 Crew** (onto Base 1 or Base 2) **AND** up to **1 Non-Crew** (*Action*, *Upgrade*, or *Curse*) in either order — **OR** if you played 0 cards, **Pass & Draw +1 Nice & Nasty card**.
+   - Living rivals may interrupt on the **LIFO Special Stack**.
+3. **Base Breaking (Automatic when Total Power >= Breakpoint):**
+   - Open the \`Before a Base breaks:\` Special window (\`3 AM Zoomies\`, \`Freeze Frame\`, \`Ambush Drop!\`).
+   - Highest Power on that Base wins (\`PIGEON\` wins ties, else active player wins ties, else tie = no winner & all take \`${rules.hp.baseBreakTieSplash} HP\` Rift Splash).
+   - Winner blasts all living rivals for \`blastDamage HP\` (3–4 HP) + \`Break\` effect! All Crew & attachments there go to owners' discard piles, and a fresh Base flips from the Base Deck.
 4. **End of Turn Draw:**
-   - Draw **${rules.board.drawPerTurn.faction} card from your Personal Faction Deck + ${rules.board.drawPerTurn.shared} card from the Shared Deck** (reshuffle empty discards).
+   - Draw **${rules.board.drawPerTurn.faction} Personal Faction card + ${rules.board.drawPerTurn.shared} Nice & Nasty card** (reshuffle empty discards).
    - Discard down to **${rules.board.handLimit} cards**.
 
 ---
 
-## The ${factions.length} V2 Factions (72 Faction Cards)
+## The ${factions.length} V3 Factions (72 Faction Cards)
 
-| Faction | Passive | Boss Crew | Signature Bombs | 4P Telemetry |
+| Faction | Passive | Boss Crew | Signature Cards | 4P Telemetry |
 | :--- | :--- | :--- | :--- | :--- |
 ${factionRows}
 

@@ -1,4 +1,4 @@
-// RIFT RAGE V2 ("Unstable Rift Edition") — Deterministic Algorithmic Rules Engine
+// RIFT RAGE V3 ("Base Breaker Edition") — Deterministic Algorithmic Rules Engine
 // Zero Node imports: runs identically in Node.js (CLI harness) and Web Browser (compiled into app/index.html).
 
 import { CORE_RULES } from './core_rules.mjs';
@@ -8,27 +8,27 @@ export const AI_PERSONAS = {
   BALANCED: {
     id: 'BALANCED',
     name: 'Balanced Tactician',
-    weights: { crew: 6.8, boss: 9.5, boost: 6.2, curse: 5.5, action: 5.8, bombBonus: 3.0, passDraw: 2.2, strikeAggro: 1.0, nopeValue: 1.0 }
+    weights: { crew: 7.4, boss: 9.8, upgrade: 6.4, curse: 5.8, action: 6.2, bombBonus: 2.6, passDraw: 1.8, specialValue: 1.0 }
   },
   AGGRO: {
     id: 'AGGRO',
     name: 'Aggressive Raider',
-    weights: { crew: 7.4, boss: 10.2, boost: 6.8, curse: 4.5, action: 6.5, bombBonus: 3.5, passDraw: 1.0, strikeAggro: 1.35, nopeValue: 0.85 }
+    weights: { crew: 8.0, boss: 10.6, upgrade: 6.8, curse: 4.8, action: 7.0, bombBonus: 3.2, passDraw: 0.9, specialValue: 0.9 }
   },
   CONTROL: {
     id: 'CONTROL',
     name: 'Control Saboteur',
-    weights: { crew: 6.2, boss: 8.8, boost: 5.8, curse: 7.4, action: 6.2, bombBonus: 3.2, passDraw: 2.8, strikeAggro: 0.9, nopeValue: 1.25 }
+    weights: { crew: 6.6, boss: 9.0, upgrade: 6.0, curse: 7.6, action: 6.4, bombBonus: 2.8, passDraw: 2.4, specialValue: 1.25 }
   },
   CHAOS: {
     id: 'CHAOS',
     name: 'Rift Chaos Agent',
-    weights: { crew: 6.4, boss: 9.0, boost: 5.5, curse: 6.6, action: 7.0, bombBonus: 4.2, passDraw: 2.0, strikeAggro: 1.1, nopeValue: 1.1 }
+    weights: { crew: 7.0, boss: 9.2, upgrade: 5.8, curse: 6.8, action: 7.2, bombBonus: 3.8, passDraw: 1.6, specialValue: 1.1 }
   },
   GREEDY: {
     id: 'GREEDY',
-    name: 'Crown Opportunist',
-    weights: { crew: 7.2, boss: 10.4, boost: 7.2, curse: 5.0, action: 5.6, bombBonus: 2.8, passDraw: 2.6, strikeAggro: 1.05, nopeValue: 0.95 }
+    name: 'Base Opportunist',
+    weights: { crew: 7.8, boss: 10.5, upgrade: 7.4, curse: 5.2, action: 5.8, bombBonus: 2.4, passDraw: 2.2, specialValue: 0.95 }
   }
 };
 
@@ -111,72 +111,121 @@ function drawFromSharedDeck(state, pIdx, count, rng) {
   return drawn;
 }
 
-export function getCrewCardPower(state, crewCard) {
-  let atk = crewCard.atk || 0;
-  if (crewCard.effect === 'JANUSZ_PASSAT' || crewCard.effect === 'VHS_TRACKING') {
-    atk += Math.min(2, state.sectorHeat || 0);
+function countCursesInPlay(state) {
+  let count = 0;
+  for (const p of state.players) {
+    if (!p.eliminated) count += p.curses.length;
   }
-  return atk;
+  for (const b of (state.bases || [])) {
+    for (const ce of b.crews) count += ce.curses.length;
+  }
+  return count;
+}
+
+function countModsOnBase(base) {
+  if (!base) return 0;
+  let count = 0;
+  for (const ce of base.crews) {
+    count += ce.upgrades.length + ce.curses.length;
+  }
+  return count;
+}
+
+export function getCrewCardPower(state, crewEntryOrCard, baseSlot = -1) {
+  if (!crewEntryOrCard) return 0;
+  const isEntry = Boolean(crewEntryOrCard.card);
+  const card = isEntry ? crewEntryOrCard.card : crewEntryOrCard;
+  let pwr = card.power ?? card.atk ?? 0;
+
+  const base = baseSlot >= 0 ? state?.bases?.[baseSlot] : null;
+  if (card.effect === 'JANUSZ_PASSAT') {
+    pwr += Math.min(3, countModsOnBase(base));
+  } else if (card.effect === 'VHS_TRACKING') {
+    pwr += Math.min(2, state ? countCursesInPlay(state) : 0);
+  }
+
+  if (base && base.effect === 'BASE_CREW_PLUS_1') {
+    pwr += 1;
+  }
+
+  if (isEntry) {
+    const upgBonus = base && base.effect === 'BASE_UPGRADE_PLUS_1' ? 1 : 0;
+    for (const u of (crewEntryOrCard.upgrades || [])) {
+      pwr += (u.boostPower || 0) + upgBonus;
+    }
+    for (const cu of (crewEntryOrCard.curses || [])) {
+      if (cu.effect === 'CURSE_CREW_3' || cu.effect === 'CURSE_CREW_3_BURN_1' || cu.effect === 'CURSE_CREW_3_DRAW_1') pwr -= 3;
+      else if (cu.effect === 'CURSE_CREW_2' || cu.effect === 'CURSE_CREW_2_BURN_1') pwr -= 2;
+      else if (cu.effect === 'CURSE_CREW_1_BURN_1') pwr -= 1;
+    }
+    pwr += (crewEntryOrCard.tempPowerBonus || 0);
+  }
+
+  return Math.max(0, pwr);
+}
+
+export function getBasePlayerPower(state, baseIdx, pIdx) {
+  const base = state?.bases?.[baseIdx];
+  const p = state?.players?.[pIdx];
+  if (!base || !p || p.eliminated) return 0;
+  let sum = 0;
+  for (const ce of base.crews) {
+    if (ce.ownerIdx === pIdx) {
+      sum += getCrewCardPower(state, ce, baseIdx);
+    }
+  }
+  return sum;
+}
+
+export function getBaseTotalPower(state, baseIdx) {
+  const base = state?.bases?.[baseIdx];
+  if (!base) return 0;
+  let sum = 0;
+  for (const ce of base.crews) {
+    sum += getCrewCardPower(state, ce, baseIdx);
+  }
+  return sum;
+}
+
+export function getBaseLeader(state, baseIdx, { activePlayerWinsTie = false } = {}) {
+  const base = state?.bases?.[baseIdx];
+  if (!base) return -1;
+  const contenders = [];
+  for (const p of livingPlayers(state)) {
+    const pwr = getBasePlayerPower(state, baseIdx, p.idx);
+    if (pwr > 0) {
+      contenders.push({ idx: p.idx, pwr, isPigeon: p.faction.id === 'F06', isActive: p.idx === state.turnPlayer });
+    }
+  }
+  if (!contenders.length) return -1;
+  const maxPwr = Math.max(...contenders.map(c => c.pwr));
+  const tied = contenders.filter(c => c.pwr === maxPwr);
+  if (tied.length === 1) return tied[0].idx;
+  const pigeon = tied.find(c => c.isPigeon);
+  if (pigeon) return pigeon.idx;
+  if (activePlayerWinsTie) {
+    const active = tied.find(c => c.isActive);
+    if (active) return active.idx;
+  }
+  return -1;
+}
+
+export function getPlayerAllCrews(state, pIdx) {
+  const res = [];
+  for (const base of (state?.bases || [])) {
+    for (const ce of base.crews) {
+      if (ce.ownerIdx === pIdx) res.push({ ...ce, baseSlot: base.slot });
+    }
+  }
+  return res;
 }
 
 export function getPlayerTotalCrewPower(state, pIdx) {
-  const p = state.players[pIdx];
-  if (!p || p.eliminated) return 0;
-  const crewSum = p.crew.reduce((s, c) => s + getCrewCardPower(state, c), 0);
-  const boostSum = p.boosts.reduce((s, b) => s + (b.boostPower || 0), 0);
-  return crewSum + boostSum;
-}
-
-export function getPlayerCurseAtkPenalty(state, pIdx) {
-  const p = state.players[pIdx];
-  if (!p || p.eliminated) return 0;
-  let pen = 0;
-  for (const c of p.curses) {
-    if (c.effect === 'CURSE_ATK_2' || c.effect === 'CURSE_FEAST') pen += 2;
-    else if (c.effect === 'CURSE_BURN_1_ATK_1') pen += 1;
+  let sum = 0;
+  for (const base of (state?.bases || [])) {
+    sum += getBasePlayerPower(state, base.slot, pIdx);
   }
-  return pen;
-}
-
-export function getPlayerStrikePower(state, pIdx) {
-  const p = state.players[pIdx];
-  if (!p || p.eliminated) return 0;
-  const total = getPlayerTotalCrewPower(state, pIdx) + (p.tempStrikeBonus || 0);
-  return Math.max(0, total - getPlayerCurseAtkPenalty(state, pIdx));
-}
-
-export function updateCrownHolder(state) {
-  const minPwr = CORE_RULES.crown?.minPowerToHold ?? 1;
-  const contenders = [];
-  for (const p of livingPlayers(state)) {
-    const pwr = getPlayerTotalCrewPower(state, p.idx);
-    if (pwr >= minPwr) {
-      contenders.push({ idx: p.idx, pwr, isPigeon: p.faction.id === 'F06', isPrev: p.idx === state.crownHolder });
-    }
-  }
-  if (!contenders.length) {
-    state.crownHolder = -1;
-    return -1;
-  }
-  const maxPwr = Math.max(...contenders.map(c => c.pwr));
-  const tied = contenders.filter(c => c.pwr === maxPwr);
-  if (tied.length === 1) {
-    state.crownHolder = tied[0].idx;
-  } else {
-    const pigeon = tied.find(c => c.isPigeon);
-    if (pigeon) state.crownHolder = pigeon.idx;
-    else if (CORE_RULES.crown?.holderWinsTies !== false) {
-      const prev = tied.find(c => c.isPrev);
-      state.crownHolder = prev ? prev.idx : -1;
-    } else {
-      state.crownHolder = -1;
-    }
-  }
-  return state.crownHolder;
-}
-
-export function getCrownHolder(state) {
-  return updateCrownHolder(state);
+  return sum;
 }
 
 function checkGameEnd(state) {
@@ -185,27 +234,11 @@ function checkGameEnd(state) {
     state.finished = true;
     state.phase = 'FINISHED';
     state.winnerIdx = alive.length === 1 ? alive[0].idx : -1;
+    state.pendingReaction = null;
+    state.pendingQueue = [];
     return true;
   }
   return false;
-}
-
-function eliminatePlayer(state, targetIdx, sourceIdx = -1) {
-  const p = state.players[targetIdx];
-  if (!p || p.eliminated) return;
-  p.eliminated = true;
-  p.hp = 0;
-  for (const c of p.crew.splice(0)) discardCardToPile(state, c, targetIdx);
-  for (const b of p.boosts.splice(0)) discardCardToPile(state, b, targetIdx);
-  for (const cu of p.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? targetIdx);
-  for (const h of p.hand.splice(0)) discardCardToPile(state, h, targetIdx);
-  if (sourceIdx >= 0 && sourceIdx !== targetIdx && state.players[sourceIdx]) {
-    state.players[sourceIdx].stats.eliminationsScored++;
-  }
-  if (state.crownHolder === targetIdx) state.crownHolder = -1;
-  updateCrownHolder(state);
-  state.log.push(`  [ELIMINATED] ${p.faction.name} drops to 0 HP!`);
-  checkGameEnd(state);
 }
 
 function healPlayer(state, pIdx, amount) {
@@ -218,9 +251,85 @@ function healPlayer(state, pIdx, amount) {
   return gained;
 }
 
-function applyDamage(state, targetIdx, amount, sourceIdx = -1, { isStrike = false, isCurse = false } = {}) {
+function discardCrewEntry(state, ce, baseSlot, { skipTriggers = false, returnToHand = false, stolenByIdx = -1, targetBaseSlot = -1 } = {}) {
+  const base = state.bases[baseSlot];
+  if (!base) return null;
+  const idx = base.crews.indexOf(ce);
+  if (idx < 0) return null;
+
+  const ownerIdx = ce.ownerIdx;
+  const owner = state.players[ownerIdx];
+
+  if (!skipTriggers && !returnToHand && stolenByIdx < 0 && ce.card.effect === 'CAT_WHISKERS' && owner && !owner.eliminated && !owner.whiskersUsed) {
+    owner.whiskersUsed = true;
+    base.crews.splice(idx, 1);
+    for (const u of ce.upgrades.splice(0)) discardCardToPile(state, u, ownerIdx);
+    for (const cu of ce.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? ownerIdx);
+    owner.hand.push(ce.card);
+    healPlayer(state, ownerIdx, 1);
+    state.log.push(`  [Nine Lives] Admiral Whiskers returns to ${owner.faction.tag}'s hand (+1 HP)!`);
+    return ce;
+  }
+
+  base.crews.splice(idx, 1);
+
+  if (stolenByIdx >= 0 && state.players[stolenByIdx] && !state.players[stolenByIdx].eliminated) {
+    const destSlot = targetBaseSlot >= 0 ? targetBaseSlot : baseSlot;
+    const destBase = state.bases[destSlot] || base;
+    ce.ownerIdx = stolenByIdx;
+    destBase.crews.push(ce);
+  } else {
+    for (const u of ce.upgrades.splice(0)) discardCardToPile(state, u, ownerIdx);
+    for (const cu of ce.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? ownerIdx);
+    if (returnToHand && owner && !owner.eliminated && !ce.card.synthetic) {
+      owner.hand.push(ce.card);
+    } else {
+      discardCardToPile(state, ce.card, ownerIdx);
+    }
+  }
+
+  if (!skipTriggers && owner && !owner.eliminated) {
+    if (owner.faction.id === 'F03') {
+      healPlayer(state, ownerIdx, 1);
+    }
+    if (ce.card.effect === 'BABCIA_APPRENTICE') {
+      healPlayer(state, ownerIdx, 1);
+    }
+    if (ce.card.effect === 'BABCIA_JADZIA') {
+      for (const r of livingPlayers(state)) {
+        if (r.idx !== ownerIdx) applyDamageImmediate(state, r.idx, 2, ownerIdx);
+      }
+    }
+  }
+  return ce;
+}
+
+function eliminatePlayer(state, targetIdx, sourceIdx = -1) {
+  const p = state.players[targetIdx];
+  if (!p || p.eliminated) return;
+  p.eliminated = true;
+  p.hp = 0;
+
+  for (const base of state.bases) {
+    const owned = base.crews.filter(ce => ce.ownerIdx === targetIdx);
+    for (const ce of owned) {
+      discardCrewEntry(state, ce, base.slot, { skipTriggers: true });
+    }
+  }
+  for (const u of p.upgrades.splice(0)) discardCardToPile(state, u, targetIdx);
+  for (const cu of p.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? targetIdx);
+  for (const h of p.hand.splice(0)) discardCardToPile(state, h, targetIdx);
+
+  if (sourceIdx >= 0 && sourceIdx !== targetIdx && state.players[sourceIdx]) {
+    state.players[sourceIdx].stats.eliminationsScored++;
+  }
+  state.log.push(`  [ELIMINATED] ${p.faction.name} drops to 0 HP!`);
+  checkGameEnd(state);
+}
+
+function applyDamageImmediate(state, targetIdx, amount, sourceIdx = -1, { isCurse = false } = {}) {
   const target = state.players[targetIdx];
-  if (!target || target.eliminated || amount <= 0) return 0;
+  if (!target || target.eliminated || amount <= 0 || state.finished) return 0;
 
   if (isCurse && target.faction.id === 'F06' && !target.tempCurseIgnoreUsed) {
     target.tempCurseIgnoreUsed = true;
@@ -233,207 +342,724 @@ function applyDamage(state, targetIdx, amount, sourceIdx = -1, { isStrike = fals
   if (sourceIdx >= 0 && sourceIdx !== targetIdx && state.players[sourceIdx]) {
     state.players[sourceIdx].stats.damageDealt += dealt;
   }
-
   if (target.hp <= 0) {
     eliminatePlayer(state, targetIdx, sourceIdx);
     return dealt;
   }
-
-  if (isStrike && dealt >= 4 && target.faction.id === 'F03') {
-    const healed = healPlayer(state, targetIdx, 2);
-    if (healed > 0) state.log.push(`  [You Look Too Thin!] ${target.faction.tag} heals +${healed} HP!`);
-  }
-
-  if (isStrike && sourceIdx >= 0 && sourceIdx !== targetIdx && !state.players[sourceIdx].eliminated) {
-    if (target.faction.id === 'F05') {
-      state.log.push(`  [Surprise Tax Audit] ${target.faction.tag} deals 1 HP back to ${state.players[sourceIdx].faction.tag}!`);
-      applyDamage(state, sourceIdx, 1, targetIdx);
-    }
-    if (!state.players[sourceIdx].eliminated && target.boosts.some(b => b.effect === 'BOOST_THORNS_1')) {
-      applyDamage(state, sourceIdx, 1, targetIdx);
-    }
+  if (target.faction.id === 'F05' && dealt >= 3 && sourceIdx >= 0 && sourceIdx !== targetIdx && !state.players[sourceIdx]?.eliminated && !target.f05RetaliatedThisEvent) {
+    target.f05RetaliatedThisEvent = true;
+    const src = state.players[sourceIdx];
+    const r = Math.min(src.hp, 1);
+    src.hp = Math.max(0, src.hp - r);
+    target.stats.damageDealt += r;
+    state.log.push(`  [Surprise Tax Audit] ${target.faction.tag} deals 1 HP back to ${src.faction.tag}!`);
+    if (src.hp <= 0) eliminatePlayer(state, sourceIdx, targetIdx);
+    target.f05RetaliatedThisEvent = false;
   }
   return dealt;
 }
 
-function removeCrewFromPlay(state, ownerIdx, crewIdx, { returnToHand = false, stolenByIdx = -1 } = {}) {
-  const owner = state.players[ownerIdx];
-  if (!owner || crewIdx < 0 || crewIdx >= owner.crew.length) return null;
-  const crewCard = owner.crew[crewIdx];
-
-  if (!returnToHand && stolenByIdx < 0 && crewCard.effect === 'CAT_WHISKERS' && !owner.whiskersUsed && !owner.eliminated) {
-    owner.whiskersUsed = true;
-    healPlayer(state, ownerIdx, 2);
-    state.log.push(`  [Nine Lives] Admiral Whiskers stays in ${owner.faction.tag}'s Stable (+2 HP)!`);
-    return null;
-  }
-
-  owner.crew.splice(crewIdx, 1);
-
-  if (stolenByIdx >= 0 && state.players[stolenByIdx] && !state.players[stolenByIdx].eliminated) {
-    const thief = state.players[stolenByIdx];
-    if (thief.crew.length >= CORE_RULES.board.maxCrew) {
-      const dropIdx = thief.crew.findIndex(c => !c.isBoss);
-      const [dropped] = thief.crew.splice(dropIdx >= 0 ? dropIdx : 0, 1);
-      discardCardToPile(state, dropped, thief.idx);
-    }
-    thief.crew.push(crewCard);
-  } else if (returnToHand && !owner.eliminated) {
-    owner.hand.push(crewCard);
-  } else {
-    discardCardToPile(state, crewCard, ownerIdx);
-  }
-
-  if (!owner.eliminated && owner.faction.id === 'F03') {
-    healPlayer(state, ownerIdx, 2);
-  }
-  if (!returnToHand && stolenByIdx < 0 && !owner.eliminated && crewCard.effect === 'BABCIA_APPRENTICE') {
-    healPlayer(state, ownerIdx, 1);
-  }
-  if (crewCard.effect === 'BABCIA_JADZIA') {
-    for (const r of livingPlayers(state)) {
-      if (r.idx !== ownerIdx) applyDamage(state, r.idx, 2, ownerIdx);
-    }
-  }
-  updateCrownHolder(state);
-  return crewCard;
+function getTakeDamageSpecials(state, targetIdx) {
+  const p = state.players[targetIdx];
+  if (!p || p.eliminated) return [];
+  return p.hand
+    .map((c, hi) => ({ c, hi }))
+    .filter(x => x.c.type === 'Special' && x.c.trigger === 'TAKE_DAMAGE');
 }
 
-function attachCurseToPlayer(state, targetIdx, curseCard, sourceIdx = -1) {
+function queueDamage(state, targetIdx, amount, sourceIdx = -1, { isCurse = false, noReflect = false } = {}) {
   const target = state.players[targetIdx];
-  if (!target || target.eliminated) return;
-  if (target.curses.length >= CORE_RULES.board.maxCursesPerPlayer) {
-    const [old] = target.curses.shift ? [target.curses.shift()] : [null];
-    if (old) discardCardToPile(state, old, old.ownerFactionIdx ?? targetIdx);
+  if (!target || target.eliminated || amount <= 0 || state.finished) return;
+  if (isCurse && target.faction.id === 'F06' && !target.tempCurseIgnoreUsed) {
+    target.tempCurseIgnoreUsed = true;
+    state.log.push(`  [Zero-Fucks Strut] ${target.faction.tag} shrugs off ${amount} Curse damage!`);
+    return;
   }
-  target.curses.push({ ...curseCard, ownerFactionIdx: sourceIdx >= 0 ? sourceIdx : targetIdx });
-  triggerVhsStatic(state, sourceIdx);
+  if (!noReflect && getTakeDamageSpecials(state, targetIdx).length > 0) {
+    const step = {
+      kind: 'DAMAGE',
+      targetIdx,
+      amount,
+      sourceIdx,
+      isCurse
+    };
+    if (state._stepBuffer) state._stepBuffer.push(step);
+    else state.pendingQueue.push(step);
+  } else {
+    applyDamageImmediate(state, targetIdx, amount, sourceIdx, { isCurse });
+  }
 }
 
-function triggerVhsStatic(state, pIdx) {
+function triggerF05Audit(state, f05Idx, attackerIdx) {
+  if (attackerIdx < 0 || attackerIdx === f05Idx) return;
+  const f05 = state.players[f05Idx];
+  const atk = state.players[attackerIdx];
+  if (!f05 || f05.eliminated || f05.faction.id !== 'F05' || !atk || atk.eliminated) return;
+  state.log.push(`  [Surprise Tax Audit] ${f05.faction.tag} deals 1 HP back to ${atk.faction.tag}!`);
+  applyDamageImmediate(state, attackerIdx, 1, f05Idx);
+}
+
+function triggerF04Static(state, pIdx) {
   if (pIdx < 0) return;
   const p = state.players[pIdx];
   if (!p || p.eliminated || p.faction.id !== 'F04' || p.vhsStaticTriggered) return;
   p.vhsStaticTriggered = true;
-  state.log.push(`  [Unrewound Static] ${p.faction.tag} zaps all rivals for 1 HP and heals 1!`);
+  state.log.push(`  [Unrewound Static] ${p.faction.tag} zaps all rivals 1 HP and heals 1!`);
   healPlayer(state, pIdx, 1);
   for (const r of livingPlayers(state)) {
-    if (r.idx !== pIdx) applyDamage(state, r.idx, 1, pIdx);
+    if (r.idx !== pIdx) applyDamageImmediate(state, r.idx, 1, pIdx);
   }
 }
 
-function addHeat(state, amount, sourceIdx, rng) {
-  if (amount <= 0 || state.finished) return;
-  state.sectorHeat += amount;
-  if (sourceIdx >= 0) triggerVhsStatic(state, sourceIdx);
+function attachUpgradeToTarget(state, pIdx, card, baseSlot = -1, crewUid = '') {
+  const p = state.players[pIdx];
+  if (!p || p.eliminated) return false;
+  if (card.attachTarget === 'CREW') {
+    let targetEntry = null;
+    if (baseSlot >= 0 && crewUid && state.bases[baseSlot]) {
+      targetEntry = state.bases[baseSlot].crews.find(ce => ce.uid === crewUid && ce.ownerIdx === pIdx);
+    }
+    if (!targetEntry) {
+      for (const b of state.bases) {
+        targetEntry = b.crews.find(ce => ce.ownerIdx === pIdx);
+        if (targetEntry) break;
+      }
+    }
+    if (!targetEntry) {
+      discardCardToPile(state, card, pIdx);
+      return false;
+    }
+    if (targetEntry.upgrades.length >= CORE_RULES.board.maxUpgrades) {
+      const [old] = targetEntry.upgrades.splice(0, 1);
+      discardCardToPile(state, old, pIdx);
+    }
+    targetEntry.upgrades.push(card);
+    return true;
+  }
 
+  if (p.upgrades.length >= CORE_RULES.board.maxUpgrades) {
+    const [old] = p.upgrades.splice(0, 1);
+    discardCardToPile(state, old, pIdx);
+  }
+  p.upgrades.push(card);
+  return true;
+}
+
+function attachCurseToTarget(state, sourceIdx, card, targetIdx, baseSlot = -1, crewUid = '') {
+  const target = state.players[targetIdx];
+  if (!target || target.eliminated) {
+    discardCardToPile(state, card, sourceIdx);
+    return false;
+  }
+  if (card.attachTarget === 'CREW') {
+    let targetEntry = null;
+    if (baseSlot >= 0 && crewUid && state.bases[baseSlot]) {
+      targetEntry = state.bases[baseSlot].crews.find(ce => ce.uid === crewUid && ce.ownerIdx !== sourceIdx);
+    }
+    if (!targetEntry) {
+      for (const b of state.bases) {
+        targetEntry = b.crews.find(ce => ce.ownerIdx === targetIdx);
+        if (targetEntry) break;
+      }
+    }
+    if (!targetEntry) {
+      discardCardToPile(state, card, sourceIdx);
+      return false;
+    }
+    if (targetEntry.curses.length >= CORE_RULES.board.maxCursesPerPlayer) {
+      const [old] = targetEntry.curses.splice(0, 1);
+      discardCardToPile(state, old, old.ownerFactionIdx ?? sourceIdx);
+    }
+    targetEntry.curses.push({ ...card, ownerFactionIdx: sourceIdx >= 0 ? sourceIdx : targetIdx });
+    triggerF04Static(state, sourceIdx);
+    triggerF05Audit(state, targetEntry.ownerIdx, sourceIdx);
+    return true;
+  }
+
+  if (target.curses.length >= CORE_RULES.board.maxCursesPerPlayer) {
+    const [old] = target.curses.splice(0, 1);
+    discardCardToPile(state, old, old.ownerFactionIdx ?? targetIdx);
+  }
+  target.curses.push({ ...card, ownerFactionIdx: sourceIdx >= 0 ? sourceIdx : targetIdx });
+  triggerF04Static(state, sourceIdx);
+  triggerF05Audit(state, targetIdx, sourceIdx);
+  return true;
+}
+
+function canSpecialReactTo(card, topStackItem, reactionKind, responderIdx) {
+  if (!card || card.type !== 'Special' || !topStackItem) return false;
+  if (topStackItem.card?.uncancellable) return false;
+  const trig = card.trigger;
+
+  if (reactionKind === 'BEFORE_BASE_BREAKS') {
+    if (topStackItem.kind === 'BASE_BREAK') {
+      return trig === 'BEFORE_BASE_BREAKS';
+    }
+    if (topStackItem.kind === 'SPECIAL') {
+      return trig === 'ANY_CARD' || trig === 'SPECIAL_PLAYED';
+    }
+    return false;
+  }
+
+  if (reactionKind === 'TAKE_DAMAGE') {
+    if (topStackItem.kind === 'DAMAGE') {
+      return trig === 'TAKE_DAMAGE' && topStackItem.targetIdx === responderIdx;
+    }
+    if (topStackItem.kind === 'SPECIAL') {
+      return trig === 'ANY_CARD' || trig === 'SPECIAL_PLAYED';
+    }
+    return false;
+  }
+
+  // PLAY_CARD stack
+  if (topStackItem.kind === 'PLAY_CARD') {
+    if (trig === 'ANY_CARD') return true;
+    if (trig === 'ACTION_PLAYED') return topStackItem.card?.type === 'Action';
+    return false;
+  }
+  if (topStackItem.kind === 'SPECIAL') {
+    return trig === 'ANY_CARD' || trig === 'SPECIAL_PLAYED';
+  }
+  return false;
+}
+
+function buildRespondersQueue(state, excludeIdx, topStackItem, reactionKind, includeActor = false) {
+  const queue = [];
+  const n = state.players.length;
+  const startStep = includeActor ? 0 : 1;
+  for (let step = startStep; step < n; step++) {
+    const idx = (excludeIdx + step) % n;
+    const pl = state.players[idx];
+    if (!pl || pl.eliminated) continue;
+    const hasMatch = pl.hand.some(c => canSpecialReactTo(c, topStackItem, reactionKind, idx));
+    if (hasMatch) queue.push(idx);
+  }
+  return queue;
+}
+
+function deployCrewToBase(state, pIdx, card, baseSlot, rng) {
+  const p = state.players[pIdx];
+  const base = state.bases[baseSlot];
+  if (!p || p.eliminated || !base) {
+    discardCardToPile(state, card, pIdx);
+    return null;
+  }
+  const ownedHere = base.crews.filter(ce => ce.ownerIdx === pIdx);
+  if (ownedHere.length >= CORE_RULES.board.maxCrew) {
+    const drop = ownedHere.find(ce => !ce.card.isBoss) || ownedHere[0];
+    discardCrewEntry(state, drop, baseSlot);
+  }
+  const ce = {
+    uid: card.uid || `CR${state.cardSeq++}`,
+    ownerIdx: pIdx,
+    card,
+    upgrades: [],
+    curses: [],
+    tempPowerBonus: 0
+  };
+  base.crews.push(ce);
+  state.log.push(`  [CREW] ${p.faction.tag} deploys ${card.name} (PWR ${card.power ?? card.atk ?? 0}) onto ${base.name}`);
+
+  // F02 Cebula Deal: when rival plays a Boss Crew, heal 1 HP
+  if (card.isBoss) {
+    for (const r of livingPlayers(state)) {
+      if (r.idx !== pIdx && r.faction.id === 'F02') {
+        const h = healPlayer(state, r.idx, 1);
+        if (h > 0) state.log.push(`  [Cebula Deal] ${r.faction.tag} heals +${h} HP!`);
+      }
+    }
+  }
+
+  // F01 Knock It Off: once per turn when Crew enters a Base
+  if (p.faction.id === 'F01' && !p.f01KnockTriggered && !p.eliminated) {
+    p.f01KnockTriggered = true;
+    const rivalWithUpg = base.crews.find(x => x.ownerIdx !== pIdx && x.upgrades.length > 0);
+    if (rivalWithUpg) {
+      const [destroyed] = rivalWithUpg.upgrades.splice(0, 1);
+      discardCardToPile(state, destroyed, rivalWithUpg.ownerIdx);
+      state.log.push(`  [Knock It Off] ${p.faction.tag} knocks ${destroyed.name} off ${state.players[rivalWithUpg.ownerIdx].faction.tag}!`);
+    } else {
+      const leaderIdx = getBaseLeader(state, baseSlot);
+      const pingTarget = (leaderIdx >= 0 && leaderIdx !== pIdx)
+        ? state.players[leaderIdx]
+        : livingPlayers(state).filter(r => r.idx !== pIdx).sort((a, b) => b.hp - a.hp)[0];
+      if (pingTarget) queueDamage(state, pingTarget.idx, 1, pIdx);
+    }
+  }
+
+  // Base ONGOING S01: first Crew deployed here each turn attaches a -1 HP Curse
+  if (base.effect === 'BASE_CURSE_ON_DEPLOY' && !p.s01CurseUsed && !p.eliminated) {
+    p.s01CurseUsed = true;
+    const rivals = livingPlayers(state).filter(r => r.idx !== pIdx).sort((a, b) => a.curses.length - b.curses.length || b.hp - a.hp);
+    if (rivals[0]) {
+      attachCurseToTarget(state, pIdx, { id: 'SYN_VOID_CURSE', name: 'R\'lyeh Whisper', type: 'Curse', attachTarget: 'PLAYER', effect: 'CURSE_PLAYER_BURN_1', synthetic: true }, rivals[0].idx);
+    }
+  }
+
+  // Crew On-Play effects
+  const rivals = livingPlayers(state).filter(r => r.idx !== pIdx);
+  switch (card.effect) {
+    case 'BABCIA_JADZIA':
+      healPlayer(state, pIdx, 1);
+      break;
+    case 'TRASH_AUDITOR':
+      for (const r of rivals) queueDamage(state, r.idx, 1, pIdx);
+      healPlayer(state, pIdx, 2);
+      break;
+    case 'PIGEON_DON': {
+      const synUpg = { id: 'SYN_DON_RISER', name: 'Don Power Riser', type: 'Upgrade', attachTarget: 'CREW', boostPower: 2, effect: 'UPG_PWR_2', synthetic: true };
+      attachUpgradeToTarget(state, pIdx, synUpg, baseSlot, ce.uid);
+      break;
+    }
+    case 'CREW_DRAW_1':
+      drawFromSharedDeck(state, pIdx, 1, rng);
+      break;
+    case 'CREW_HEAL_2':
+      healPlayer(state, pIdx, 2);
+      break;
+    case 'CREW_CAPYBARA': {
+      healPlayer(state, pIdx, 1);
+      const leaderIdx = getBaseLeader(state, baseSlot);
+      if (leaderIdx >= 0 && leaderIdx !== pIdx) healPlayer(state, leaderIdx, 1);
+      break;
+    }
+    case 'CREW_MERC': {
+      const leaderIdx = getBaseLeader(state, baseSlot);
+      if (leaderIdx >= 0 && leaderIdx !== pIdx) queueDamage(state, leaderIdx, 1, pIdx);
+      else healPlayer(state, pIdx, 1);
+      break;
+    }
+  }
+
+  return ce;
+}
+
+function resolvePlayedCardEffect(state, pIdx, card, actionData, rng) {
+  const p = state.players[pIdx];
+  if (!p || p.eliminated) {
+    discardCardToPile(state, card, pIdx);
+    return;
+  }
+
+  const baseSlot = (actionData.targetBaseIdx >= 0 && state.bases[actionData.targetBaseIdx]) ? actionData.targetBaseIdx : 0;
+  const rivals = livingPlayers(state).filter(r => r.idx !== pIdx);
+  const fallbackTarget = (actionData.targetIdx >= 0 && state.players[actionData.targetIdx] && !state.players[actionData.targetIdx].eliminated && actionData.targetIdx !== pIdx)
+    ? state.players[actionData.targetIdx]
+    : rivals[0];
+
+  if (card.type === 'Crew') {
+    deployCrewToBase(state, pIdx, card, baseSlot, rng);
+    return;
+  }
+
+  if (card.type === 'Upgrade') {
+    const ok = attachUpgradeToTarget(state, pIdx, card, baseSlot, actionData.targetCrewUid);
+    if (ok) {
+      state.log.push(`  [UPGRADE] ${p.faction.tag} equips ${card.name}`);
+      if (card.effect === 'CAT_FITS') healPlayer(state, pIdx, 1);
+      else if (card.effect === 'UPG_CREW_2_HEAL_1') healPlayer(state, pIdx, 1);
+    }
+    return;
+  }
+
+  if (card.type === 'Curse') {
+    if (fallbackTarget) {
+      const attached = attachCurseToTarget(state, pIdx, card, fallbackTarget.idx, baseSlot, actionData.targetCrewUid);
+      state.log.push(`  [CURSE] ${p.faction.tag} curses ${fallbackTarget.faction.tag} with ${card.name}`);
+      if (attached && card.effect === 'CURSE_CREW_3_DRAW_1' && !p.eliminated) {
+        drawFromSharedDeck(state, pIdx, 1, rng);
+      }
+    } else {
+      discardCardToPile(state, card, pIdx);
+    }
+    return;
+  }
+
+  // Action cards
+  state.log.push(`  [ACTION] ${p.faction.tag} resolves ${card.name}`);
+  switch (card.effect) {
+    case 'JANUSZ_ZARZAD': {
+      let stolen = null;
+      const orderedRivals = fallbackTarget ? [fallbackTarget, ...rivals.filter(r => r.idx !== fallbackTarget.idx)] : rivals;
+      for (const r of orderedRivals) {
+        if (r.upgrades.length > 0) {
+          stolen = { card: r.upgrades.splice(0, 1)[0], victimIdx: r.idx };
+          break;
+        }
+        for (const b of state.bases) {
+          const ce = b.crews.find(x => x.ownerIdx === r.idx && x.upgrades.length > 0);
+          if (ce) {
+            stolen = { card: ce.upgrades.splice(0, 1)[0], victimIdx: r.idx };
+            break;
+          }
+        }
+        if (stolen) break;
+      }
+      if (stolen) {
+        attachUpgradeToTarget(state, pIdx, stolen.card);
+        triggerF05Audit(state, stolen.victimIdx, pIdx);
+      } else if (fallbackTarget) {
+        queueDamage(state, fallbackTarget.idx, 2, pIdx);
+        triggerF05Audit(state, fallbackTarget.idx, pIdx);
+      }
+      if (!p.eliminated) healPlayer(state, pIdx, 2);
+      break;
+    }
+    case 'BABCIA_GUILT': {
+      healPlayer(state, pIdx, 1);
+      const top = fallbackTarget || rivals.slice().sort((a, b) => b.hp - a.hp)[0];
+      if (top) {
+        queueDamage(state, top.idx, 3, pIdx);
+        triggerF05Audit(state, top.idx, pIdx);
+      }
+      break;
+    }
+    case 'VHS_LATEFEE': {
+      const sorted = rivals.slice().sort((a, b) => a.curses.length - b.curses.length || b.hp - a.hp).slice(0, 2);
+      for (const r of sorted) {
+        attachCurseToTarget(state, pIdx, { id: 'SYN_STATIC', name: 'Static Curse', type: 'Curse', attachTarget: 'PLAYER', effect: 'CURSE_PLAYER_BURN_1', synthetic: true }, r.idx);
+      }
+      break;
+    }
+    case 'VHS_REWIND':
+    case 'ACT_YEET': {
+      const dmg = card.effect === 'VHS_REWIND' ? 3 : 2;
+      let targetEntry = null;
+      let targetBaseSlot = baseSlot;
+      if (actionData.targetCrewUid && state.bases[baseSlot]) {
+        targetEntry = state.bases[baseSlot].crews.find(ce => ce.uid === actionData.targetCrewUid && ce.ownerIdx !== pIdx);
+      }
+      if (!targetEntry && fallbackTarget) {
+        for (const b of state.bases) {
+          const found = b.crews.find(ce => ce.ownerIdx === fallbackTarget.idx);
+          if (found) { targetEntry = found; targetBaseSlot = b.slot; break; }
+        }
+      }
+      if (targetEntry) {
+        const victimIdx = targetEntry.ownerIdx;
+        discardCrewEntry(state, targetEntry, targetBaseSlot, { returnToHand: true });
+        queueDamage(state, victimIdx, dmg, pIdx);
+        triggerF05Audit(state, victimIdx, pIdx);
+      } else if (fallbackTarget) {
+        if (card.effect === 'VHS_REWIND' && fallbackTarget.upgrades.length > 0) {
+          const [u] = fallbackTarget.upgrades.splice(0, 1);
+          fallbackTarget.hand.push(u);
+        }
+        queueDamage(state, fallbackTarget.idx, dmg, pIdx);
+        triggerF05Audit(state, fallbackTarget.idx, pIdx);
+      }
+      break;
+    }
+    case 'TRASH_CONFISCATE': {
+      if (fallbackTarget) {
+        let stolen = false;
+        for (const b of state.bases) {
+          const ce = b.crews.find(x => x.ownerIdx === fallbackTarget.idx && x.upgrades.length > 0);
+          if (ce) {
+            const [u] = ce.upgrades.splice(0, 1);
+            attachUpgradeToTarget(state, pIdx, u);
+            stolen = true;
+            break;
+          }
+        }
+        if (!stolen && fallbackTarget.upgrades.length > 0) {
+          const [u] = fallbackTarget.upgrades.splice(0, 1);
+          attachUpgradeToTarget(state, pIdx, u);
+          stolen = true;
+        }
+        if (!stolen) {
+          for (const b of state.bases) {
+            const ce = b.crews.find(x => x.ownerIdx === fallbackTarget.idx && !x.card.isBoss);
+            if (ce) {
+              discardCrewEntry(state, ce, b.slot, { skipTriggers: true, stolenByIdx: pIdx });
+              stolen = true;
+              break;
+            }
+          }
+        }
+        if (!stolen) queueDamage(state, fallbackTarget.idx, 3, pIdx);
+        healPlayer(state, pIdx, 2);
+        triggerF05Audit(state, fallbackTarget.idx, pIdx);
+      }
+      break;
+    }
+    case 'TRASH_DUMPSTER': {
+      if (fallbackTarget) {
+        queueDamage(state, fallbackTarget.idx, 3, pIdx);
+        triggerF05Audit(state, fallbackTarget.idx, pIdx);
+      }
+      for (const r of rivals) {
+        if (!fallbackTarget || r.idx !== fallbackTarget.idx) queueDamage(state, r.idx, 1, pIdx);
+      }
+      break;
+    }
+    case 'PIGEON_SPLASH': {
+      if (fallbackTarget) {
+        queueDamage(state, fallbackTarget.idx, 2, pIdx);
+        if (!fallbackTarget.eliminated) {
+          attachCurseToTarget(state, pIdx, { id: 'SYN_SPLASH', name: 'Windshield Curse', type: 'Curse', attachTarget: 'PLAYER', effect: 'CURSE_PLAYER_BURN_1', synthetic: true }, fallbackTarget.idx);
+        }
+      }
+      break;
+    }
+    case 'DRAW2_HEAL2':
+      drawFromSharedDeck(state, pIdx, 2, rng);
+      healPlayer(state, pIdx, 2);
+      break;
+    case 'DRAW2_HEAL1':
+      drawFromSharedDeck(state, pIdx, 2, rng);
+      healPlayer(state, pIdx, 1);
+      break;
+    case 'ACT_MELTDOWN':
+      for (const r of rivals) queueDamage(state, r.idx, 3, pIdx);
+      break;
+    case 'ACT_AUDIT_HELL': {
+      if (fallbackTarget) {
+        let stolenUpg = null;
+        if (fallbackTarget.upgrades.length > 0) {
+          stolenUpg = fallbackTarget.upgrades.splice(0, 1)[0];
+        } else {
+          for (const b of state.bases) {
+            const ce = b.crews.find(x => x.ownerIdx === fallbackTarget.idx && x.upgrades.length > 0);
+            if (ce) { stolenUpg = ce.upgrades.splice(0, 1)[0]; break; }
+          }
+        }
+        if (stolenUpg) attachUpgradeToTarget(state, pIdx, stolenUpg);
+        queueDamage(state, fallbackTarget.idx, 3, pIdx);
+        triggerF05Audit(state, fallbackTarget.idx, pIdx);
+      }
+      break;
+    }
+    case 'ACT_TAKEOVER': {
+      let targetEntry = null;
+      let targetBaseSlot = baseSlot;
+      if (actionData.targetCrewUid && state.bases[baseSlot]) {
+        targetEntry = state.bases[baseSlot].crews.find(ce => ce.uid === actionData.targetCrewUid && ce.ownerIdx !== pIdx && !ce.card.isBoss);
+      }
+      if (!targetEntry && fallbackTarget) {
+        for (const b of state.bases) {
+          const found = b.crews.find(ce => ce.ownerIdx === fallbackTarget.idx && !ce.card.isBoss);
+          if (found) { targetEntry = found; targetBaseSlot = b.slot; break; }
+        }
+      }
+      if (targetEntry) {
+        const victimIdx = targetEntry.ownerIdx;
+        discardCrewEntry(state, targetEntry, targetBaseSlot, { skipTriggers: true, stolenByIdx: pIdx });
+        triggerF05Audit(state, victimIdx, pIdx);
+      } else if (fallbackTarget) {
+        queueDamage(state, fallbackTarget.idx, 2, pIdx);
+        triggerF05Audit(state, fallbackTarget.idx, pIdx);
+      }
+      break;
+    }
+    case 'ACT_PURGE_HEAL2': {
+      for (const cu of p.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? pIdx);
+      for (const b of state.bases) {
+        for (const ce of b.crews) {
+          if (ce.ownerIdx === pIdx) {
+            for (const cu of ce.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? pIdx);
+          }
+        }
+      }
+      healPlayer(state, pIdx, 2);
+      break;
+    }
+    case 'ACT_BURN_3':
+      if (fallbackTarget) {
+        queueDamage(state, fallbackTarget.idx, 3, pIdx);
+        triggerF05Audit(state, fallbackTarget.idx, pIdx);
+      }
+      break;
+  }
+
+  discardCardToPile(state, card, pIdx);
+}
+
+function executeBreakBase(state, baseSlot, rng) {
+  const base = state.bases[baseSlot];
+  if (!base || state.finished) return;
+
+  state._stepBuffer = [];
+  const winnerIdx = getBaseLeader(state, baseSlot, { activePlayerWinsTie: true });
+  state.baseBreaks++;
+  state.lastBrokenBaseName = base.name;
+
+  if (winnerIdx < 0) {
+    // Unbroken tie -> no winner, all living players take 2 HP splash
+    const splash = CORE_RULES.hp.baseBreakTieSplash ?? 2;
+    state.log.push(`  [BASE BREAK TIE] ${base.name} tied! All factions take ${splash} HP Rift Splash!`);
+    for (const lp of livingPlayers(state)) {
+      queueDamage(state, lp.idx, splash, -1);
+    }
+  } else {
+    const winner = state.players[winnerIdx];
+    const extraF02 = winner.faction.id === 'F02' ? 1 : 0;
+    const blast = (base.blastDamage || 3) + extraF02;
+    winner.stats.basesWon++;
+    state.log.push(`  [BASE BREAK] ${winner.faction.tag} breaks ${base.name} and blasts rivals for ${blast} HP!`);
+
+    const rivals = livingPlayers(state).filter(r => r.idx !== winnerIdx);
+    for (const r of rivals) {
+      queueDamage(state, r.idx, blast, winnerIdx);
+    }
+
+    if (base.effectType === 'BREAK' && !winner.eliminated) {
+      switch (base.effect) {
+        case 'BASE_BREAK_DRAW_2':
+          drawFromSharedDeck(state, winnerIdx, 2, rng);
+          break;
+        case 'BASE_BREAK_SPLASH_ALL_2':
+          for (const lp of livingPlayers(state)) queueDamage(state, lp.idx, 2, winnerIdx);
+          break;
+        case 'BASE_BREAK_BURN_1':
+          for (const r of rivals) queueDamage(state, r.idx, 1, winnerIdx);
+          break;
+        case 'BASE_BREAK_BOUNCE_OTHER': {
+          const otherSlot = baseSlot === 0 ? 1 : 0;
+          const otherBase = state.bases[otherSlot];
+          const rivalCrew = otherBase?.crews.find(ce => ce.ownerIdx !== winnerIdx);
+          if (rivalCrew) discardCrewEntry(state, rivalCrew, otherSlot, { returnToHand: true });
+          break;
+        }
+        case 'BASE_BREAK_PURGE_HEAL_2':
+          for (const cu of winner.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? winnerIdx);
+          for (const b of state.bases) {
+            for (const ce of b.crews) {
+              if (ce.ownerIdx === winnerIdx) {
+                for (const cu of ce.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? winnerIdx);
+              }
+            }
+          }
+          healPlayer(state, winnerIdx, 2);
+          break;
+        case 'BASE_BREAK_SNIPE_2': {
+          const top = rivals.slice().sort((a, b) => b.hp - a.hp)[0];
+          if (top) queueDamage(state, top.idx, 2, winnerIdx);
+          break;
+        }
+      }
+    }
+  }
+
+  state._stepBuffer.push({ kind: 'BASE_BREAK_CLEANUP', baseSlot });
+  const steps = state._stepBuffer;
+  state._stepBuffer = null;
+  state.pendingQueue.unshift(...steps);
+}
+
+function cleanupAndReplaceBase(state, baseSlot, rng) {
+  const base = state.bases[baseSlot];
+  if (!base || state.finished) return;
+  for (const ce of base.crews.slice()) {
+    discardCrewEntry(state, ce, baseSlot);
+  }
+  const { crews, slot, _breakPending, ...plainSector } = base;
+  state.baseDiscard.push(plainSector);
+  if (state.baseDeck.length === 0 && state.baseDiscard.length > 0) {
+    state.baseDeck = shuffle(state.baseDiscard, rng);
+    state.baseDiscard = [];
+  }
+  if (state.baseDeck.length > 0) {
+    const nextSec = state.baseDeck.shift();
+    state.bases[baseSlot] = { ...nextSec, slot: baseSlot, crews: [] };
+    state.log.push(`  [NEW BASE] ${nextSec.name} enters Slot ${baseSlot + 1} (Breakpoint: ${nextSec.breakpoint}, Blast: ${nextSec.blastDamage})`);
+  }
+}
+
+function processQueue(state, rng) {
   let guard = 0;
-  while (state.sectorHeat >= (state.currentSector.heatLimit || 3) && !state.finished && guard < 4) {
+  while (!state.finished && state.phase !== 'REACTION' && state.pendingQueue.length > 0 && guard < 60) {
     guard++;
-    detonateSector(state, rng);
-  }
-  updateCrownHolder(state);
-}
+    const step = state.pendingQueue.shift();
+    if (!step) continue;
 
-function detonateSector(state, rng) {
-  const sec = state.currentSector;
-  state.sectorHeat = 0;
-  state.detonations++;
-  const riftBurn = Math.min(CORE_RULES.hp.riftEscalationCap, state.detonations);
-  const crownIdx = updateCrownHolder(state);
-  const rivals = livingPlayers(state).filter(p => p.idx !== crownIdx);
-  const everyone = livingPlayers(state);
+    if (step.kind === 'DAMAGE') {
+      const target = state.players[step.targetIdx];
+      if (!target || target.eliminated || step.amount <= 0) continue;
+      if (getTakeDamageSpecials(state, step.targetIdx).length > 0) {
+        const topItem = {
+          kind: 'DAMAGE',
+          playerIdx: step.sourceIdx,
+          targetIdx: step.targetIdx,
+          amount: step.amount,
+          isCurse: step.isCurse,
+          cancelled: false
+        };
+        const queue = [step.targetIdx];
+        state.pendingReaction = {
+          kind: 'TAKE_DAMAGE',
+          baseSlot: -1,
+          sourceIdx: step.sourceIdx,
+          stack: [topItem],
+          respondersQueue: queue
+        };
+        state.phase = 'REACTION';
+        return;
+      }
+      applyDamageImmediate(state, step.targetIdx, step.amount, step.sourceIdx, { isCurse: step.isCurse });
+      if (checkGameEnd(state)) return;
+      continue;
+    }
 
-  state.log.push(`  [DETONATE #${state.detonations}] ${sec.name} explodes (Rift Burn: ${riftBurn} HP)!`);
+    if (step.kind === 'BASE_BREAK_CLEANUP') {
+      cleanupAndReplaceBase(state, step.baseSlot, rng);
+      if (checkGameEnd(state)) return;
+      continue;
+    }
 
-  switch (sec.detonateEffect) {
-    case 'DET_CURSE_ALL': {
-      for (const r of rivals) {
-        applyDamage(state, r.idx, riftBurn, crownIdx);
-        if (!r.eliminated) {
-          attachCurseToPlayer(state, r.idx, { id: 'SYN_MINE', name: 'Rift Curse Mine', type: 'Curse', effect: 'CURSE_BURN_1', synthetic: true }, crownIdx);
+    if (step.kind === 'CHECK_BASE_BREAKS') {
+      const breakingBase = state.bases.find(b => !b._breakPending && getBaseTotalPower(state, b.slot) >= b.breakpoint);
+      if (breakingBase) {
+        breakingBase._breakPending = true;
+        // Re-check for additional base breaks after this one completes
+        state.pendingQueue.unshift({ kind: 'CHECK_BASE_BREAKS' });
+
+        const topItem = {
+          kind: 'BASE_BREAK',
+          baseSlot: breakingBase.slot,
+          playerIdx: state.turnPlayer,
+          cancelled: false
+        };
+        const queue = buildRespondersQueue(state, state.turnPlayer, topItem, 'BEFORE_BASE_BREAKS', true);
+        if (queue.length > 0) {
+          state.pendingReaction = {
+            kind: 'BEFORE_BASE_BREAKS',
+            baseSlot: breakingBase.slot,
+            sourceIdx: state.turnPlayer,
+            stack: [topItem],
+            respondersQueue: queue
+          };
+          state.phase = 'REACTION';
+          return;
         }
+        executeBreakBase(state, breakingBase.slot, rng);
       }
-      break;
+      continue;
     }
-    case 'DET_BURN_2': {
-      for (const r of rivals) applyDamage(state, r.idx, 2 + riftBurn, crownIdx);
-      break;
-    }
-    case 'DET_ABSENT_HEAL': {
-      for (const r of rivals) applyDamage(state, r.idx, riftBurn, crownIdx);
-      const alive = livingPlayers(state).sort((a, b) => a.hp - b.hp);
-      if (alive.length) healPlayer(state, alive[0].idx, 2);
-      break;
-    }
-    case 'DET_HAND_BURN': {
-      for (const r of rivals) applyDamage(state, r.idx, riftBurn, crownIdx);
-      if (crownIdx >= 0 && !state.players[crownIdx].eliminated) {
-        drawFromSharedDeck(state, crownIdx, 1, rng);
-      }
-      break;
-    }
-    case 'DET_BURN_ALL_2': {
-      for (const pl of everyone) applyDamage(state, pl.idx, 2 + riftBurn, crownIdx);
-      break;
-    }
-    case 'DET_WIPE_WEAK': {
-      for (const r of rivals) {
-        applyDamage(state, r.idx, riftBurn, crownIdx);
-        if (!r.eliminated) {
-          const idx = r.crew.findIndex(c => !c.isBoss);
-          if (idx >= 0) removeCrewFromPlay(state, r.idx, idx);
-        }
-      }
-      break;
-    }
-    case 'DET_BOUNCE_CREW': {
-      for (const r of rivals) {
-        applyDamage(state, r.idx, riftBurn, crownIdx);
-        if (!r.eliminated && r.crew.length > 0) {
-          removeCrewFromPlay(state, r.idx, 0, { returnToHand: true });
-        }
-      }
-      break;
-    }
-    case 'DET_CLEAR_CURSES': {
-      for (const pl of everyone) {
-        const count = pl.curses.length;
-        for (const cu of pl.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? pl.idx);
-        if (count > 0) applyDamage(state, pl.idx, count * 2, crownIdx);
-      }
-      for (const r of rivals) {
-        if (!r.eliminated) applyDamage(state, r.idx, riftBurn, crownIdx);
-      }
-      break;
-    }
-    case 'DET_SNIPE_3': {
-      const sorted = rivals.slice().sort((a, b) => b.hp - a.hp);
-      if (sorted[0]) applyDamage(state, sorted[0].idx, 3 + riftBurn, crownIdx);
-      for (const r of sorted.slice(1)) applyDamage(state, r.idx, riftBurn, crownIdx);
-      break;
-    }
-    case 'DET_PULL_CREW': {
-      for (const r of rivals) applyDamage(state, r.idx, riftBurn, crownIdx);
-      if (crownIdx >= 0 && !state.players[crownIdx].eliminated) healPlayer(state, crownIdx, 2);
-      break;
-    }
-    default: {
-      for (const r of rivals) applyDamage(state, r.idx, riftBurn, crownIdx);
-      break;
-    }
-  }
 
-  if (state.finished) return;
+    if (step.kind === 'AFTER_PLAY') {
+      const p = state.players[step.playerIdx];
+      if (!p || p.eliminated) {
+        advanceToNextTurn(state, rng);
+        return;
+      }
+      if (p.playedCrewThisTurn && p.playedNonCrewThisTurn) {
+        finishTurnDraw(state, p.idx, rng);
+        return;
+      }
+      state.phase = 'PLAY';
+      return;
+    }
 
-  state.sectorDiscard.push(sec);
-  if (state.sectorDeck.length === 0 && state.sectorDiscard.length > 0) {
-    state.sectorDeck = shuffle(state.sectorDiscard, rng);
-    state.sectorDiscard = [];
-  }
-  if (state.sectorDeck.length > 0) {
-    state.currentSector = state.sectorDeck.shift();
-    state.log.push(`  [NEW SECTOR] ${state.currentSector.name} (Heat Limit: ${state.currentSector.heatLimit})`);
+    if (step.kind === 'START_TURN_CONTINUE') {
+      const p = state.players[step.playerIdx];
+      if (!p || p.eliminated) {
+        advanceToNextTurn(state, rng);
+        return;
+      }
+      state.phase = 'PLAY';
+      return;
+    }
   }
 }
 
@@ -450,10 +1076,11 @@ export function createGameState({
   const fMap = new Map(factionsData.map(f => [f.id, f]));
   let seq = 1;
 
-  let sectorPool = sectorsData.filter(s => pack === 'MIXED' || s.pack === pack);
-  if (sectorPool.length < 3) sectorPool = sectorsData.slice();
-  sectorPool = shuffle(sectorPool.map(s => structuredClone(s)), rng);
-  const currentSector = sectorPool.shift();
+  let basePool = sectorsData.filter(s => pack === 'MIXED' || s.pack === pack);
+  if (basePool.length < 4) basePool = sectorsData.slice();
+  basePool = shuffle(basePool.map(s => structuredClone(s)), rng);
+  const base0 = { ...basePool.shift(), slot: 0, crews: [] };
+  const base1 = { ...basePool.shift(), slot: 1, crews: [] };
 
   const sharedDeck = [];
   for (const sc of sharedCardsData) {
@@ -482,20 +1109,21 @@ export function createGameState({
       hp: Math.min(CORE_RULES.hp.max, Math.max(1, CORE_RULES.hp.starting + hpDelta)),
       eliminated: false,
       hand: [],
-      crew: [],
-      boosts: [],
+      upgrades: [],
       curses: [],
       factionDeck: shuffle(fDeck, rng),
       factionDiscard: [],
-      tempStrikeBonus: 0,
+      playedCrewThisTurn: false,
+      playedNonCrewThisTurn: false,
       tempCurseIgnoreUsed: false,
-      catsStrikeTriggered: false,
+      f01KnockTriggered: false,
       vhsStaticTriggered: false,
+      s01CurseUsed: false,
       whiskersUsed: false,
       stats: {
         damageDealt: 0,
         healingDone: 0,
-        strikesMade: 0,
+        basesWon: 0,
         nopesPlayed: 0,
         cardsPlayed: [],
         eliminationsScored: 0
@@ -508,20 +1136,20 @@ export function createGameState({
     round: 1,
     turnPlayer: 0,
     phase: 'START_TURN',
-    crownHolder: -1,
-    currentSector,
-    sectorHeat: 0,
-    sectorDeck: sectorPool,
-    sectorDiscard: [],
+    bases: [base0, base1],
+    baseDeck: basePool,
+    baseDiscard: [],
     sharedDeck: shuffledShared,
     sharedDiscard: [],
-    detonations: 0,
+    baseBreaks: 0,
+    lastBrokenBaseName: '',
     totalNopes: 0,
     totalActions: 0,
     cardSeq: seq,
     finished: false,
     winnerIdx: -1,
     pendingReaction: null,
+    pendingQueue: [],
     players,
     log: []
   };
@@ -534,7 +1162,7 @@ export function createGameState({
     drawFromSharedDeck(state, idx, shCount, rng);
   });
 
-  state.log.push(`=== RIFT RAGE V2 START (${players.map(p => p.faction.tag).join(' vs ')}) | Sector: ${currentSector.name} ===`);
+  state.log.push(`=== RIFT RAGE V3 START (${players.map(p => p.faction.tag).join(' vs ')}) | Bases: ${base0.name} & ${base1.name} ===`);
   return { state, rng };
 }
 
@@ -545,32 +1173,33 @@ export function startTurn(state, rng) {
     state.turnPlayer = nextLivingIdx(state, state.turnPlayer);
     p = state.players[state.turnPlayer];
   }
-  p.tempStrikeBonus = 0;
+  p.playedCrewThisTurn = false;
+  p.playedNonCrewThisTurn = false;
   p.tempCurseIgnoreUsed = false;
-  p.catsStrikeTriggered = false;
+  p.f01KnockTriggered = false;
   p.vhsStaticTriggered = false;
+  p.s01CurseUsed = false;
 
   // Sudden-death Rift escalation if exceeding safety cap
   if (state.round > (CORE_RULES.safety?.maxRoundsSafetyCap || 30)) {
-    for (const lp of livingPlayers(state)) applyDamage(state, lp.idx, 3, -1);
+    for (const lp of livingPlayers(state)) applyDamageImmediate(state, lp.idx, 3, -1);
     if (checkGameEnd(state)) return;
   }
 
-  // 1. Trigger Boosts on active player's board
-  for (const b of p.boosts.slice()) {
-    if (b.effect === 'BOOST_HEAL_2') healPlayer(state, p.idx, 2);
-    else if (b.effect === 'BOOST_HEAL_1_PWR_1' || b.effect === 'BOOST_HEAL_1_PWR_2') healPlayer(state, p.idx, 1);
-    else if (b.effect === 'BOOST_HEAT_1_PWR_1') addHeat(state, 1, p.idx, rng);
+  // 1. Trigger Player Upgrades
+  for (const u of p.upgrades.slice()) {
+    if (u.effect === 'UPG_PLAYER_HEAL_1' || u.effect === 'UPG_HEAL_1') {
+      healPlayer(state, p.idx, 1);
+    }
   }
-  if (state.finished) return;
 
-  // 2. Trigger Curses on active player's board
+  // 2. Trigger Enemy Curses on Player & Crew
   for (const cu of p.curses.slice()) {
     if (p.eliminated) break;
-    if (cu.effect === 'CURSE_BURN_1' || cu.effect === 'CURSE_BURN_1_ATK_1' || cu.effect === 'CURSE_FEAST') {
-      applyDamage(state, p.idx, 1, cu.ownerFactionIdx ?? -1, { isCurse: true });
+    if (cu.effect === 'CURSE_PLAYER_BURN_1') {
+      queueDamage(state, p.idx, 1, cu.ownerFactionIdx ?? -1, { isCurse: true });
     } else if (cu.effect === 'CURSE_POTATO_2') {
-      applyDamage(state, p.idx, 2, cu.ownerFactionIdx ?? -1, { isCurse: true });
+      queueDamage(state, p.idx, 2, cu.ownerFactionIdx ?? -1, { isCurse: true });
       const ci = p.curses.indexOf(cu);
       if (ci >= 0) {
         p.curses.splice(ci, 1);
@@ -579,60 +1208,39 @@ export function startTurn(state, rng) {
     }
   }
 
-  if (p.eliminated || state.finished) {
-    if (!checkGameEnd(state)) advanceToNextTurn(state, rng);
-    return;
-  }
-
-  // 3. Crown Holder Perk + +1 Heat Ring
-  const crownIdx = updateCrownHolder(state);
-  if (crownIdx === p.idx) {
-    const sec = state.currentSector;
-    state.log.push(`  [CROWN] ${p.faction.tag} triggers ${sec.name} (${sec.crownPerkLabel})`);
-    switch (sec.crownPerk) {
-      case 'CROWN_DRAIN_1':
-        for (const r of livingPlayers(state)) if (r.idx !== p.idx) applyDamage(state, r.idx, 1, p.idx);
-        break;
-      case 'CROWN_HEAL_1':
-        healPlayer(state, p.idx, 1);
-        if (sec.id === 'S10') drawFromSharedDeck(state, p.idx, 1, rng);
-        break;
-      case 'CROWN_HEAL_2':
-        healPlayer(state, p.idx, 2);
-        break;
-      case 'CROWN_DRAW_1':
-        drawFromSharedDeck(state, p.idx, 1, rng);
-        break;
-      case 'CROWN_STRIKE_2':
-        p.tempStrikeBonus += 2;
-        break;
-      case 'CROWN_STRIKE_1':
-        p.tempStrikeBonus += 1;
-        healPlayer(state, p.idx, 1);
-        break;
-      case 'CROWN_PURGE_1':
-        if (p.curses.length > 0) {
-          const [removed] = p.curses.splice(0, 1);
-          discardCardToPile(state, removed, removed.ownerFactionIdx ?? p.idx);
+  for (const base of state.bases) {
+    for (const ce of base.crews) {
+      if (ce.ownerIdx !== p.idx || p.eliminated) continue;
+      for (const cu of ce.curses) {
+        if (cu.effect === 'CURSE_CREW_2_BURN_1' || cu.effect === 'CURSE_CREW_1_BURN_1' || cu.effect === 'CURSE_CREW_3_BURN_1') {
+          queueDamage(state, p.idx, 1, cu.ownerFactionIdx ?? -1, { isCurse: true });
         }
-        break;
-      case 'CROWN_SNIPE_2': {
-        const top = livingPlayers(state).filter(r => r.idx !== p.idx).sort((a, b) => b.hp - a.hp)[0];
-        if (top) applyDamage(state, top.idx, 2, p.idx);
-        break;
       }
     }
-    if (!state.finished && !p.eliminated) {
-      addHeat(state, CORE_RULES.hardware.heatRingHeight || 1, p.idx, rng);
+  }
+
+  // 3. Base Control: for each Active Base player strictly controls (F06 wins ties), deal 1 HP to all living rivals + Base Ongoing leader perk
+  for (const base of state.bases) {
+    if (p.eliminated || state.finished) break;
+    const leaderIdx = getBaseLeader(state, base.slot);
+    if (leaderIdx === p.idx) {
+      state.log.push(`  [BASE CONTROL] ${p.faction.tag} controls ${base.name} (1 HP to rivals)`);
+      for (const r of livingPlayers(state)) {
+        if (r.idx !== p.idx) queueDamage(state, r.idx, 1, p.idx);
+      }
+      if (base.effectType === 'ONGOING') {
+        if (base.effect === 'BASE_LEADER_HEAL_1') healPlayer(state, p.idx, 1);
+        else if (base.effect === 'BASE_LEADER_DRAW_1') drawFromSharedDeck(state, p.idx, 1, rng);
+        else if (base.effect === 'BASE_LEADER_PING_1') {
+          const top = livingPlayers(state).filter(r => r.idx !== p.idx).sort((a, b) => b.hp - a.hp)[0];
+          if (top) queueDamage(state, top.idx, 1, p.idx);
+        }
+      }
     }
   }
 
-  if (p.eliminated || state.finished) {
-    if (!checkGameEnd(state)) advanceToNextTurn(state, rng);
-    return;
-  }
-
-  state.phase = 'PLAY';
+  state.pendingQueue.push({ kind: 'START_TURN_CONTINUE', playerIdx: p.idx });
+  processQueue(state, rng);
 }
 
 export function advanceToNextTurn(state, rng) {
@@ -658,32 +1266,15 @@ function finishTurnDraw(state, pIdx, rng) {
   advanceToNextTurn(state, rng);
 }
 
-function getCardTargetKind(card) {
+function getActionTargetKind(card) {
   if (!card) return 'NONE';
-  if (card.type === 'Curse') return 'RIVAL';
   if (card.type === 'Action') {
-    const singleTarget = [
-      'CAT_ZOOMIES', 'VHS_REWIND', 'TRASH_CONFISCATE', 'TRASH_DUMPSTER',
-      'PIGEON_SPLASH', 'ACT_AUDIT_HELL', 'ACT_TAKEOVER', 'ACT_BURN_3'
-    ];
-    if (singleTarget.includes(card.effect)) return 'RIVAL';
+    const rivalTarget = ['JANUSZ_ZARZAD', 'BABCIA_GUILT', 'TRASH_CONFISCATE', 'TRASH_DUMPSTER', 'PIGEON_SPLASH', 'ACT_AUDIT_HELL', 'ACT_BURN_3'];
+    if (rivalTarget.includes(card.effect)) return 'RIVAL';
+    const crewTarget = ['VHS_REWIND', 'ACT_YEET', 'ACT_TAKEOVER'];
+    if (crewTarget.includes(card.effect)) return 'RIVAL_CREW';
   }
   return 'NONE';
-}
-
-function canInstantReactTo(card, topStackItem, responderIdx) {
-  if (!card || card.type !== 'Instant' || !topStackItem) return false;
-  if (topStackItem.card?.uncancellable) return false;
-  const r = card.reactsTo || 'ANY';
-  if (r === 'ANY') return true;
-  if (r === 'STRIKE') return topStackItem.kind === 'STRIKE' && topStackItem.targetIdx === responderIdx;
-  if (r === 'CARD') return topStackItem.kind === 'PLAY_CARD' || topStackItem.kind === 'INSTANT';
-  if (r === 'STRIKE_OR_TARGET') {
-    if (topStackItem.kind === 'STRIKE') return topStackItem.targetIdx === responderIdx;
-    if (topStackItem.kind === 'PLAY_CARD') return topStackItem.targetIdx === responderIdx;
-    return false;
-  }
-  return false;
 }
 
 export function getLegalActions(state, pIdx) {
@@ -696,23 +1287,95 @@ export function getLegalActions(state, pIdx) {
     if (pr.respondersQueue[0] !== pIdx) return [];
     const top = pr.stack[pr.stack.length - 1];
     const actions = [{ type: 'PASS_REACTION', label: 'Pass (Do not react)' }];
-    const rivals = livingPlayers(state).filter(r => r.idx !== pIdx && r.idx !== top.playerIdx);
+    const rivals = livingPlayers(state).filter(r => r.idx !== pIdx);
+
     p.hand.forEach((c, hi) => {
-      if (!canInstantReactTo(c, top, pIdx)) return;
-      if (c.effect === 'INST_DEFLECT' || c.effect === 'INST_DEFLECT_HEAL1') {
-        for (const r of rivals) {
+      if (!canSpecialReactTo(c, top, pr.kind, pIdx)) return;
+
+      if (c.effect === 'SPEC_HIJACK') {
+        const rootCard = top.card;
+        const tKind = getActionTargetKind(rootCard);
+        if (tKind === 'RIVAL') {
+          for (const r of rivals) {
+            actions.push({
+              type: 'PLAY_SPECIAL', handIdx: hi, cardId: c.id, cardName: c.name, redirectTargetIdx: r.idx,
+              label: `${c.name} -> Hijack ${rootCard.name} onto ${r.faction.tag}`
+            });
+          }
+        } else if (tKind === 'RIVAL_CREW') {
+          let added = false;
+          for (const b of state.bases) {
+            for (const ce of b.crews) {
+              if (ce.ownerIdx === pIdx) continue;
+              if (rootCard.effect === 'ACT_TAKEOVER' && ce.card.isBoss) continue;
+              added = true;
+              actions.push({
+                type: 'PLAY_SPECIAL', handIdx: hi, cardId: c.id, cardName: c.name,
+                redirectTargetIdx: ce.ownerIdx, redirectBaseIdx: b.slot, redirectCrewUid: ce.uid,
+                label: `${c.name} -> Hijack ${rootCard.name} onto ${ce.card.name}`
+              });
+            }
+          }
+          if (!added) {
+            for (const r of rivals) {
+              actions.push({
+                type: 'PLAY_SPECIAL', handIdx: hi, cardId: c.id, cardName: c.name, redirectTargetIdx: r.idx,
+                label: `${c.name} -> Hijack ${rootCard.name} onto ${r.faction.tag}`
+              });
+            }
+          }
+        } else {
           actions.push({
-            type: 'PLAY_INSTANT', handIdx: hi, cardId: c.id, cardName: c.name, redirectTargetIdx: r.idx,
-            label: `${c.name} -> Redirect to ${r.faction.tag}`
+            type: 'PLAY_SPECIAL', handIdx: hi, cardId: c.id, cardName: c.name, redirectTargetIdx: -1,
+            label: `${c.name} -> Hijack ${rootCard.name} for yourself!`
           });
+        }
+      } else if (c.effect === 'SPEC_VHS_FREEZE') {
+        const base = state.bases[pr.baseSlot];
+        for (const ce of (base?.crews || [])) {
+          if (ce.ownerIdx !== pIdx) {
+            actions.push({
+              type: 'PLAY_SPECIAL', handIdx: hi, cardId: c.id, cardName: c.name,
+              targetBaseIdx: pr.baseSlot, targetCrewUid: ce.uid, targetIdx: ce.ownerIdx,
+              label: `${c.name} -> Bounce ${ce.card.name} (${state.players[ce.ownerIdx].faction.tag}) & draw 1`
+            });
+          }
+        }
+      } else if (c.effect === 'SPEC_CAT_ZOOMIES') {
+        const otherSlot = pr.baseSlot === 0 ? 1 : 0;
+        const otherCrews = state.bases[otherSlot]?.crews.filter(ce => ce.ownerIdx === pIdx) || [];
+        const hereCrews = state.bases[pr.baseSlot]?.crews.filter(ce => ce.ownerIdx === pIdx) || [];
+        for (const ce of otherCrews) {
+          actions.push({
+            type: 'PLAY_SPECIAL', handIdx: hi, cardId: c.id, cardName: c.name,
+            targetBaseIdx: pr.baseSlot, targetCrewUid: ce.uid, fromBaseIdx: otherSlot,
+            label: `${c.name} -> Move ${ce.card.name} here (+2 PWR)`
+          });
+        }
+        if (otherCrews.length === 0) {
+          for (const ce of hereCrews) {
+            actions.push({
+              type: 'PLAY_SPECIAL', handIdx: hi, cardId: c.id, cardName: c.name,
+              targetBaseIdx: pr.baseSlot, targetCrewUid: ce.uid, fromBaseIdx: pr.baseSlot,
+              label: `${c.name} -> Boost ${ce.card.name} (+2 PWR)`
+            });
+          }
+          if (hereCrews.length === 0) {
+            actions.push({
+              type: 'PLAY_SPECIAL', handIdx: hi, cardId: c.id, cardName: c.name,
+              targetBaseIdx: pr.baseSlot,
+              label: `${c.name} -> Deploy 2-PWR Zoomies surge here`
+            });
+          }
         }
       } else {
         actions.push({
-          type: 'PLAY_INSTANT', handIdx: hi, cardId: c.id, cardName: c.name,
+          type: 'PLAY_SPECIAL', handIdx: hi, cardId: c.id, cardName: c.name,
           label: `${c.name}: ${c.rules}`
         });
       }
     });
+
     return actions;
   }
 
@@ -725,369 +1388,266 @@ export function getLegalActions(state, pIdx) {
     }));
   }
 
-  if (state.phase === 'STRIKE') {
-    const pwr = getPlayerStrikePower(state, pIdx);
-    const r1Skip = state.round === 1 && pIdx === 0 && CORE_RULES.seatEquity?.seat1SkipRound1Strike;
-    const actions = [];
-    if (pwr > 0 && !r1Skip) {
-      for (const r of livingPlayers(state)) {
-        if (r.idx === pIdx) continue;
-        actions.push({
-          type: 'STRIKE', targetIdx: r.idx, power: pwr,
-          label: `Strike ${r.faction.tag} (${r.hp} HP) for ${pwr} PWR`
-        });
-      }
-    }
-    actions.push({ type: 'SKIP_STRIKE', label: r1Skip ? 'Skip Strike (Seat 1 Round 1 Equity)' : 'Skip Strike' });
-    return actions;
-  }
-
   if (state.phase === 'PLAY') {
-    const actions = [{ type: 'PASS_DRAW', label: 'Pass & Draw +1 Shared card' }];
+    const actions = [];
     const rivals = livingPlayers(state).filter(r => r.idx !== pIdx);
+
+    if (!p.playedCrewThisTurn && !p.playedNonCrewThisTurn) {
+      actions.push({ type: 'PASS_DRAW', label: 'Pass Play Phase & Draw +1 Nice & Nasty' });
+    } else {
+      actions.push({ type: 'END_PLAY', label: 'End Play Phase & Draw 2' });
+    }
+
     p.hand.forEach((c, hi) => {
-      if (c.type === 'Instant') return;
-      const tKind = getCardTargetKind(c);
+      if (c.type === 'Special') return;
+
+      if (c.type === 'Crew') {
+        if (p.playedCrewThisTurn) return;
+        for (const base of state.bases) {
+          actions.push({
+            type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name,
+            targetBaseIdx: base.slot, targetIdx: -1,
+            label: `Deploy ${c.name} (${c.power ?? c.atk ?? 0} PWR) -> ${base.name}`
+          });
+        }
+        return;
+      }
+
+      if (p.playedNonCrewThisTurn) return;
+
+      if (c.type === 'Upgrade') {
+        if (c.attachTarget === 'CREW') {
+          for (const b of state.bases) {
+            for (const ce of b.crews) {
+              if (ce.ownerIdx === pIdx) {
+                actions.push({
+                  type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name,
+                  targetIdx: pIdx, targetBaseIdx: b.slot, targetCrewUid: ce.uid,
+                  label: `Attach ${c.name} [Upgrade] -> ${ce.card.name} (${b.name})`
+                });
+              }
+            }
+          }
+        } else {
+          actions.push({
+            type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name,
+            targetIdx: pIdx,
+            label: `Equip ${c.name} [Upgrade]`
+          });
+        }
+        return;
+      }
+
+      if (c.type === 'Curse') {
+        if (c.attachTarget === 'CREW') {
+          for (const b of state.bases) {
+            for (const ce of b.crews) {
+              if (ce.ownerIdx !== pIdx) {
+                actions.push({
+                  type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name,
+                  targetIdx: ce.ownerIdx, targetBaseIdx: b.slot, targetCrewUid: ce.uid,
+                  label: `Curse ${ce.card.name} (${state.players[ce.ownerIdx].faction.tag}) with ${c.name}`
+                });
+              }
+            }
+          }
+        } else {
+          for (const r of rivals) {
+            if (r.curses.length >= CORE_RULES.board.maxCursesPerPlayer && rivals.some(x => x.curses.length < CORE_RULES.board.maxCursesPerPlayer)) {
+              continue;
+            }
+            actions.push({
+              type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name,
+              targetIdx: r.idx,
+              label: `Curse ${r.faction.tag} with ${c.name}`
+            });
+          }
+        }
+        return;
+      }
+
+      // Action
+      const tKind = getActionTargetKind(c);
       if (tKind === 'RIVAL') {
         for (const r of rivals) {
-          if (c.type === 'Curse' && r.curses.length >= CORE_RULES.board.maxCursesPerPlayer && rivals.some(x => x.curses.length < CORE_RULES.board.maxCursesPerPlayer)) {
-            continue;
-          }
           actions.push({
-            type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name, targetIdx: r.idx,
-            label: `Play ${c.name} [${c.type}] -> ${r.faction.tag}`
+            type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name,
+            targetIdx: r.idx,
+            label: `Play ${c.name} [Action] -> ${r.faction.tag}`
           });
+        }
+      } else if (tKind === 'RIVAL_CREW') {
+        let added = false;
+        for (const b of state.bases) {
+          for (const ce of b.crews) {
+            if (ce.ownerIdx === pIdx) continue;
+            if (c.effect === 'ACT_TAKEOVER' && ce.card.isBoss) continue;
+            added = true;
+            actions.push({
+              type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name,
+              targetIdx: ce.ownerIdx, targetBaseIdx: b.slot, targetCrewUid: ce.uid,
+              label: `Play ${c.name} [Action] -> ${ce.card.name} (${state.players[ce.ownerIdx].faction.tag})`
+            });
+          }
+        }
+        if (!added && c.effect !== 'ACT_YEET') {
+          for (const r of rivals) {
+            actions.push({
+              type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name,
+              targetIdx: r.idx,
+              label: `Play ${c.name} [Action] -> ${r.faction.tag}`
+            });
+          }
         }
       } else {
         actions.push({
-          type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name, targetIdx: -1,
-          label: `Play ${c.name} [${c.type}]`
+          type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name,
+          targetIdx: -1,
+          label: `Play ${c.name} [Action]`
         });
       }
     });
+
     return actions;
   }
 
   return [];
 }
 
-function buildRespondersQueue(state, excludeIdx) {
-  const queue = [];
-  const n = state.players.length;
-  for (let step = 1; step < n; step++) {
-    const idx = (excludeIdx + step) % n;
-    if (!state.players[idx].eliminated) queue.push(idx);
-  }
-  return queue;
-}
-
-function resolvePlayedCardEffect(state, pIdx, card, targetIdx, rng) {
-  const p = state.players[pIdx];
-  if (p.eliminated) {
-    discardCardToPile(state, card, pIdx);
-    return;
-  }
-  const rivals = livingPlayers(state).filter(r => r.idx !== pIdx);
-  const fallbackTarget = (targetIdx >= 0 && state.players[targetIdx] && !state.players[targetIdx].eliminated)
-    ? state.players[targetIdx]
-    : rivals[0];
-
-  if (card.type === 'Crew') {
-    if (p.crew.length >= CORE_RULES.board.maxCrew) {
-      const dropIdx = p.crew.findIndex(c => !c.isBoss);
-      removeCrewFromPlay(state, pIdx, dropIdx >= 0 ? dropIdx : 0);
-    }
-    p.crew.push(card);
-    state.log.push(`  [CREW] ${p.faction.tag} deploys ${card.name} (ATK ${card.atk})`);
-
-    if (card.isBoss) {
-      for (const r of rivals) {
-        if (r.faction.id === 'F02') {
-          const h = healPlayer(state, r.idx, 2);
-          if (h > 0) state.log.push(`  [Cebula Deal] ${r.faction.tag} heals +${h} HP!`);
-        }
-      }
-    }
-
-    switch (card.effect) {
-      case 'JANUSZ_PASSAT':
-        addHeat(state, 1, pIdx, rng);
-        break;
-      case 'BABCIA_JADZIA':
-        healPlayer(state, pIdx, 2);
-        break;
-      case 'TRASH_AUDITOR':
-        for (const r of rivals) applyDamage(state, r.idx, 1, pIdx);
-        break;
-      case 'PIGEON_DON': {
-        const synBoost = { id: 'SYN_DON_RISER', name: 'Don Power Riser', type: 'Boost', boostPower: 2, effect: 'BOOST_PWR_2', synthetic: true };
-        if (p.boosts.length >= CORE_RULES.board.maxBoosts) {
-          const [old] = p.boosts.splice(0, 1);
-          discardCardToPile(state, old, pIdx);
-        }
-        p.boosts.push(synBoost);
-        break;
-      }
-      case 'CREW_DRAW_1':
-        drawFromSharedDeck(state, pIdx, 1, rng);
-        break;
-      case 'CREW_HEAL_2':
-        healPlayer(state, pIdx, 2);
-        break;
-      case 'CREW_HEAT_1':
-        addHeat(state, 1, pIdx, rng);
-        break;
-      case 'CREW_PING_CROWN': {
-        const ch = updateCrownHolder(state);
-        if (ch >= 0 && ch !== pIdx) applyDamage(state, ch, 1, pIdx);
-        break;
-      }
-    }
-    updateCrownHolder(state);
-    return;
-  }
-
-  if (card.type === 'Boost') {
-    if (p.boosts.length >= CORE_RULES.board.maxBoosts) {
-      const [old] = p.boosts.splice(0, 1);
-      discardCardToPile(state, old, pIdx);
-    }
-    p.boosts.push(card);
-    state.log.push(`  [BOOST] ${p.faction.tag} equips ${card.name}`);
-    if (card.effect === 'CAT_FITS') healPlayer(state, pIdx, 2);
-    if (card.effect === 'BOOST_PWR_2_ONPLAY_HEAL1') healPlayer(state, pIdx, 1);
-    updateCrownHolder(state);
-    return;
-  }
-
-  if (card.type === 'Curse') {
-    if (fallbackTarget) {
-      attachCurseToPlayer(state, fallbackTarget.idx, card, pIdx);
-      state.log.push(`  [CURSE] ${p.faction.tag} curses ${fallbackTarget.faction.tag} with ${card.name}`);
-    } else {
-      discardCardToPile(state, card, pIdx);
-    }
-    return;
-  }
-
-  // Action cards
-  state.log.push(`  [ACTION] ${p.faction.tag} resolves ${card.name}`);
-  switch (card.effect) {
-    case 'CAT_ZOOMIES':
-      if (fallbackTarget) applyDamage(state, fallbackTarget.idx, 3, pIdx);
-      addHeat(state, 1, pIdx, rng);
-      if (!p.eliminated) drawFromSharedDeck(state, pIdx, 1, rng);
-      break;
-    case 'JANUSZ_ZARZAD': {
-      const crownIdx = updateCrownHolder(state);
-      const leader = (crownIdx >= 0 && crownIdx !== pIdx)
-        ? state.players[crownIdx]
-        : rivals.slice().sort((a, b) => b.hp - a.hp)[0];
-      if (leader && leader.boosts.length > 0) {
-        const [stolen] = leader.boosts.splice(0, 1);
-        if (p.boosts.length >= CORE_RULES.board.maxBoosts) {
-          const [old] = p.boosts.splice(0, 1);
-          discardCardToPile(state, old, pIdx);
-        }
-        p.boosts.push(stolen);
-      } else if (leader) {
-        applyDamage(state, leader.idx, 2, pIdx);
-      }
-      if (!p.eliminated) healPlayer(state, pIdx, 2);
-      break;
-    }
-    case 'BABCIA_GUILT': {
-      healPlayer(state, pIdx, 2);
-      const top = rivals.slice().sort((a, b) => b.hp - a.hp)[0];
-      if (top) applyDamage(state, top.idx, 3, pIdx);
-      break;
-    }
-    case 'VHS_LATEFEE': {
-      const sorted = rivals.slice().sort((a, b) => a.curses.length - b.curses.length || b.hp - a.hp).slice(0, 2);
-      for (const r of sorted) {
-        attachCurseToPlayer(state, r.idx, { id: 'SYN_STATIC', name: 'Static Curse', type: 'Curse', effect: 'CURSE_BURN_1', synthetic: true }, pIdx);
-      }
-      addHeat(state, 1, pIdx, rng);
-      break;
-    }
-    case 'VHS_REWIND': {
-      if (fallbackTarget) {
-        if (fallbackTarget.crew.length > 0) {
-          removeCrewFromPlay(state, fallbackTarget.idx, 0, { returnToHand: true });
-        } else if (fallbackTarget.boosts.length > 0) {
-          const [b] = fallbackTarget.boosts.splice(0, 1);
-          fallbackTarget.hand.push(b);
-        }
-        applyDamage(state, fallbackTarget.idx, 3, pIdx);
-      }
-      break;
-    }
-    case 'TRASH_CONFISCATE': {
-      if (fallbackTarget) {
-        if (fallbackTarget.boosts.length > 0) {
-          const [b] = fallbackTarget.boosts.splice(0, 1);
-          if (p.boosts.length >= CORE_RULES.board.maxBoosts) {
-            const [old] = p.boosts.splice(0, 1);
-            discardCardToPile(state, old, pIdx);
-          }
-          p.boosts.push(b);
-        } else {
-          const ci = fallbackTarget.crew.findIndex(c => !c.isBoss);
-          if (ci >= 0) removeCrewFromPlay(state, fallbackTarget.idx, ci, { stolenByIdx: pIdx });
-          else applyDamage(state, fallbackTarget.idx, 3, pIdx);
-        }
-      }
-      break;
-    }
-    case 'TRASH_DUMPSTER': {
-      if (fallbackTarget) applyDamage(state, fallbackTarget.idx, 2, pIdx);
-      for (const r of rivals) {
-        if (!fallbackTarget || r.idx !== fallbackTarget.idx) applyDamage(state, r.idx, 1, pIdx);
-      }
-      break;
-    }
-    case 'PIGEON_SPLASH': {
-      if (fallbackTarget) {
-        applyDamage(state, fallbackTarget.idx, 2, pIdx);
-        if (!fallbackTarget.eliminated) {
-          attachCurseToPlayer(state, fallbackTarget.idx, { id: 'SYN_SPLASH', name: 'Windshield Curse', type: 'Curse', effect: 'CURSE_BURN_1', synthetic: true }, pIdx);
-        }
-      }
-      break;
-    }
-    case 'DRAW2_HEAL2':
-      drawFromSharedDeck(state, pIdx, 2, rng);
-      healPlayer(state, pIdx, 2);
-      break;
-    case 'ACT_MELTDOWN':
-      for (const r of rivals) applyDamage(state, r.idx, 3, pIdx);
-      addHeat(state, 1, pIdx, rng);
-      break;
-    case 'ACT_AUDIT_HELL':
-      if (fallbackTarget) {
-        if (fallbackTarget.boosts.length > 0) {
-          const [b] = fallbackTarget.boosts.splice(0, 1);
-          if (p.boosts.length >= CORE_RULES.board.maxBoosts) {
-            const [old] = p.boosts.splice(0, 1);
-            discardCardToPile(state, old, pIdx);
-          }
-          p.boosts.push(b);
-        }
-        applyDamage(state, fallbackTarget.idx, 3, pIdx);
-      }
-      break;
-    case 'ACT_TAKEOVER':
-      if (fallbackTarget) {
-        const ci = fallbackTarget.crew.findIndex(c => !c.isBoss);
-        if (ci >= 0) removeCrewFromPlay(state, fallbackTarget.idx, ci, { stolenByIdx: pIdx });
-        else applyDamage(state, fallbackTarget.idx, 2, pIdx);
-      }
-      break;
-    case 'ACT_PURGE_HEAL2':
-      for (const cu of p.curses.splice(0)) discardCardToPile(state, cu, cu.ownerFactionIdx ?? pIdx);
-      healPlayer(state, pIdx, 2);
-      break;
-    case 'ACT_BURN_3':
-      if (fallbackTarget) applyDamage(state, fallbackTarget.idx, 3, pIdx);
-      break;
-  }
-
-  discardCardToPile(state, card, pIdx);
-  updateCrownHolder(state);
-}
-
-function resolveStrikeEffect(state, attackerIdx, targetIdx, rng) {
-  const attacker = state.players[attackerIdx];
-  const target = state.players[targetIdx];
-  if (!attacker || attacker.eliminated || !target || target.eliminated) return;
-
-  let pwr = getPlayerStrikePower(state, attackerIdx);
-  const crownIdx = updateCrownHolder(state);
-  if (attacker.faction.id === 'F02' && targetIdx === crownIdx) pwr += 1;
-
-  attacker.stats.strikesMade++;
-  state.log.push(`  [STRIKE] ${attacker.faction.tag} strikes ${target.faction.tag} for ${pwr} HP!`);
-  applyDamage(state, targetIdx, pwr, attackerIdx, { isStrike: true });
-
-  if (!attacker.eliminated && !state.finished && attacker.faction.id === 'F01' && !attacker.catsStrikeTriggered) {
-    attacker.catsStrikeTriggered = true;
-    if (!target.eliminated && target.boosts.length > 0) {
-      const [b] = target.boosts.splice(0, 1);
-      discardCardToPile(state, b, targetIdx);
-      state.log.push(`  [Knock It Off] ${attacker.faction.tag} knocks ${b.name} off ${target.faction.tag}'s table!`);
-    } else if (!target.eliminated) {
-      applyDamage(state, targetIdx, 1, attackerIdx);
-    }
-    if (!state.finished) addHeat(state, 1, attackerIdx, rng);
-  }
-  updateCrownHolder(state);
-}
-
 export function resolveReactionStep(state, rng) {
   const pr = state.pendingReaction;
   if (!pr) return;
 
-  // LIFO stack resolution
+  // LIFO resolution for all Special items above stack[0]
   for (let i = pr.stack.length - 1; i >= 1; i--) {
     const item = pr.stack[i];
     const below = pr.stack[i - 1];
     if (!item.cancelled && item.card) {
       const eff = item.card.effect;
-      if (eff === 'INST_DEFLECT' || eff === 'INST_DEFLECT_HEAL1') {
-        if (item.targetIdx >= 0 && !state.players[item.targetIdx].eliminated) {
-          below.targetIdx = item.targetIdx;
-          state.log.push(`  [DEFLECT!] ${state.players[item.playerIdx].faction.tag} redirects to ${state.players[item.targetIdx].faction.tag}!`);
+      const actor = state.players[item.playerIdx];
+
+      if (eff === 'SPEC_HIJACK') {
+        if (below.kind === 'PLAY_CARD' && below.card?.type === 'Action') {
+          below.playerIdx = item.playerIdx;
+          if (item.targetIdx !== undefined) below.targetIdx = item.targetIdx;
+          if (item.targetBaseIdx !== undefined) below.targetBaseIdx = item.targetBaseIdx;
+          if (item.targetCrewUid !== undefined) below.targetCrewUid = item.targetCrewUid;
+          state.log.push(`  [HIJACK!] ${actor.faction.tag} hijacks ${below.card.name}!`);
         }
-        if (eff === 'INST_DEFLECT_HEAL1') healPlayer(state, item.playerIdx, 1);
-      } else {
+      } else if (eff === 'SPEC_CAT_ZOOMIES') {
+        const bSlot = item.targetBaseIdx ?? pr.baseSlot;
+        const targetBase = state.bases[bSlot];
+        if (targetBase && !actor.eliminated) {
+          let moved = false;
+          if (item.targetCrewUid && item.fromBaseIdx !== undefined) {
+            const fromBase = state.bases[item.fromBaseIdx];
+            const ci = fromBase ? fromBase.crews.findIndex(ce => ce.uid === item.targetCrewUid && ce.ownerIdx === item.playerIdx) : -1;
+            if (ci >= 0) {
+              const ce = fromBase.crews[ci];
+              if (item.fromBaseIdx !== bSlot) {
+                fromBase.crews.splice(ci, 1);
+                targetBase.crews.push(ce);
+              }
+              ce.tempPowerBonus = (ce.tempPowerBonus || 0) + 2;
+              moved = true;
+              state.log.push(`  [3 AM Zoomies] ${actor.faction.tag} surges ${ce.card.name} (+2 PWR) onto ${targetBase.name}!`);
+            }
+          }
+          if (!moved) {
+            const synCrew = { id: 'SYN_ZOOMIES', name: 'Zoomies Ambush', type: 'Crew', power: 2, atk: 2, effect: 'NONE', synthetic: true };
+            deployCrewToBase(state, item.playerIdx, synCrew, bSlot, rng);
+          }
+        }
+      } else if (eff === 'SPEC_VHS_FREEZE') {
+        const bSlot = item.targetBaseIdx ?? pr.baseSlot;
+        const base = state.bases[bSlot];
+        const ce = base?.crews.find(x => x.uid === item.targetCrewUid && x.ownerIdx !== item.playerIdx)
+          || base?.crews.find(x => x.ownerIdx !== item.playerIdx);
+        if (ce) {
+          const victimIdx = ce.ownerIdx;
+          discardCrewEntry(state, ce, bSlot, { returnToHand: true });
+          state.log.push(`  [Freeze Frame] ${actor.faction.tag} bounces ${ce.card.name} off ${base.name}!`);
+          applyDamageImmediate(state, victimIdx, 2, item.playerIdx);
+        }
+        if (!actor.eliminated) drawFromSharedDeck(state, item.playerIdx, 1, rng);
+      } else if (eff === 'SPEC_AMBUSH') {
+        const bSlot = pr.baseSlot;
+        const synCrew = { id: 'SYN_AMBUSH', name: 'Ambush Drop', type: 'Crew', power: 3, atk: 3, effect: 'NONE', synthetic: true };
+        deployCrewToBase(state, item.playerIdx, synCrew, bSlot, rng);
+      } else if (eff === 'SPEC_PREVENT_HEAL_2' || eff === 'SPEC_PREVENT_HEAL_1') {
         below.cancelled = true;
-        state.log.push(`  [${item.card.name}] ${state.players[item.playerIdx].faction.tag} cancels ${below.card ? below.card.name : 'Strike'}!`);
-        if (eff === 'INST_NOPE_HEAL1') healPlayer(state, item.playerIdx, 1);
-        else if (eff === 'INST_NOPE_HEAL2' || eff === 'INST_MEDKIT') healPlayer(state, item.playerIdx, 2);
-        else if (eff === 'INST_NOPE_HEAL1_DRAW1') {
-          healPlayer(state, item.playerIdx, 1);
-          drawFromSharedDeck(state, item.playerIdx, 1, rng);
+        const hAmt = eff === 'SPEC_PREVENT_HEAL_1' ? 1 : 2;
+        healPlayer(state, item.playerIdx, hAmt);
+        state.log.push(`  [${item.card.name}] ${actor.faction.tag} prevents ${below.amount} damage and heals ${hAmt} HP!`);
+      } else if (eff === 'SPEC_UNO_REVERSE') {
+        below.cancelled = true;
+        const reflectTarget = (below.playerIdx >= 0 && below.playerIdx !== item.playerIdx && !state.players[below.playerIdx]?.eliminated)
+          ? state.players[below.playerIdx]
+          : livingPlayers(state).filter(r => r.idx !== item.playerIdx).sort((a, b) => b.hp - a.hp)[0];
+        if (reflectTarget) {
+          state.log.push(`  [Uno Reverse!] ${actor.faction.tag} reflects ${below.amount} HP to ${reflectTarget.faction.tag}!`);
+          applyDamageImmediate(state, reflectTarget.idx, below.amount, item.playerIdx);
         }
-        else if (eff === 'INST_NOPE_BURN1') applyDamage(state, below.playerIdx, 1, item.playerIdx);
-        else if (eff === 'INST_NOPE_BURN2') applyDamage(state, below.playerIdx, 2, item.playerIdx);
-        else if (eff === 'INST_NOPE_BURN3') applyDamage(state, below.playerIdx, 3, item.playerIdx);
+      } else {
+        // Cancel / NOPE variants
+        below.cancelled = true;
+        state.log.push(`  [${item.card.name}] ${actor.faction.tag} cancels ${below.card ? below.card.name : below.kind}!`);
+        if (eff === 'SPEC_NOPE_BURN_2') {
+          applyDamageImmediate(state, below.playerIdx, 2, item.playerIdx);
+        } else if (eff === 'SPEC_NOPE_SHRED') {
+          let shredded = false;
+          const victim = state.players[below.playerIdx];
+          if (victim && !victim.eliminated && victim.upgrades.length > 0) {
+            const [u] = victim.upgrades.splice(0, 1);
+            discardCardToPile(state, u, victim.idx);
+            shredded = true;
+          } else if (victim && !victim.eliminated) {
+            for (const b of state.bases) {
+              const ce = b.crews.find(x => x.ownerIdx === victim.idx && x.upgrades.length > 0);
+              if (ce) {
+                const [u] = ce.upgrades.splice(0, 1);
+                discardCardToPile(state, u, victim.idx);
+                shredded = true;
+                break;
+              }
+            }
+          }
+          if (!shredded && victim && !victim.eliminated) {
+            applyDamageImmediate(state, victim.idx, 2, item.playerIdx);
+          }
+        }
       }
     }
     discardCardToPile(state, item.card, item.playerIdx);
   }
 
   const root = pr.stack[0];
+  const kind = pr.kind;
   state.pendingReaction = null;
 
-  if (!root.cancelled) {
-    if (root.kind === 'PLAY_CARD') {
-      resolvePlayedCardEffect(state, root.playerIdx, root.card, root.targetIdx, rng);
-    } else if (root.kind === 'STRIKE') {
-      resolveStrikeEffect(state, root.playerIdx, root.targetIdx, rng);
+  if (kind === 'PLAY_CARD') {
+    if (!root.cancelled) {
+      state._stepBuffer = [];
+      resolvePlayedCardEffect(state, root.playerIdx, root.card, root, rng);
+      const steps = state._stepBuffer;
+      state._stepBuffer = null;
+      if (steps.length) state.pendingQueue.unshift(...steps);
+    } else {
+      discardCardToPile(state, root.card, root.origPlayerIdx ?? root.playerIdx);
     }
-  } else if (root.kind === 'PLAY_CARD') {
-    discardCardToPile(state, root.card, root.playerIdx);
+  } else if (kind === 'BEFORE_BASE_BREAKS') {
+    executeBreakBase(state, root.baseSlot, rng);
+  } else if (kind === 'TAKE_DAMAGE') {
+    if (!root.cancelled) {
+      applyDamageImmediate(state, root.targetIdx, root.amount, root.playerIdx, { isCurse: root.isCurse });
+    }
   }
 
   if (checkGameEnd(state)) return;
 
-  const active = state.players[root.playerIdx];
-  if (!active || active.eliminated) {
-    advanceToNextTurn(state, rng);
-    return;
-  }
-
-  if (root.kind === 'PLAY_CARD') {
-    const pwr = getPlayerStrikePower(state, root.playerIdx);
-    const r1Skip = state.round === 1 && root.playerIdx === 0 && CORE_RULES.seatEquity?.seat1SkipRound1Strike;
-    if (pwr > 0 && !r1Skip) {
-      state.phase = 'STRIKE';
-    } else {
-      finishTurnDraw(state, root.playerIdx, rng);
-    }
-  } else {
-    finishTurnDraw(state, root.playerIdx, rng);
-  }
+  // Transition out of REACTION before draining pendingQueue
+  state.phase = 'PLAY';
+  processQueue(state, rng);
 }
 
 export function applyAction(state, pIdx, action, rng) {
@@ -1104,76 +1664,78 @@ export function applyAction(state, pIdx, action, rng) {
     return state;
   }
 
-  if (action.type === 'PLAY_INSTANT') {
+  if (action.type === 'PLAY_SPECIAL') {
     const pr = state.pendingReaction;
     if (!pr || pr.respondersQueue[0] !== pIdx) return state;
     const [card] = p.hand.splice(action.handIdx, 1);
     p.stats.cardsPlayed.push(card.name);
-    if (!card.effect.startsWith('INST_DEFLECT')) {
+    if (card.trigger === 'ANY_CARD' || card.trigger === 'ACTION_PLAYED' || card.trigger === 'SPECIAL_PLAYED') {
       p.stats.nopesPlayed++;
       state.totalNopes++;
     }
-    pr.stack.push({
-      kind: 'INSTANT',
+    const newItem = {
+      kind: 'SPECIAL',
       playerIdx: pIdx,
       card,
-      targetIdx: action.redirectTargetIdx ?? -1,
+      targetIdx: action.redirectTargetIdx ?? action.targetIdx ?? -1,
+      targetBaseIdx: action.redirectBaseIdx ?? action.targetBaseIdx ?? -1,
+      targetCrewUid: action.redirectCrewUid ?? action.targetCrewUid ?? '',
+      fromBaseIdx: action.fromBaseIdx,
       cancelled: false
-    });
+    };
+    pr.stack.push(newItem);
+
     if (card.uncancellable) {
       pr.respondersQueue = [];
       resolveReactionStep(state, rng);
     } else {
-      pr.respondersQueue = buildRespondersQueue(state, pIdx);
+      pr.respondersQueue = buildRespondersQueue(state, pIdx, newItem, pr.kind, false);
       if (pr.respondersQueue.length === 0) resolveReactionStep(state, rng);
     }
     return state;
   }
 
   if (action.type === 'PASS_DRAW') {
-    state.log.push(`  ${p.faction.tag} passes Play phase (+1 Shared card)`);
+    state.log.push(`  ${p.faction.tag} passes Play phase (+1 Nice & Nasty)`);
     drawFromSharedDeck(state, pIdx, CORE_RULES.board.passBonusSharedDraw ?? 1, rng);
-    const pwr = getPlayerStrikePower(state, pIdx);
-    const r1Skip = state.round === 1 && pIdx === 0 && CORE_RULES.seatEquity?.seat1SkipRound1Strike;
-    if (pwr > 0 && !r1Skip) state.phase = 'STRIKE';
-    else finishTurnDraw(state, pIdx, rng);
+    finishTurnDraw(state, pIdx, rng);
+    return state;
+  }
+
+  if (action.type === 'END_PLAY') {
+    finishTurnDraw(state, pIdx, rng);
     return state;
   }
 
   if (action.type === 'PLAY_CARD') {
     const [card] = p.hand.splice(action.handIdx, 1);
     p.stats.cardsPlayed.push(card.name);
-    const responders = buildRespondersQueue(state, pIdx);
-    state.pendingReaction = {
+    if (card.type === 'Crew') p.playedCrewThisTurn = true;
+    else p.playedNonCrewThisTurn = true;
+
+    state.pendingQueue.push({ kind: 'CHECK_BASE_BREAKS' });
+    state.pendingQueue.push({ kind: 'AFTER_PLAY', playerIdx: pIdx });
+
+    const rootItem = {
       kind: 'PLAY_CARD',
-      sourceIdx: pIdx,
+      playerIdx: pIdx,
+      origPlayerIdx: pIdx,
       card,
       targetIdx: action.targetIdx ?? -1,
-      stack: [{ kind: 'PLAY_CARD', playerIdx: pIdx, card, targetIdx: action.targetIdx ?? -1, cancelled: false }],
-      respondersQueue: responders
+      targetBaseIdx: action.targetBaseIdx ?? -1,
+      targetCrewUid: action.targetCrewUid ?? '',
+      cancelled: false
     };
-    state.phase = 'REACTION';
-    if (responders.length === 0) resolveReactionStep(state, rng);
-    return state;
-  }
-
-  if (action.type === 'STRIKE') {
-    const responders = buildRespondersQueue(state, pIdx);
+    const responders = buildRespondersQueue(state, pIdx, rootItem, 'PLAY_CARD', false);
     state.pendingReaction = {
-      kind: 'STRIKE',
+      kind: 'PLAY_CARD',
+      baseSlot: -1,
       sourceIdx: pIdx,
-      card: null,
-      targetIdx: action.targetIdx,
-      stack: [{ kind: 'STRIKE', playerIdx: pIdx, card: null, targetIdx: action.targetIdx, cancelled: false }],
+      stack: [rootItem],
       respondersQueue: responders
     };
     state.phase = 'REACTION';
     if (responders.length === 0) resolveReactionStep(state, rng);
-    return state;
-  }
-
-  if (action.type === 'SKIP_STRIKE') {
-    finishTurnDraw(state, pIdx, rng);
     return state;
   }
 
@@ -1190,37 +1752,71 @@ export function applyAction(state, pIdx, action, rng) {
 }
 
 // --- PERSONA-DRIVEN AI DECISION ENGINE ---
-function scoreCardValue(state, pIdx, card) {
+function scoreCardValue(state, pIdx, card, action = {}) {
   const p = state.players[pIdx];
   const w = (AI_PERSONAS[p.persona] || AI_PERSONAS.BALANCED).weights;
   let sc = 0;
+
   if (card.type === 'Crew') {
-    sc = (card.isBoss ? w.boss : w.crew) + (card.atk || 0) * 1.4;
-    if (p.crew.length < 2) sc += 2.0;
+    const pwr = card.power ?? card.atk ?? 0;
+    sc = (card.isBoss ? w.boss : w.crew) + pwr * 1.4;
     if (card.effect === 'CREW_DRAW_1') sc += 2.2;
-    else if (card.effect === 'CREW_HEAL_2') sc += (p.hp <= 16 ? 2.8 : 1.5);
-    else if (card.effect === 'CREW_HEAT_1' || card.effect === 'CREW_PING_CROWN') sc += 1.4;
-    if (p.crew.length >= CORE_RULES.board.maxCrew) sc -= 5.0;
-  } else if (card.type === 'Boost') {
-    sc = w.boost + (card.boostPower || 0) * 1.5 + (p.hp <= 15 ? 2.2 : 1.0);
+    else if (card.effect === 'CREW_HEAL_2') sc += (p.hp <= 16 ? 3.2 : 1.8);
+    else if (card.effect === 'CREW_CAPYBARA') sc += (p.hp <= 16 ? 2.4 : 1.4);
+    else if (card.effect === 'CREW_MERC') sc += 1.8;
+
+    const bSlot = action.targetBaseIdx ?? 0;
+    const base = state.bases[bSlot];
+    if (base) {
+      const curTotal = getBaseTotalPower(state, bSlot);
+      const myPwr = getBasePlayerPower(state, bSlot, pIdx);
+      const afterTotal = curTotal + pwr + (base.effect === 'BASE_CREW_PLUS_1' ? 1 : 0);
+      if (afterTotal >= base.breakpoint) {
+        // Check if we win or tie to break
+        const rivalMax = Math.max(0, ...livingPlayers(state).filter(r => r.idx !== pIdx).map(r => getBasePlayerPower(state, bSlot, r.idx)));
+        const newMyPwr = myPwr + pwr + (base.effect === 'BASE_CREW_PLUS_1' ? 1 : 0);
+        if (newMyPwr > rivalMax || (newMyPwr >= rivalMax && p.faction.id === 'F06') || newMyPwr === rivalMax) {
+          sc += 6.5; // Big reward for breaking and winning a Base!
+        } else {
+          sc -= 3.5; // Don't feed a Base break to a rival!
+        }
+      } else {
+        const leader = getBaseLeader(state, bSlot);
+        if (leader !== pIdx && myPwr + pwr > Math.max(0, ...livingPlayers(state).filter(r => r.idx !== pIdx).map(r => getBasePlayerPower(state, bSlot, r.idx)))) {
+          sc += 2.2; // Take Base control
+        }
+      }
+      if (base.crews.filter(ce => ce.ownerIdx === pIdx).length >= CORE_RULES.board.maxCrew) sc -= 5.0;
+    }
+  } else if (card.type === 'Upgrade') {
+    sc = w.upgrade + (card.boostPower || 0) * 1.6 + (p.hp <= 16 ? 2.0 : 1.0);
     if (card.effect && card.effect.includes('HEAL')) sc += 2.2;
-    if (card.effect === 'BOOST_THORNS_1' || card.effect === 'BOOST_HEAT_1_PWR_1') sc += 2.0;
-    if (p.boosts.length >= CORE_RULES.board.maxBoosts) sc -= 4.5;
+    if (action.targetBaseIdx >= 0) {
+      const b = state.bases[action.targetBaseIdx];
+      if (b && getBaseTotalPower(state, b.slot) + (card.boostPower || 0) >= b.breakpoint) {
+        const myPwr = getBasePlayerPower(state, b.slot, pIdx) + (card.boostPower || 0);
+        const rivalMax = Math.max(0, ...livingPlayers(state).filter(r => r.idx !== pIdx).map(r => getBasePlayerPower(state, b.slot, r.idx)));
+        if (myPwr >= rivalMax) sc += 5.5;
+        else sc -= 3.0;
+      }
+    }
   } else if (card.type === 'Curse') {
-    sc = w.curse + 1.5;
+    sc = w.curse + 1.8;
   } else if (card.type === 'Action') {
-    sc = w.action + 1.4;
-    if (card.effect === 'ACT_MELTDOWN' || card.effect === 'TRASH_DUMPSTER' || card.effect === 'VHS_LATEFEE') sc += 2.5;
-    if (card.effect === 'JANUSZ_ZARZAD') sc += 2.2;
+    sc = w.action + 1.5;
+    if (card.effect === 'ACT_MELTDOWN' || card.effect === 'TRASH_DUMPSTER' || card.effect === 'VHS_LATEFEE') sc += 2.8;
+    if (card.effect === 'JANUSZ_ZARZAD' || card.effect === 'TRASH_CONFISCATE' || card.effect === 'ACT_AUDIT_HELL') sc += 2.4;
     if (card.effect === 'ACT_PURGE_HEAL2') {
-      sc += p.curses.length * 4.5 + (p.hp <= 14 ? 2.5 : -1.0);
+      const myCurses = p.curses.length + getPlayerAllCrews(state, pIdx).reduce((s, c) => s + c.curses.length, 0);
+      sc += myCurses * 4.5 + (p.hp <= 15 ? 2.5 : -0.5);
     }
     if (card.effect === 'DRAW2_HEAL2' || card.effect === 'BABCIA_GUILT') {
-      sc += p.hp <= 16 ? 3.5 : 2.8;
+      sc += p.hp <= 16 ? 3.5 : 2.6;
     }
-  } else if (card.type === 'Instant') {
-    sc = 4.5 * w.nopeValue;
+  } else if (card.type === 'Special') {
+    sc = 4.6 * w.specialValue;
   }
+
   if (card.isBomb) sc += w.bombBonus;
   return sc;
 }
@@ -1229,85 +1825,104 @@ export function chooseAIAction(state, pIdx, legalActions, rng) {
   if (!legalActions.length) return null;
   const p = state.players[pIdx];
   const w = (AI_PERSONAS[p.persona] || AI_PERSONAS.BALANCED).weights;
-  const crownIdx = state.crownHolder;
   const rivals = livingPlayers(state).filter(r => r.idx !== pIdx);
 
   if (state.phase === 'REACTION' && state.pendingReaction) {
     const pr = state.pendingReaction;
     const top = pr.stack[pr.stack.length - 1];
     const passAction = legalActions.find(a => a.type === 'PASS_REACTION') || legalActions[0];
-    const instants = legalActions.filter(a => a.type === 'PLAY_INSTANT');
-    if (!instants.length) return passAction;
+    const specials = legalActions.filter(a => a.type === 'PLAY_SPECIAL');
+    if (!specials.length) return passAction;
 
-    let threatScore = 0;
-    if (top.kind === 'STRIKE') {
-      const pwr = getPlayerStrikePower(state, top.playerIdx);
-      if (top.targetIdx === pIdx) {
-        threatScore = pwr * 2.2 + (p.hp <= pwr + 2 ? 10 : 0);
-      } else if (top.playerIdx === crownIdx && p.hp <= 10) {
-        threatScore = 1.5;
-      }
-    } else if (top.kind === 'PLAY_CARD' && top.card) {
-      if (top.targetIdx === pIdx) {
-        threatScore = top.card.isBomb ? 9.0 : 5.5;
-      } else if (top.card.isBomb || top.card.isBoss) {
-        threatScore = 6.5;
-      } else if (top.card.type === 'Crew' && top.playerIdx !== pIdx && getPlayerTotalCrewPower(state, top.playerIdx) >= getPlayerTotalCrewPower(state, pIdx)) {
-        threatScore = 4.5;
-      }
-    } else if (top.kind === 'INSTANT') {
-      const root = pr.stack[0];
-      if (root.playerIdx === pIdx) {
-        threatScore = root.card?.isBomb || root.kind === 'STRIKE' ? 8.5 : 5.0;
-      }
-    }
+    let bestSpec = specials[0];
+    let bestSc = -999;
 
-    threatScore *= w.nopeValue;
-    if (threatScore < 5.0) return passAction;
-
-    let bestInst = instants[0], bestInstSc = -999;
-    for (const a of instants) {
+    for (const a of specials) {
       const card = p.hand[a.handIdx];
-      let sc = 5.0;
-      if (card.effect.startsWith('INST_DEFLECT')) sc += 3.0;
-      if (card.effect === 'INST_MEDKIT' && top.targetIdx === pIdx) sc += 3.5;
-      if (card.effect === 'INST_NOPE_BURN3' || card.effect === 'INST_NOPE_BURN2') sc += 2.0;
-      if (a.redirectTargetIdx !== undefined && a.redirectTargetIdx === crownIdx) sc += 2.0;
-      if (card.uncancellable && pr.stack.length === 1) sc -= 2.0; // save Double NOPE for stacks if possible
-      sc += rng() * 0.8;
-      if (sc > bestInstSc) { bestInstSc = sc; bestInst = a; }
+      let sc = 0;
+
+      if (pr.kind === 'TAKE_DAMAGE') {
+        const dmg = top.amount || 0;
+        if (top.kind === 'DAMAGE') {
+          sc = dmg * 2.4 + (p.hp <= dmg ? 12 : (p.hp <= dmg + 3 ? 6 : 0));
+          if (card.effect === 'SPEC_UNO_REVERSE' && top.playerIdx >= 0) sc += 2.5;
+        } else if (top.kind === 'SPECIAL') {
+          sc = pr.stack[0]?.playerIdx === pIdx ? 6.5 : 4.0;
+        }
+      } else if (pr.kind === 'BEFORE_BASE_BREAKS') {
+        const base = state.bases[pr.baseSlot];
+        const myPwr = getBasePlayerPower(state, pr.baseSlot, pIdx);
+        const rivalMax = Math.max(0, ...rivals.map(r => getBasePlayerPower(state, pr.baseSlot, r.idx)));
+        if (top.kind === 'BASE_BREAK') {
+          if (card.effect === 'SPEC_CAT_ZOOMIES' || card.effect === 'SPEC_AMBUSH') {
+            const gain = card.effect === 'SPEC_AMBUSH' ? 3 : 2;
+            if (myPwr <= rivalMax && myPwr + gain >= rivalMax) sc = 9.5;
+            else if (myPwr === rivalMax) sc = 6.5;
+            else sc = 2.0;
+          } else if (card.effect === 'SPEC_VHS_FREEZE' && a.targetIdx >= 0) {
+            const tgtCrew = base?.crews.find(ce => ce.uid === a.targetCrewUid);
+            const drop = tgtCrew ? getCrewCardPower(state, tgtCrew, pr.baseSlot) : 2;
+            if (myPwr >= rivalMax - drop) sc = 9.0;
+            else sc = 5.8;
+          }
+        } else if (top.kind === 'SPECIAL') {
+          sc = top.playerIdx !== pIdx ? 6.5 : 2.0;
+        }
+      } else {
+        // PLAY_CARD reaction
+        if (top.kind === 'PLAY_CARD' && top.card) {
+          let threat = 3.5;
+          if (top.targetIdx === pIdx) threat = top.card.isBomb ? 9.2 : 6.4;
+          else if (top.card.isBomb || top.card.isBoss) threat = 6.8;
+          else if (top.card.type === 'Action') threat = 5.8;
+          else if (top.card.type === 'Crew') {
+            const tp = state.players[top.playerIdx];
+            if (tp && tp.hp <= 12) threat = 5.4;
+          }
+          sc = threat;
+          if (card.effect === 'SPEC_HIJACK') sc += 3.0;
+          if (card.effect === 'SPEC_NOPE_BURN_2') sc += 1.5;
+          if (card.effect === 'SPEC_NOPE_SHRED') sc += 1.2;
+        } else if (top.kind === 'SPECIAL') {
+          const root = pr.stack[0];
+          if (root.playerIdx === pIdx) {
+            sc = root.card?.isBomb ? 8.8 : 6.4;
+          } else if (top.card?.effect === 'SPEC_HIJACK' && top.targetIdx === pIdx) {
+            sc = 8.0;
+          } else {
+            sc = 3.2;
+          }
+        }
+      }
+
+      sc = sc * w.specialValue + rng() * 0.8;
+      if (sc > bestSc) { bestSc = sc; bestSpec = a; }
     }
-    return bestInstSc >= 5.2 ? bestInst : passAction;
+
+    return bestSc >= 5.0 ? bestSpec : passAction;
   }
 
   let best = legalActions[0], bestScore = -999;
   for (const a of legalActions) {
     let sc = 0;
     if (a.type === 'PASS_DRAW') {
-      sc = w.passDraw + (p.hand.length <= 2 ? 3.5 : 0);
+      sc = w.passDraw + (p.hand.length <= 2 ? 3.8 : 0);
+    } else if (a.type === 'END_PLAY') {
+      sc = 1.5;
     } else if (a.type === 'PLAY_CARD') {
       const card = p.hand[a.handIdx];
-      sc = scoreCardValue(state, pIdx, card);
-      if (a.targetIdx >= 0) {
+      sc = scoreCardValue(state, pIdx, card, a);
+      if (a.targetIdx >= 0 && a.targetIdx !== pIdx) {
         const tgt = state.players[a.targetIdx];
-        const threat = tgt.hp + getPlayerTotalCrewPower(state, tgt.idx) * 1.4 + (tgt.idx === crownIdx ? 5 : 0);
-        sc += threat * 0.25;
-        if (tgt.hp <= 5) sc += 4.5; // finish weak rival
+        const threat = tgt.hp + getPlayerTotalCrewPower(state, tgt.idx) * 1.2;
+        sc += threat * 0.18;
+        if (tgt.hp <= 5) sc += 5.0; // Finish low-HP rival
       }
-    } else if (a.type === 'STRIKE') {
-      const tgt = state.players[a.targetIdx];
-      const finishBonus = tgt.hp <= a.power ? 20 : (tgt.hp <= a.power + 3 ? 6 : 0);
-      const crownBonus = a.targetIdx === crownIdx ? 5.5 : 0;
-      const thornsPenalty = tgt.faction.id === 'F05' ? -1.5 : 0;
-      sc = (a.power * 2.0 + finishBonus + crownBonus + (25 - tgt.hp) * 0.35 + thornsPenalty) * w.strikeAggro;
-      if (rivals.length > 0 && tgt.hp === Math.max(...rivals.map(r => r.hp))) sc += 1.5;
-    } else if (a.type === 'SKIP_STRIKE') {
-      sc = -5;
     } else if (a.type === 'DISCARD_CARD') {
       const card = p.hand[a.handIdx];
       sc = 20 - scoreCardValue(state, pIdx, card);
     }
-    sc += rng() * 1.1;
+    sc += rng() * 1.0;
     if (sc > bestScore) { bestScore = sc; best = a; }
   }
   return best;
@@ -1316,24 +1931,37 @@ export function chooseAIAction(state, pIdx, legalActions, rng) {
 // --- LLM PROMPT & STRICT VALIDATOR ADAPTER ---
 export function buildLLMPrompt(state, pIdx, legalActions) {
   const p = state.players[pIdx];
-  const crownHolder = state.crownHolder >= 0 ? state.players[state.crownHolder].faction.tag : 'None';
-  const sec = state.currentSector;
+  const basesStr = state.bases.map((b, i) => {
+    const total = getBaseTotalPower(state, i);
+    const lIdx = getBaseLeader(state, i);
+    const leaderTag = lIdx >= 0 ? state.players[lIdx].faction.tag : 'Tied/None';
+    const crewSummary = b.crews.map(ce => `${state.players[ce.ownerIdx].faction.tag}:${ce.card.name}(${getCrewCardPower(state, ce, i)})`).join(', ') || 'Empty';
+    return `Base ${i + 1} "${b.name}" [Power ${total}/${b.breakpoint}, Blast ${b.blastDamage} HP, Leader: ${leaderTag}] (${b.rules}) | Crew: ${crewSummary}`;
+  }).join('\n');
+
   const standings = state.players.map(pl => {
     const pwr = getPlayerTotalCrewPower(state, pl.idx);
-    const status = pl.eliminated ? 'ELIMINATED' : `${pl.hp} HP, Pwr:${pwr}, Crew:${pl.crew.length}/${CORE_RULES.board.maxCrew}, Boosts:${pl.boosts.length}, Curses:${pl.curses.length}`;
-    return `${pl.faction.tag}${pl.idx === pIdx ? ' (YOU)' : ''}${pl.idx === state.crownHolder ? ' [CROWN]' : ''}: ${status}`;
+    const status = pl.eliminated ? 'ELIMINATED' : `${pl.hp} HP, TotalPwr:${pwr}, Upgrades:${pl.upgrades.length}, Curses:${pl.curses.length}`;
+    return `${pl.faction.tag}${pl.idx === pIdx ? ' (YOU)' : ''}: ${status}`;
   }).join(' | ');
 
-  const handStr = p.hand.map(c => `${c.name} (${c.type}${c.atk ? `, ATK ${c.atk}` : ''}): ${c.rules}`).join('\n');
+  const handStr = p.hand.map(c => {
+    const meta = [c.type];
+    if (c.alignment) meta.push(c.alignment);
+    if (c.type === 'Crew') meta.push(`Power ${c.power ?? c.atk ?? 0}`);
+    if (c.trigger) meta.push(c.trigger);
+    return `${c.name} (${meta.join(', ')})${c.rules ? `: ${c.rules}` : ''}`;
+  }).join('\n');
   const actionList = legalActions.map((a, i) => `[${i}] ${a.label}`).join('\n');
 
   return {
     system: `You are playtesting ${CORE_RULES.gameName} (${CORE_RULES.edition}) as "${p.faction.name}" (${p.faction.theme}).
 Your Passive: ${p.faction.passiveName} — ${p.faction.passiveRules}
-Goal: Drop rivals to 0 HP; Last Faction Standing wins! Hold Dominance Crown for Sector perks & Heat Detonations.
+Goal: Deploy Crew & Upgrades onto 2 Active Bases to break them (Blast rivals for Base damage!) and drop all rivals to 0 HP. Last Faction Standing wins!
 Respond with valid JSON ONLY: {"actionIndex": <integer>, "taunt": "<1 sentence>", "reason": "<short reason>"}.`,
-    user: `ROUND ${state.round} | PHASE: ${state.phase} | SECTOR: "${sec.name}" (Heat ${state.sectorHeat}/${sec.heatLimit}, Crown: ${crownHolder})
-Crown Perk: ${sec.crownPerkLabel} | Detonate: ${sec.detonateLabel}
+    user: `ROUND ${state.round} | PHASE: ${state.phase} | PLAYED: Crew=${p.playedCrewThisTurn ? '1/1' : '0/1'}, Non-Crew=${p.playedNonCrewThisTurn ? '1/1' : '0/1'}
+ACTIVE BASES:
+${basesStr}
 STANDINGS: ${standings}
 YOUR HAND:
 ${handStr || '(Empty)'}
@@ -1423,7 +2051,7 @@ export function runBalanceBatch({
     const f = factionsData.find(x => x.id === fid);
     stats[fid] = {
       id: fid, name: f ? f.name : fid, tag: f ? f.tag : fid, color: f ? f.color : '#888',
-      games: 0, wins: 0, totalHp: 0, totalDamage: 0, totalNopes: 0
+      games: 0, wins: 0, totalHp: 0, totalDamage: 0, totalNopes: 0, totalBasesWon: 0
     };
   }
   const actualCount = Math.min(playerCount, factionPool.length);
@@ -1432,7 +2060,7 @@ export function runBalanceBatch({
   const personaStats = {};
   for (const pid of PERSONA_LIST) personaStats[pid] = { id: pid, games: 0, wins: 0 };
 
-  let totalRounds = 0, totalNopes = 0, totalDetonations = 0, totalEliminations = 0, totalActions = 0;
+  let totalRounds = 0, totalNopes = 0, totalBaseBreaks = 0, totalEliminations = 0, totalActions = 0;
 
   for (let g = 0; g < games; g++) {
     const picked = shuffle(factionPool, rng).slice(0, actualCount);
@@ -1452,7 +2080,7 @@ export function runBalanceBatch({
 
     totalRounds += state.round;
     totalNopes += state.totalNopes;
-    totalDetonations += state.detonations;
+    totalBaseBreaks += state.baseBreaks;
     totalEliminations += state.players.filter(p => p.eliminated).length;
     totalActions += state.totalActions;
 
@@ -1464,6 +2092,7 @@ export function runBalanceBatch({
       s.totalHp += p.hp;
       s.totalDamage += p.stats.damageDealt;
       s.totalNopes += p.stats.nopesPlayed;
+      s.totalBasesWon += p.stats.basesWon;
 
       const ss = seatStats[p.idx];
       if (ss) { ss.games++; ss.wins += won; ss.totalHp += p.hp; }
@@ -1528,7 +2157,8 @@ export function runBalanceBatch({
       tolerancePct: tol,
       avgRoundsPerGame: +(totalRounds / games).toFixed(1),
       avgNopesPerGame: +(totalNopes / games).toFixed(2),
-      avgDetonationsPerGame: +(totalDetonations / games).toFixed(2),
+      avgDetonationsPerGame: +(totalBaseBreaks / games).toFixed(2),
+      avgBaseBreaksPerGame: +(totalBaseBreaks / games).toFixed(2),
       avgEliminationsPerGame: +(totalEliminations / games).toFixed(2),
       avgActionsPerGame: +(totalActions / games).toFixed(1)
     },
@@ -1551,16 +2181,16 @@ export function suggestTuning(report) {
   const suggestions = [];
   for (const f of report.factions || []) {
     if (f.status === 'OVERPOWERED') {
-      suggestions.push(`[${f.tag}] OVERPOWERED (${f.winRate}%, ${f.delta >= 0 ? '+' : ''}${f.delta}%): Lower Boss/Crew ATK by 1, reduce heal/burn on Signature Bombs by 1, or tighten passive trigger.`);
+      suggestions.push(`[${f.tag}] OVERPOWERED (${f.winRate}%, ${f.delta >= 0 ? '+' : ''}${f.delta}%): Lower Boss/Crew Power by 1, reduce heal/burn on Signature Bombs by 1, or tighten passive trigger.`);
     } else if (f.status === 'UNDERPOWERED') {
-      suggestions.push(`[${f.tag}] UNDERPOWERED (${f.winRate}%, ${f.delta}%): Raise Boss/Crew ATK by +1, boost Signature Bomb damage/heal by +1, or strengthen Passive.`);
+      suggestions.push(`[${f.tag}] UNDERPOWERED (${f.winRate}%, ${f.delta}%): Raise Boss/Crew Power by +1, boost Signature Bomb damage/heal by +1, or strengthen Passive.`);
     }
   }
   for (const s of report.fpaAlerts || []) {
-    suggestions.push(`[FPA] ${s}: Tune seatEquity.seat1SkipRound1Strike, startingHandBySeat, or startingHpDeltaBySeat in spec/core_rules.json.`);
+    suggestions.push(`[FPA] ${s}: Tune startingHandBySeat or startingHpDeltaBySeat in spec/core_rules.json.`);
   }
   for (const c of (report.autoIncludes || []).slice(0, 3)) {
-    suggestions.push(`[AUTO-INCLUDE] ${c.name} (${c.winRate}% WR / ${c.plays} plays): Reduce ATK/burn/heal by 1.`);
+    suggestions.push(`[AUTO-INCLUDE] ${c.name} (${c.winRate}% WR / ${c.plays} plays): Reduce Power/burn/heal by 1.`);
   }
   for (const c of (report.deadCards || []).slice(0, 3)) {
     suggestions.push(`[LOW-PLAY] ${c.name} (${c.playRatePct}% play rate): Increase impact or adjust AI heuristic score.`);

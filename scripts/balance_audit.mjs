@@ -52,16 +52,18 @@ if (asMarkdown) {
   console.log(`- 3P (300g): ${threeP.alerts.length ? threeP.alerts.join(' | ') : '0 alerts'}`);
   console.log(`- 5P (300g): ${fiveP.alerts.length ? fiveP.alerts.join(' | ') : '0 alerts'}`);
 } else {
-  console.log(`\n=== RIFT RAGE V2 BALANCE AUDIT (Core v${CORE_RULES.version}) ===`);
-  console.log(`\n[1] 4P Standard Heuristic (${fourP.meta.games}g | Avg Rounds: ${fourP.meta.avgRoundsPerGame} | Avg NOPEs: ${fourP.meta.avgNopesPerGame} | Avg Detonations: ${fourP.meta.avgDetonationsPerGame} | Avg Elims: ${fourP.meta.avgEliminationsPerGame}):`);
+  console.log(`\n=== RIFT RAGE V3 BALANCE AUDIT (Core v${CORE_RULES.version}) ===`);
+  console.log(`\n[1] 4P Standard Heuristic (${fourP.meta.games}g | Avg Rounds: ${fourP.meta.avgRoundsPerGame} | Avg Specials: ${fourP.meta.avgNopesPerGame} | Avg Base Breaks: ${fourP.meta.avgBaseBreaksPerGame} | Avg Elims: ${fourP.meta.avgEliminationsPerGame}):`);
   for (const f of fourP.factions) console.log(`  ${f.tag.padEnd(7)} ${String(f.winRate).padStart(5)}% (${f.delta >= 0 ? '+' : ''}${f.delta}%) | Avg ${f.avgHp} HP | ${f.status}`);
   console.log(`  FPA Seats: ${fourP.seatStats.map(s => `S${s.seat}:${s.winRate}%`).join(' | ')}`);
   console.log(`  Dead Cards (<${CORE_RULES.balance.deadCardMinPlayRatePct}%): ${fourP.deadCards.length ? fourP.deadCards.map(c => c.name).join(', ') : 'None'}`);
+  console.log(`  Auto-Includes (>=${CORE_RULES.balance.autoIncludeMaxWinRatePct}% WR): ${fourP.autoIncludes.length ? fourP.autoIncludes.map(c => `${c.name}(${c.winRate}%)`).join(', ') : 'None'}`);
 
-  console.log(`\n[2] 4P Multi-Persona Stress Test (${fourPPersonas.meta.games}g | Avg Rounds: ${fourPPersonas.meta.avgRoundsPerGame} | Avg NOPEs: ${fourPPersonas.meta.avgNopesPerGame}):`);
+  console.log(`\n[2] 4P Multi-Persona Stress Test (${fourPPersonas.meta.games}g | Avg Rounds: ${fourPPersonas.meta.avgRoundsPerGame} | Avg Specials: ${fourPPersonas.meta.avgNopesPerGame}):`);
   for (const f of fourPPersonas.factions) console.log(`  ${f.tag.padEnd(7)} ${String(f.winRate).padStart(5)}% (${f.delta >= 0 ? '+' : ''}${f.delta}%) | Avg ${f.avgHp} HP | ${f.status}`);
   console.log(`  FPA Seats: ${fourPPersonas.seatStats.map(s => `S${s.seat}:${s.winRate}%`).join(' | ')}`);
   console.log(`  Dead Cards (<${CORE_RULES.balance.deadCardMinPlayRatePct}%): ${fourPPersonas.deadCards.length ? fourPPersonas.deadCards.map(c => c.name).join(', ') : 'None'}`);
+  console.log(`  Auto-Includes (>=${CORE_RULES.balance.autoIncludeMaxWinRatePct}% WR): ${fourPPersonas.autoIncludes.length ? fourPPersonas.autoIncludes.map(c => `${c.name}(${c.winRate}%)`).join(', ') : 'None'}`);
 
   console.log(`\n[3] 3P & 5P Informational Telemetry:`);
   console.log(`  3P Alerts (${threeP.alerts.length}): ${threeP.alerts.join(' | ') || 'None'}`);

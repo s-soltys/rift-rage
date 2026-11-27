@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// RIFT RAGE V2 — Algorithmic SSOT Propagator & Drift Gate
+// RIFT RAGE V3 — Algorithmic SSOT Propagator & Drift Gate
 // Upstream truth: spec/core_rules.json + engine/game_data.mjs + engine/rules_engine.mjs + spec/balance_baseline.json
 // Downstream targets: engine/core_rules.mjs, data/*.csv, app/index.html, print-and-play/printable_deck.html,
 //                     docs/v1_export.html, docs/RULEBOOK.md, README.md
@@ -17,6 +17,7 @@ import {
 
 const root = path.resolve(import.meta.dirname, '..');
 const checkOnly = process.argv.includes('--check');
+const noHtml = process.argv.includes('--no-html');
 
 function readText(rel) {
   return fs.readFileSync(path.join(root, rel), 'utf8');
@@ -67,14 +68,16 @@ function buildFactionsCsv(factions) {
 }
 
 function buildFactionCardsCsv(factions) {
-  const header = 'CardID,FactionID,FactionTag,Qty,Name,Type,ATK,BoostPower,IsBoss,IsBomb,Effect,Rules,Flavor,Art';
+  const header = 'CardID,FactionID,FactionTag,Qty,Name,Type,Power,ATK,BoostPower,AttachTarget,Trigger,IsBoss,IsBomb,Effect,Rules,Art';
   const rows = [];
   for (const f of factions) {
     for (const c of (f.deck || [])) {
+      const pwr = c.power ?? c.atk ?? 0;
       rows.push([
         c.id, f.id, f.tag, c.qty, csvSafe(c.name), c.type,
-        c.atk || 0, c.boostPower || 0, c.isBoss ? 'true' : 'false', c.isBomb ? 'true' : 'false',
-        c.effect || 'NONE', csvSafe(c.rules), csvSafe(c.flavor), c.art || f.art
+        pwr, pwr, c.boostPower || 0, c.attachTarget || '', c.trigger || '',
+        c.isBoss ? 'true' : 'false', c.isBomb ? 'true' : 'false',
+        c.effect || 'NONE', csvSafe(c.rules), c.art || f.art
       ].join(','));
     }
   }
@@ -82,20 +85,24 @@ function buildFactionCardsCsv(factions) {
 }
 
 function buildSharedCardsCsv(sharedCards) {
-  const header = 'CardID,Qty,Name,Type,ATK,BoostPower,IsBomb,Effect,Rules,Flavor';
-  const rows = sharedCards.map(c => [
-    c.id, c.qty, csvSafe(c.name), c.type,
-    c.atk || 0, c.boostPower || 0, c.isBomb ? 'true' : 'false',
-    c.effect || 'NONE', csvSafe(c.rules), csvSafe(c.flavor)
-  ].join(','));
+  const header = 'CardID,Qty,Alignment,Name,Type,Power,ATK,BoostPower,AttachTarget,Trigger,IsBomb,Effect,Rules';
+  const rows = sharedCards.map(c => {
+    const pwr = c.power ?? c.atk ?? 0;
+    return [
+      c.id, c.qty, c.alignment || 'Nice', csvSafe(c.name), c.type,
+      pwr, pwr, c.boostPower || 0, c.attachTarget || '', c.trigger || '',
+      c.isBomb ? 'true' : 'false',
+      c.effect || 'NONE', csvSafe(c.rules)
+    ].join(',');
+  });
   return [header, ...rows].join('\n') + '\n';
 }
 
 function buildSectorsCsv(sectors) {
-  const header = 'SectorID,Pack,Name,HeatLimit,CrownPerk,DetonateEffect,Flavor,Art';
+  const header = 'BaseID,Pack,Name,Breakpoint,BlastDamage,EffectType,Effect,Rules,Art';
   const rows = sectors.map(s => [
-    s.id, csvSafe(s.pack), csvSafe(s.name), s.heatLimit,
-    csvSafe(s.crownPerkLabel), csvSafe(s.detonateLabel), csvSafe(s.flavor), s.art
+    s.id, csvSafe(s.pack), csvSafe(s.name), s.breakpoint, s.blastDamage,
+    s.effectType || 'BREAK', s.effect || 'NONE', csvSafe(s.rules), s.art
   ].join(','));
   return [header, ...rows].join('\n') + '\n';
 }
@@ -166,21 +173,26 @@ function buildPnpDataBundle(rules, factions, sectors, sharedCards, refCards) {
     pack: s.pack,
     name: s.name,
     art: `../${s.art}`,
-    heatLimit: s.heatLimit,
-    crownPerkLabel: s.crownPerkLabel,
-    detonateLabel: s.detonateLabel,
-    flavor: s.flavor
+    breakpoint: s.breakpoint,
+    blastDamage: s.blastDamage,
+    effectType: s.effectType,
+    effect: s.effect,
+    rules: s.rules
   }));
   const pnpShared = sharedCards.map(c => ({
     id: c.id,
     qty: c.qty,
+    alignment: c.alignment,
     name: c.name,
     type: c.type,
-    atk: c.atk || 0,
+    power: c.power ?? c.atk ?? 0,
+    atk: c.atk ?? c.power ?? 0,
     boostPower: c.boostPower || 0,
+    attachTarget: c.attachTarget || '',
+    trigger: c.trigger || '',
     isBomb: !!c.isBomb,
-    rules: c.rules,
-    flavor: c.flavor || ''
+    effect: c.effect,
+    rules: c.rules
   }));
   const pnpFactionCards = [];
   for (const f of pnpFactions) {
@@ -203,27 +215,15 @@ const PLAYER_REFS = ${JSON.stringify(pnpRefs)};`;
 }
 
 function buildV1ExportDataBundle(rules, factions, sectors, sharedCards, baseline) {
-  const stamps = {
-    F01: ["'84 08 12", "'85 03 19", "'83 11 04"],
-    F02: ["'88 04 19", "'87 06 28", "'89 01 15"],
-    F03: ["'85 09 03", "'84 12 24", "'86 05 09"],
-    F04: ["'87 10 31", "'86 07 11", "'88 02 18"],
-    F05: ["'83 05 14", "'84 04 15", "'85 08 29"],
-    F06: ["'82 07 22", "'83 09 07", "'81 12 31"]
-  };
   const bMap = new Map((baseline?.fourPlayer?.factions || []).map(f => [f.id, f]));
 
   const expFactions = factions.map(f => {
     const b = bMap.get(f.id);
-    const st = stamps[f.id] || ["'86 11 27", "'86 11 27", "'86 11 27"];
     return {
       ...f,
       art: `../${f.art}`,
       sigAArt: `../${f.sigAArt}`,
       sigBArt: `../${f.sigBArt}`,
-      stamp: st[0],
-      sigAStamp: st[1],
-      sigBStamp: st[2],
       winRate: b ? `${b.winRate}%` : '25.0%',
       delta: b ? `${b.delta >= 0 ? '+' : ''}${b.delta}%` : '+0.0%',
       avgHp: b ? String(b.avgHp) : '10.0',
@@ -234,9 +234,9 @@ function buildV1ExportDataBundle(rules, factions, sectors, sharedCards, baseline
   const telemetryMeta = baseline?.fourPlayer?.meta || {
     games: rules.balance.auditGames,
     targetWinRate: 25.0,
-    avgRoundsPerGame: 9.0,
-    avgNopesPerGame: 3.0,
-    avgDetonationsPerGame: 2.0
+    avgRoundsPerGame: 7.0,
+    avgNopesPerGame: 4.0,
+    avgDetonationsPerGame: 3.0
   };
 
   return `// AUTO-GENERATED FROM spec/core_rules.json + engine/game_data.mjs + spec/balance_baseline.json
@@ -278,57 +278,59 @@ track('data/faction_cards.csv', buildFactionCardsCsv(DEFAULT_FACTIONS));
 track('data/shared_cards.csv', buildSharedCardsCsv(DEFAULT_SHARED_CARDS));
 track('data/sectors.csv', buildSectorsCsv(DEFAULT_SECTORS));
 
-// 3. app/index.html
-{
-  let html = readText('app/index.html');
-  html = replaceBlock(
-    html,
-    '<!-- @SSOT:RULES_HTML:START -->',
-    '<!-- @SSOT:RULES_HTML:END -->',
-    generateWebRulesSnippetHTML(rules),
-    'app/index.html'
-  );
-  html = replaceBlock(
-    html,
-    '/* @SSOT:ENGINE_BUNDLE:START */',
-    '/* @SSOT:ENGINE_BUNDLE:END */',
-    buildBrowserEngineBundle(rules, DEFAULT_FACTIONS, DEFAULT_SHARED_CARDS, DEFAULT_SECTORS, refCards, baseline),
-    'app/index.html'
-  );
-  track('app/index.html', html);
-}
+if (!noHtml) {
+  // 3. app/index.html
+  {
+    let html = readText('app/index.html');
+    html = replaceBlock(
+      html,
+      '<!-- @SSOT:RULES_HTML:START -->',
+      '<!-- @SSOT:RULES_HTML:END -->',
+      generateWebRulesSnippetHTML(rules),
+      'app/index.html'
+    );
+    html = replaceBlock(
+      html,
+      '/* @SSOT:ENGINE_BUNDLE:START */',
+      '/* @SSOT:ENGINE_BUNDLE:END */',
+      buildBrowserEngineBundle(rules, DEFAULT_FACTIONS, DEFAULT_SHARED_CARDS, DEFAULT_SECTORS, refCards, baseline),
+      'app/index.html'
+    );
+    track('app/index.html', html);
+  }
 
-// 4. print-and-play/printable_deck.html
-{
-  let pnp = readText('print-and-play/printable_deck.html');
-  pnp = replaceBlock(
-    pnp,
-    '/* @SSOT:PNP_DATA:START */',
-    '/* @SSOT:PNP_DATA:END */',
-    buildPnpDataBundle(rules, DEFAULT_FACTIONS, DEFAULT_SECTORS, DEFAULT_SHARED_CARDS, refCards),
-    'print-and-play/printable_deck.html'
-  );
-  track('print-and-play/printable_deck.html', pnp);
-}
+  // 4. print-and-play/printable_deck.html
+  {
+    let pnp = readText('print-and-play/printable_deck.html');
+    pnp = replaceBlock(
+      pnp,
+      '/* @SSOT:PNP_DATA:START */',
+      '/* @SSOT:PNP_DATA:END */',
+      buildPnpDataBundle(rules, DEFAULT_FACTIONS, DEFAULT_SECTORS, DEFAULT_SHARED_CARDS, refCards),
+      'print-and-play/printable_deck.html'
+    );
+    track('print-and-play/printable_deck.html', pnp);
+  }
 
-// 5. docs/v1_export.html
-{
-  let exp = readText('docs/v1_export.html');
-  exp = replaceBlock(
-    exp,
-    '<!-- @SSOT:EXPORT_RULES_HTML:START -->',
-    '<!-- @SSOT:EXPORT_RULES_HTML:END -->',
-    generateExportRulesHTML(rules),
-    'docs/v1_export.html'
-  );
-  exp = replaceBlock(
-    exp,
-    '/* @SSOT:EXPORT_DATA:START */',
-    '/* @SSOT:EXPORT_DATA:END */',
-    buildV1ExportDataBundle(rules, DEFAULT_FACTIONS, DEFAULT_SECTORS, DEFAULT_SHARED_CARDS, baseline),
-    'docs/v1_export.html'
-  );
-  track('docs/v1_export.html', exp);
+  // 5. docs/v1_export.html
+  {
+    let exp = readText('docs/v1_export.html');
+    exp = replaceBlock(
+      exp,
+      '<!-- @SSOT:EXPORT_RULES_HTML:START -->',
+      '<!-- @SSOT:EXPORT_RULES_HTML:END -->',
+      generateExportRulesHTML(rules),
+      'docs/v1_export.html'
+    );
+    exp = replaceBlock(
+      exp,
+      '/* @SSOT:EXPORT_DATA:START */',
+      '/* @SSOT:EXPORT_DATA:END */',
+      buildV1ExportDataBundle(rules, DEFAULT_FACTIONS, DEFAULT_SECTORS, DEFAULT_SHARED_CARDS, baseline),
+      'docs/v1_export.html'
+    );
+    track('docs/v1_export.html', exp);
+  }
 }
 
 // 6. docs/RULEBOOK.md

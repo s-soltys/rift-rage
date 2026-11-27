@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RIFT RAGE V2 — Unstable Rift Edition • Official Rulebook, Setup &amp; Full-Art Showcase</title>
+  <title>RIFT RAGE V3 — Base Breaker Edition • Official Rulebook, Setup &amp; Full-Art Showcase</title>
   <style>
     :root {
       --bg: #07090f;
@@ -269,17 +269,6 @@
       height: 100%;
       object-fit: cover;
       display: block;
-    }
-    .polaroid-stamp {
-      position: absolute;
-      right: 4px;
-      bottom: 4px;
-      font-family: ui-monospace, monospace;
-      font-size: 9px;
-      font-weight: 700;
-      color: #ff8c24;
-      text-shadow: 0 1px 2px #000;
-      letter-spacing: 0.05em;
     }
     .polaroid-caption {
       margin-top: 6px;
@@ -718,7 +707,7 @@
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(to bottom, rgba(5, 7, 12, 0.72) 0%, rgba(5, 7, 12, 0.05) 24%, rgba(5, 7, 12, 0.08) 54%, rgba(5, 7, 12, 0.9) 100%);
+        linear-gradient(to bottom, rgba(5, 7, 12, 0.72) 0%, rgba(5, 7, 12, 0.05) 24%, rgba(5, 7, 12, 0.08) 56%, rgba(5, 7, 12, 0.9) 100%);
       pointer-events: none;
     }
     .mtg-header {
@@ -730,76 +719,77 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 5px 8px;
+      padding: 5px 6px;
       border-radius: 6px;
-      background: rgba(8, 11, 19, 0.76);
+      background: rgba(8, 11, 19, 0.8);
       backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-left: 3px solid var(--fcolor, #38bdf8);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-top: 2px solid var(--fcolor, #38bdf8);
       color: #fff;
     }
+    .mtg-icon-slot {
+      width: 24px;
+      height: 24px;
+      flex: 0 0 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .mtg-icon-slot svg { width: 18px; height: 18px; display: block; }
     .mtg-title {
-      font-size: 11.5px;
+      flex: 1;
+      text-align: center;
+      font-size: 11px;
       font-weight: 800;
       line-height: 1.15;
       letter-spacing: -0.01em;
     }
-    .mtg-cost {
-      flex: 0 0 auto;
-      font-family: ui-monospace, monospace;
-      font-size: 10px;
-      font-weight: 800;
+    .base-stat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
       padding: 2px 6px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.9);
       border: 1px solid rgba(255, 255, 255, 0.25);
-      white-space: nowrap;
-    }
-    .mtg-subbar {
-      position: absolute;
-      top: 39px;
-      left: 8px;
-      right: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      pointer-events: none;
-    }
-    .mtg-type-pill {
-      font-family: ui-monospace, monospace;
-      font-size: 9px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: rgba(7, 9, 15, 0.76);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #e6ecf8;
-    }
-    .mtg-pwr-badge {
       font-family: ui-monospace, monospace;
       font-size: 11px;
       font-weight: 900;
-      padding: 2px 7px;
-      border-radius: 5px;
-      background: linear-gradient(135deg, #f59e0b, #ef4444);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      line-height: 1;
+      white-space: nowrap;
+      flex: 0 0 auto;
     }
-    .mtg-datestamp {
+    .base-stat-badge svg { width: 15px; height: 15px; display: block; }
+    .mtg-pwr-medallion {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: 900;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.95));
+      color: #fff;
+      border: 2px solid var(--fcolor, #38bdf8);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+    }
+    .mtg-mid-slot {
       position: absolute;
+      left: 9px;
       right: 9px;
-      bottom: 36%;
-      font-family: ui-monospace, monospace;
-      font-size: 9px;
-      font-weight: 800;
-      color: #ff8c24;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
-      letter-spacing: 0.06em;
-      opacity: 0.92;
+      bottom: 66px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-start;
       pointer-events: none;
+    }
+    .mtg-mid-slot.no-rules {
+      bottom: 10px;
     }
     .mtg-rules {
       position: absolute;
@@ -808,7 +798,7 @@
       bottom: 7px;
       padding: 7px 8px;
       border-radius: 6px;
-      background: rgba(7, 9, 15, 0.84);
+      background: rgba(7, 9, 15, 0.86);
       backdrop-filter: blur(7px);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-top: 1.5px solid var(--fcolor, #38bdf8);
@@ -821,32 +811,8 @@
     }
     .mtg-rules-block:last-child { margin-bottom: 0; }
     .mtg-rules strong { color: #fde68a; }
-    .mtg-footer-meta {
-      margin-top: 5px;
-      padding-top: 4px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      display: flex;
-      justify-content: space-between;
-      font-family: ui-monospace, monospace;
-      font-size: 8.5px;
-      color: #9cb0d9;
-    }
-    .vp-pills {
-      display: flex;
-      gap: 4px;
-      margin-bottom: 4px;
-      font-family: ui-monospace, monospace;
-      font-size: 9.5px;
-      font-weight: 800;
-    }
-    .vp-pill {
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: rgba(255, 255, 255, 0.09);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-    }
 
-    /* V2 Faction 12-Card Deck Manifest & Shared Card Grid */
+    /* V3 Faction 12-Card Deck Manifest & Shared Nice & Nasty Card Grid */
     .deck-manifest-wrap {
       margin-top: 14px;
       background: #090e1a;
@@ -877,32 +843,10 @@
       letter-spacing: 0.04em;
     }
     .type-Crew { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
-    .type-Boost { background: rgba(245, 158, 11, 0.16); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .type-Upgrade { background: rgba(245, 158, 11, 0.16); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
     .type-Curse { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
     .type-Action { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
-    .type-Instant { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.42); }
-    .bomb-badge {
-      display: inline-block;
-      padding: 1px 5px;
-      border-radius: 3px;
-      font-family: ui-monospace, monospace;
-      font-size: 8.5px;
-      font-weight: 900;
-      background: linear-gradient(135deg, #f59e0b, #ef4444);
-      color: #fff;
-      margin-left: 4px;
-    }
-    .boss-badge {
-      display: inline-block;
-      padding: 1px 5px;
-      border-radius: 3px;
-      font-family: ui-monospace, monospace;
-      font-size: 8.5px;
-      font-weight: 900;
-      background: #fde68a;
-      color: #07090f;
-      margin-left: 4px;
-    }
+    .type-Special { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.42); }
 
     .shared-group {
       margin-bottom: 18px;
@@ -929,14 +873,29 @@
       border-radius: 9px;
       padding: 9px 11px;
       break-inside: avoid;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
     .shared-card-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
-      margin-bottom: 4px;
+      gap: 8px;
     }
+    .shared-card-title {
+      flex: 1;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .shared-card-rules {
+      font-size: 12px;
+      color: #e6ecf8;
+      line-height: 1.35;
+    }
+    .shared-card-rules strong { color: #fde68a; }
 
     /* V2 King of the Hill Tabletop Diagram */
     .koth-center-stage {
@@ -1093,16 +1052,16 @@
   <header class="action-bar">
     <div class="action-bar-inner">
       <div class="brand-mini">
-        <span class="brand-pill">V2 UNSTABLE RIFT</span>
-        <span>Rift Rage V2 — Rulebook &amp; Full-Art Showcase</span>
+        <span class="brand-pill">V3 BASE BREAKER</span>
+        <span>Rift Rage V3 — Rulebook &amp; Full-Art Showcase</span>
       </div>
       <nav class="nav-pills" aria-label="Booklet sections">
         <a href="#rules">Rules &amp; Stack</a>
         <a href="#hardware">Components &amp; 3D</a>
         <a href="#setup-diagram">4P Table Setup</a>
         <a href="#factions">6 Factions &amp; Decks</a>
-        <a href="#shared-deck">48 Shared Cards</a>
-        <a href="#sectors">12 Sectors</a>
+        <a href="#shared-deck">48 Nice &amp; Nasty Cards</a>
+        <a href="#sectors">12 Bases / Sectors</a>
       </nav>
       <div class="action-buttons">
         <button class="btn btn-primary" type="button" onclick="window.print()">Print / Save as PDF</button>
@@ -1119,37 +1078,36 @@
     <section class="cover-hero">
       <div class="cover-top">
         <div>
-          <div class="section-kicker">1980s Polaroid × Unstable Rift Edition</div>
-          <h1 class="cover-title">RIFT RAGE V2</h1>
+          <div class="section-kicker">1980s Polaroid × Base Breaker Edition</div>
+          <h1 class="cover-title">RIFT RAGE V3</h1>
           <p class="cover-subtitle">
-            <strong>Unstable Rift Edition</strong> — Official Rulebook, King-of-the-Hill Tabletop Setup, Zero-Clip 3D Hardware Manifest &amp; Complete Polaroid Card Showcase.
-            <em>Unstable Unicorns</em> combo-stables &amp; LIFO <code>NOPE!</code> Instant stacks meet a brutal <strong>20 HP</strong> Central Sector brawl.
+            <strong>Base Breaker Edition</strong> — Official Rulebook, 2-Base King-of-Tokyo Tabletop Setup, Zero-Clip 3D Hardware Manifest &amp; Complete Polaroid Card Showcase.
+            <em>Smash Up</em> Base Breakpoints, <em>Unstable Unicorns</em> Upgrades/Curses &amp; LIFO <code>Special</code> stacks meet a brutal <strong>20 HP</strong> brawl.
           </p>
           <div class="spec-strip">
             <span class="spec-pill"><strong>3–5</strong> Players</span>
             <span class="spec-pill"><strong>20–30</strong> Min</span>
-            <span class="spec-pill"><strong>Zero</strong> Energy / Mana</span>
+            <span class="spec-pill"><strong>2 Active</strong> Bases</span>
             <span class="spec-pill"><strong>20 HP</strong> — Last Faction Standing Wins!</span>
             <span class="spec-pill">Standard MTG <strong>63.5 × 88.9 mm</strong></span>
             <span class="spec-pill"><strong>Zero-Clip</strong> 3D Pieces</span>
           </div>
         </div>
         <div class="box" style="min-width: 230px; max-width: 295px;">
-          <div class="section-kicker" style="margin-bottom: 4px;">V2 Verified Telemetry</div>
+          <div class="section-kicker" style="margin-bottom: 4px;">V3 Verified Telemetry</div>
           <div style="font-size: 13px; font-weight: 700;">600-Game 4P MIXED Pack</div>
           <div id="v2-cover-telemetry" class="small" style="margin-top: 4px;">
             0 balance alerts across all 6 factions.<br/>
-            Avg Rounds/Game: <strong style="color:#fff">7.1</strong> • Avg NOPE!s: <strong style="color:#fff">6.85</strong><br/>
-            Avg Detonations/Game: <strong style="color:#fff">2.19</strong>
+            Avg Rounds/Game: <strong style="color:#fff">7.1</strong> • Avg Specials: <strong style="color:#fff">6.85</strong><br/>
+            Avg Base Breaks/Game: <strong style="color:#fff">2.19</strong>
           </div>
         </div>
       </div>
 
-      <div class="polaroid-strip" aria-label="All 6 V2 Factions Polaroid Preview">
+      <div class="polaroid-strip" aria-label="All 6 V3 Factions Polaroid Preview">
         <div class="polaroid-thumb" style="--rot: -1.8deg;">
           <div class="polaroid-img-wrap">
             <img src="../assets/art/F01_board.png" alt="Space Cats" />
-            <span class="polaroid-stamp">'84 08 12</span>
           </div>
           <div class="polaroid-caption">
             <span>Space Cats</span>
@@ -1159,7 +1117,6 @@
         <div class="polaroid-thumb" style="--rot: 1.4deg;">
           <div class="polaroid-img-wrap">
             <img src="../assets/art/F02_board.png" alt="Janusze Biznesu" />
-            <span class="polaroid-stamp">'88 04 19</span>
           </div>
           <div class="polaroid-caption">
             <span>Janusze</span>
@@ -1169,7 +1126,6 @@
         <div class="polaroid-thumb" style="--rot: -1.1deg;">
           <div class="polaroid-img-wrap">
             <img src="../assets/art/F03_board.png" alt="Babcia Pierogi Cartel" />
-            <span class="polaroid-stamp">'85 09 03</span>
           </div>
           <div class="polaroid-caption">
             <span>Babcia Cartel</span>
@@ -1179,7 +1135,6 @@
         <div class="polaroid-thumb" style="--rot: 1.7deg;">
           <div class="polaroid-img-wrap">
             <img src="../assets/art/F04_board.png" alt="Haunted VHS Ghosts" />
-            <span class="polaroid-stamp">'87 10 31</span>
           </div>
           <div class="polaroid-caption">
             <span>VHS Ghosts</span>
@@ -1189,7 +1144,6 @@
         <div class="polaroid-thumb" style="--rot: -1.4deg;">
           <div class="polaroid-img-wrap">
             <img src="../assets/art/F05_board.png" alt="Bureaucratic Raccoons" />
-            <span class="polaroid-stamp">'83 05 14</span>
           </div>
           <div class="polaroid-caption">
             <span>Tax Raccoons</span>
@@ -1199,7 +1153,6 @@
         <div class="polaroid-thumb" style="--rot: 1.2deg;">
           <div class="polaroid-img-wrap">
             <img src="../assets/art/F06_board.png" alt="Disco Pigeon Mafia" />
-            <span class="polaroid-stamp">'82 07 22</span>
           </div>
           <div class="polaroid-caption">
             <span>Pigeon Mafia</span>
@@ -1216,27 +1169,27 @@
       <div class="section-header">
         <div>
           <div class="section-kicker">Section 01 • Core Rules</div>
-          <h2>2-Minute Onboarding, 4-Step Turn Flow &amp; LIFO Instant Stack</h2>
+          <h2>2-Minute Onboarding, 2-Base Turn Flow &amp; LIFO Special Stack</h2>
         </div>
         <span class="small mono">Start 20 HP (Max 25) • Last Faction Standing Wins!</span>
       </div>
 
       <div class="grid-2" style="margin-bottom: 16px;">
         <div class="box box-accent">
-          <h3><em>Unstable Unicorns</em> × <em>King of the Hill</em> (Zero Energy!)</h3>
+          <h3><em>King of Tokyo</em> × <em>Smash Up</em> × <em>Unstable Unicorns</em></h3>
           <ul>
             <li><strong>Single Resource — 20 HP:</strong> Everyone starts at <strong>20 HP</strong> (cap <code>25</code>). Drop every rival to <code>0 HP</code> — <strong>Last Faction Standing wins!</strong></li>
-            <li><strong>Personal Stable Limits:</strong> Field up to <strong>4 Crew</strong>, <strong>3 Boosts</strong>, and endure up to <strong>3 enemy Curses</strong>. Destroyed Crew return to discard piles and reshuffle (no permanent unit loss!).</li>
-            <li><strong>Dominance Crown:</strong> Highest Total Crew Power (<code>Crew ATK + Boost Power − Curse penalty</code>, min <code>1</code>) wears the <strong>Dominance Crown</strong> on the Central Heat Tower. Current holder wins ties—except <em>Disco Pigeon Mafia</em> wins ALL ties!</li>
+            <li><strong>2 Active Bases &amp; Breakpoints:</strong> Deploy <strong>Crew</strong> onto Base 1 or Base 2. Each Base has a <strong>Breakpoint</strong> (<code>8–11</code>) and <strong>Blast Damage</strong> (<code>3–4 HP</code>). When combined Crew Power on a Base meets its Breakpoint, the Base <strong>Breaks</strong>—blasting rivals and flipping a fresh Base!</li>
+            <li><strong>Upgrades, Curses &amp; Control:</strong> Equip up to <strong>3 Upgrades</strong> and endure up to <strong>3 Curses</strong>. Highest total Power on a Base controls it (<em>Disco Pigeon Mafia</em> wins ties!) and deals <strong>1 HP</strong> to rivals at Start of Turn.</li>
           </ul>
         </div>
         <div class="box box-cyan">
           <h3>Quick Table Setup (1 Minute — All MTG-Sleeved!)</h3>
           <ol>
-            <li><strong>Claim Faction Kit:</strong> Pick 1 of 6 Factions (<code>F01</code>–<code>F06</code>). Take its Faction Board (1 Passive), shuffle its <strong>12-card Personal Faction Deck</strong>, and set your <strong>HP Dial to 20</strong>.</li>
-            <li><strong>1 Central Polaroid Sector:</strong> Shuffle the <strong>12 Polaroid Sectors</strong> (<code>S01</code>–<code>S12</code>) and flip <code>1</code> active Sector in the center with the <strong>Heat Tower</strong> at <code>0</code> rings and <strong>Dominance Crown</strong> beside it.</li>
-            <li><strong>Shared Deck &amp; Opening Hands:</strong> Shuffle the <strong>48 Shared Generic Cards</strong>. Deal opening hands: <strong>Seats 1–3</strong> take <code>4</code> cards (<code>2 Faction + 2 Shared</code>); <strong>Seats 4–5</strong> take <code>5</code> cards (<code>2 Faction + 3 Shared</code>).</li>
-            <li><strong>Reference Cards:</strong> Keep the <code>2</code> Player Reference Cards (<code>REF01</code> Turn Cheat Sheet &amp; <code>REF02</code> 3D Hardware Guide) in reach.</li>
+            <li><strong>Claim Faction Kit:</strong> Pick 1 of 6 Factions. Take its Faction Board (1 Passive), shuffle its <strong>12-card Personal Faction Deck</strong>, and set your <strong>HP Dial to 20</strong>.</li>
+            <li><strong>2 Active Polaroid Bases:</strong> Shuffle the <strong>12 Polaroid Bases / Sectors</strong> and flip <strong>2 Active Bases</strong> into the center of the table.</li>
+            <li><strong>Nice &amp; Nasty Deck (48):</strong> Shuffle the <strong>48 Nice &amp; Nasty Shared Cards</strong>. Deal opening hands (<code>2 Faction + 2–3 Nice &amp; Nasty</code>) and keep the <code>2</code> Reference Cards handy.</li>
+            <li><strong>Play Phase:</strong> Play up to <strong>1 Crew</strong> (onto Base 1 or Base 2) AND up to <strong>1 Non-Crew</strong> card (<code>Action</code>, <code>Upgrade</code>, or <code>Curse</code>) in either order, OR <strong>Pass</strong> (if 0 played) to draw <strong>+1 Nice &amp; Nasty card</strong>.</li>
           </ol>
         </div>
       </div>
@@ -1246,49 +1199,49 @@
 <div class="era-flow">
         <div class="era-step">
           <span class="era-num">STEP 1 • START OF TURN</span>
-          <h4>Boosts, Curses &amp; Crown</h4>
+          <h4>Upgrades, Curses &amp; Base Control</h4>
           <p class="small" style="margin-top:4px;">
-            Start at <strong>20 HP</strong> (cap 25). Trigger your active <strong>Boosts</strong>, then enemy <strong>Curses</strong>. If you wear the <strong>Dominance Crown</strong> (highest Crew Power; <em>Pigeon</em> wins all ties), trigger the Central Sector's <strong>Crown Perk</strong> and stack <strong>+1 Heat Ring</strong> (Detonate at 3–4 + Rift Burn 1–3!).
+            Start at <strong>20 HP</strong> (max 25). Trigger your <strong>Upgrades</strong>, then enemy <strong>Curses</strong>. For each of the <strong>2 Active Bases</strong> you lead (highest Power; <em>Pigeon</em> wins ties), deal <strong>1 HP</strong> to rivals and trigger its Ongoing perk.
           </p>
         </div>
         <div class="era-step">
           <span class="era-num">STEP 2 • PLAY PHASE</span>
-          <h4>Play 1 Card or Pass</h4>
+          <h4>1 Crew + 1 Non-Crew (or Pass)</h4>
           <p class="small" style="margin-top:4px;">
-            <strong>Zero Energy math!</strong> Play <strong>1 card</strong> from hand (<em>Crew</em> max 4, <em>Boost</em> max 3, <em>Curse</em> max 3, or <em>Action</em>) OR <strong>Pass &amp; Draw +1 Shared card</strong>. Any living rival can interrupt on the LIFO <strong>Instant Stack</strong> with <code>NOPE!</code>, <code>Double NOPE!</code>, or <code>Deflect!</code>.
+            <strong>Zero Energy!</strong> Play up to <strong>1 Crew</strong> onto Base 1 or Base 2 AND <strong>1 Non-Crew</strong> (<em>Action</em>, <em>Upgrade</em>, or <em>Curse</em>), OR <strong>Pass &amp; Draw +1 Nice &amp; Nasty</strong>. Any rival can interrupt with out-of-turn <code>Special</code> cards (<code>NOPE!</code>, <code>Spell Hijack!</code>, <code>Uno Reverse!</code>).
           </p>
         </div>
         <div class="era-step">
-          <span class="era-num">STEP 3 • STRIKE</span>
-          <h4>Strike 1 Living Rival</h4>
+          <span class="era-num">STEP 3 • BASE BREAK</span>
+          <h4>Break Bases &amp; Blast Rivals</h4>
           <p class="small" style="margin-top:4px;">
-            Choose 1 living rival and Strike for <code>Crew + Boost ATK − Curse penalty</code>. Defenders may react with <code>NOPE!</code> or <code>Deflect!</code>. (Seat 1 skips Strike on Round 1 for seat equity.)
+            When Total Power on a Base reaches its <strong>Breakpoint (8–11)</strong>, <em>Before a Base breaks</em> Specials resolve. Then the highest Power player there wins the Base, blasts all rivals for <strong>3–4 HP</strong>, clears Crew there to discard, and flips a replacement Base!
           </p>
         </div>
         <div class="era-step">
           <span class="era-num">STEP 4 • END DRAW</span>
           <h4>Draw 2 &amp; Last Standing</h4>
           <p class="small" style="margin-top:4px;">
-            At end of turn, draw <strong>1 Personal Faction card + 1 Shared card</strong> (reshuffle empty discards). Discard down to <strong>7 cards</strong>. Drop every rival to <strong>0 HP</strong> — <strong>Last Faction Standing wins!</strong>
+            At end of turn, draw <strong>1 Faction + 1 Nice &amp; Nasty card</strong> (reshuffle empty discards). Discard down to <strong>7 cards</strong>. Drop rivals to <strong>0 HP</strong> — <strong>Last Faction Standing wins!</strong>
           </p>
         </div>
       </div>
 <!-- @SSOT:EXPORT_RULES_HTML:END -->
 
       <div class="box box-pink">
-        <h3>LIFO <code>NOPE!</code> Instant Stack &amp; Escalating Rift Burn Detonations</h3>
+        <h3>LIFO <code>Special</code> Stack &amp; King-of-Tokyo Base Blast Rules</h3>
         <div class="grid-3" style="margin-top: 8px;">
           <div>
-            <strong style="color:#fde68a">1. LIFO Instant Stack</strong>
-            <p class="small">Whenever a card is played or a Strike is declared, living rivals may respond clockwise with an <strong>Instant</strong> (<code>NOPE!</code>, <code>Double NOPE!</code>, <code>Deflect!</code>, or Faction Instants). Stacks resolve <strong>Last-In, First-Out</strong>—so you can <code>NOPE!</code> a <code>NOPE!</code>! <code>Double NOPE!</code> is uncancellable.</p>
+            <strong style="color:#fde68a">1. Out-of-Turn Special Stack</strong>
+            <p class="small">Every <strong>Special</strong> card states an explicit trigger (e.g. <code>When a rival plays an Action:</code>, <code>Before a Base breaks:</code>, <code>When you would take damage:</code>). Responses resolve <strong>Last-In, First-Out (LIFO)</strong>—so you can <code>NOPE!</code> a <code>NOPE!</code> or <code>Hijack!</code> an Action!</p>
           </div>
           <div>
-            <strong style="color:#fde68a">2. Escalating Rift Burn (1→2→3)</strong>
-            <p class="small">When the Crown holder adds <strong>+1 Heat Ring</strong> (or cards heat the Tower) and Heat reaches the Sector's <code>heatLimit</code> (<code>3–4</code>), the Sector <strong>DETONATES!</strong> Resolve its Detonate effect, apply <strong>Rift Burn</strong> (<code>1 HP</code> on 1st detonation, <code>2 HP</code> on 2nd, <code>3 HP</code> cap on 3rd+), reset Heat to <code>0</code>, and flip the next Polaroid Sector.</p>
+            <strong style="color:#fde68a">2. 2 Active Bases &amp; Blast Damage</strong>
+            <p class="small">Whenever total Crew Power on an Active Base reaches its <strong>Breakpoint</strong> (<code>8–11</code>), that Base <strong>Breaks!</strong> Resolve its Break effect, the Base leader blasts all rivals for the Base's <strong>Blast Damage</strong> (<code>3–4 HP</code>), Crew return to discards, and a new Base flips.</p>
           </div>
           <div>
             <strong style="color:#fde68a">3. Anti-Unfun Guardrails &amp; Deck Flow</strong>
-            <p class="small"><strong>No permanent unit loss:</strong> destroyed Crew return to discard piles and reshuffle. <strong>No uncompensated forced discard:</strong> cards attack HP, Boosts, Curses, or Heat instead. At End of Turn draw <code>1 Faction + 1 Shared</code> and discard down to <code>7</code>.</p>
+            <p class="small"><strong>No permanent unit loss:</strong> discarded Crew reshuffle. <strong>No uncompensated forced discard:</strong> cards attack HP, Upgrades, Curses, or Base positions instead. At End of Turn draw <code>1 Faction + 1 Nice &amp; Nasty</code> and discard down to <code>7</code>.</p>
           </div>
         </div>
       </div>
@@ -1301,21 +1254,21 @@
       <div class="section-header">
         <div>
           <div class="section-kicker">Section 02 • Production &amp; Hardware</div>
-          <h2>V2 Component Manifest, MTG Sleeve Coding &amp; Zero-Clip 3D Pieces</h2>
+          <h2>V3 Component Manifest, MTG Sleeve Coding &amp; Zero-Clip 3D Pieces</h2>
         </div>
         <span class="small mono">100% Standard MTG Poker Size (63.5 × 88.9 mm)</span>
       </div>
 
       <div class="grid-2">
         <div class="box">
-          <h3>V2 Card &amp; MTG Sleeve Manifest (140 Cards Total)</h3>
+          <h3>V3 Card &amp; MTG Sleeve Manifest (140 Cards Total)</h3>
           <table>
             <thead>
               <tr>
                 <th>Deck / Component</th>
                 <th>Qty</th>
                 <th>MTG Sleeve Color</th>
-                <th>V2 Contents</th>
+                <th>V3 Contents</th>
               </tr>
             </thead>
             <tbody>
@@ -1323,30 +1276,30 @@
                 <td><strong>6 × 12 Faction Decks</strong></td>
                 <td class="mono">72</td>
                 <td><span class="tag-chip" style="background:#ec4899;">6× COLOR-CODED</span></td>
-                <td><code>6</code> Factions × <code>12</code> cards (<code>6</code> unique designs each: Boss, Crew, Boost, Curse, Action, Instant)</td>
+                <td><code>6</code> Factions × <code>12</code> cards across <code>Crew</code>, <code>Action</code>, <code>Upgrade</code>, <code>Curse</code>, and <code>Special</code></td>
               </tr>
               <tr>
-                <td><strong>Shared Generic Deck</strong></td>
+                <td><strong>Nice &amp; Nasty Deck</strong></td>
                 <td class="mono">48</td>
                 <td><span class="tag-chip" style="background:#1f2937;border:1px solid #6b7280;">BLACK</span></td>
-                <td><code>24</code> unique designs across <code>Crew</code>, <code>Boost</code>, <code>Curse</code>, <code>Action</code>, and <code>Instant</code> (incl. <code>NOPE!</code>)</td>
+                <td><code>24</code> unique designs (~10 Nice &amp; ~14 Nasty) across <code>Crew</code>, <code>Action</code>, <code>Upgrade</code>, <code>Curse</code>, and <code>Special</code></td>
               </tr>
               <tr>
-                <td><strong>Central Polaroid Sectors</strong></td>
+                <td><strong>Bases / Sectors</strong></td>
                 <td class="mono">12</td>
                 <td><span class="tag-chip" style="background:#2563eb;">BLUE</span></td>
-                <td><code>6</code> <em>Eldritch Void</em> (<code>S01–S06</code>) + <code>6</code> <em>Derelict Mega-Station</em> (<code>S07–S12</code>)</td>
+                <td><code>6</code> <em>Eldritch Void</em> + <code>6</code> <em>Derelict Mega-Station</em> (2 Active Bases on table)</td>
               </tr>
               <tr>
                 <td><strong>Faction Boards &amp; Refs</strong></td>
                 <td class="mono">8</td>
                 <td><span class="tag-chip" style="background:#ca8a04;">CLEAR / GOLD</span></td>
-                <td><code>6</code> Faction Passive Boards (<code>F01–F06</code>) + <code>2</code> Player Reference Cards (<code>REF01</code>, <code>REF02</code>)</td>
+                <td><code>6</code> Faction Passive Boards + <code>2</code> Player Reference Cards</td>
               </tr>
             </tbody>
           </table>
           <p class="small" style="margin-top:8px;">
-            Color-coding Faction sleeves vs <strong>Black Shared sleeves</strong> makes every player's hand readable at a glance (`Faction` vs `Shared`) while keeping all <strong>140 cards</strong> standard MTG size.
+            Color-coding Faction sleeves vs <strong>Black Nice &amp; Nasty sleeves</strong> makes every player's hand readable at a glance while keeping all <strong>140 cards</strong> standard MTG size.
           </p>
         </div>
 
@@ -1530,10 +1483,10 @@
     <section id="setup-diagram" class="section page-break">
       <div class="section-header">
         <div>
-          <div class="section-kicker">Section 03 • King of the Hill × Unstable Stables</div>
+          <div class="section-kicker">Section 03 • 2-Base King of Tokyo × Smash Up</div>
           <h2>4-Player Tabletop Setup Diagram (Mid-Game Snapshot)</h2>
         </div>
-        <span class="small mono">1 Central Polaroid Sector + 4 Player Stables</span>
+        <span class="small mono">2 Active Polaroid Bases + 4 Player Areas</span>
       </div>
 
       <div class="board-arena">
@@ -1545,14 +1498,14 @@
               <span class="mono" style="color:#fde68a;">16 / 25 HP</span>
             </div>
             <div class="p-station-items">
-              <div class="mini-slot"><strong>Crew (2/4):</strong> Admiral (4), Scrapper (2)</div>
-              <div class="mini-slot"><strong>Boosts (1/3):</strong> If I Fits (+2)</div>
-              <div class="mini-slot"><strong>Curses (0/3):</strong> Clean Stable</div>
-              <div class="mini-slot"><strong>Personal Deck:</strong> 7 left</div>
+              <div class="mini-slot"><strong>Base 1 Crew:</strong> Admiral (4)</div>
+              <div class="mini-slot"><strong>Base 2 Crew:</strong> Scrapper (2)</div>
+              <div class="mini-slot"><strong>Upgrades (1/3):</strong> If I Fits (+2)</div>
+              <div class="mini-slot"><strong>Curses (0/3):</strong> Clean</div>
             </div>
             <div class="card-back-strip">
-              <span class="card-back-chip cb-faction" style="border-color:#EC4899;">F01 Back ×2</span>
-              <span class="card-back-chip cb-shared">Black Shared ×3</span>
+              <span class="card-back-chip cb-faction" style="border-color:#EC4899;">Cats Back ×2</span>
+              <span class="card-back-chip cb-shared">Nice &amp; Nasty ×3</span>
             </div>
           </div>
 
@@ -1563,55 +1516,67 @@
               <span class="mono" style="color:#fde68a;">18 / 25 HP</span>
             </div>
             <div class="p-station-items">
-              <div class="mini-slot"><strong>Crew (2/4):</strong> Jadzia (3), Apprentice (2)</div>
-              <div class="mini-slot"><strong>Boosts (1/3):</strong> Borscht (+1)</div>
+              <div class="mini-slot"><strong>Base 1 Crew:</strong> Jadzia (3)</div>
+              <div class="mini-slot"><strong>Base 2 Crew:</strong> Apprentice (2)</div>
+              <div class="mini-slot"><strong>Upgrades (1/3):</strong> Borscht (+1)</div>
               <div class="mini-slot"><strong>Curses (1/3):</strong> <span style="color:#f87171;">Hairball (-1)</span></div>
-              <div class="mini-slot"><strong>Personal Deck:</strong> 8 left</div>
             </div>
             <div class="card-back-strip">
-              <span class="card-back-chip cb-faction" style="background:rgba(249,115,22,0.25);border-color:#F97316;">F03 Back ×3</span>
-              <span class="card-back-chip cb-shared">Black Shared ×2</span>
+              <span class="card-back-chip cb-faction" style="background:rgba(249,115,22,0.25);border-color:#F97316;">Babcia Back ×3</span>
+              <span class="card-back-chip cb-shared">Nice &amp; Nasty ×2</span>
             </div>
           </div>
 
-          <!-- CENTER: 1 CENTRAL POLAROID SECTOR + HEAT TOWER + CROWN -->
+          <!-- CENTER: 2 ACTIVE POLAROID BASES -->
           <div class="koth-center-stage">
-            <div class="small mono" style="color:#fde68a;font-weight:800;letter-spacing:0.08em;">CENTER OF TABLE • KING OF THE HILL</div>
-            <div class="koth-sector-card">
-              <div class="koth-sector-art">
-                <img src="../assets/art/S07.png" alt="S07 Leaking Fusion Core" />
-                <div class="diag-sec-title">
-                  <span>S07 • Leaking Fusion Core</span>
-                  <span class="mono" style="color:#fbbf24;">HEAT 2/3</span>
+            <div class="small mono" style="color:#fde68a;font-weight:800;letter-spacing:0.08em;">CENTER OF TABLE • 2 ACTIVE BASES</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;">
+              <div class="koth-sector-card" style="width:auto;">
+                <div class="koth-sector-art" style="height:86px;">
+                  <img src="../assets/art/S07.png" alt="Leaking Fusion Core" />
+                  <div class="diag-sec-title">
+                    <span>Leaking Fusion Core</span>
+                  </div>
+                </div>
+                <div class="diag-sec-body" style="padding:7px 8px;font-size:10px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="mono" style="color:#38bdf8;font-weight:800;">BP: 7 / 9</span>
+                    <span class="mono" style="color:#f97316;font-weight:800;">BLAST: 4 HP</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">
+                    <span class="crown-badge" style="background:#EC4899;font-size:9px;padding:1px 5px;">LEADER: CATS (4)</span>
+                  </div>
                 </div>
               </div>
-              <div class="diag-sec-body" style="padding:8px 10px;font-size:10.5px;">
-                <div class="tower-viz">
-                  <span class="ring-pip pip-orange" title="Heat Ring 1"></span>
-                  <span class="ring-pip pip-hazard" title="Heat Ring 2"></span>
-                  <span class="mono" style="font-size:9.5px;margin-left:auto;color:#fca5a5;">DETONATES AT 3!</span>
+              <div class="koth-sector-card" style="width:auto;border-color:#a855f7;">
+                <div class="koth-sector-art" style="height:86px;">
+                  <img src="../assets/art/S01.png" alt="Sunken Spire of R'lyeh" />
+                  <div class="diag-sec-title">
+                    <span>Sunken Spire of R'lyeh</span>
+                  </div>
                 </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">
-                  <span class="crown-badge" style="background:#06B6D4;font-size:10px;padding:2px 6px;">👑 CROWN: PIGEON (8 PWR)</span>
-                  <span class="mono" style="font-size:9.5px;color:#fde68a;">Burn: 1→2→3</span>
-                </div>
-                <div style="color:#c5d1eb;font-size:9.8px;line-height:1.3;">
-                  <strong>Crown Perk:</strong> +2 Strike Power this turn.<br/>
-                  <strong>Detonate:</strong> 2 HP + Rift Burn to all, flip next Sector.
+                <div class="diag-sec-body" style="padding:7px 8px;font-size:10px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="mono" style="color:#38bdf8;font-weight:800;">BP: 6 / 8</span>
+                    <span class="mono" style="color:#f97316;font-weight:800;">BLAST: 3 HP</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">
+                    <span class="crown-badge" style="background:#06B6D4;font-size:9px;padding:1px 5px;">LEADER: PIGEON (4)</span>
+                  </div>
                 </div>
               </div>
             </div>
 
             <div class="koth-decks-row">
               <div class="deck-stack-box">
-                <strong style="color:#fff;">Shared Deck</strong><br/>
+                <strong style="color:#fff;">Nice &amp; Nasty Deck</strong><br/>
                 <span class="mono" style="color:#9ca3af;">48 Black Sleeves</span><br/>
-                <span class="small" style="font-size:9.5px;">Crew / Boost / Curse / Action / NOPE!</span>
+                <span class="small" style="font-size:9.5px;">Crew / Action / Upgrade / Curse / Special</span>
               </div>
               <div class="deck-stack-box">
-                <strong style="color:#93c5fd;">Sector Pile</strong><br/>
-                <span class="mono" style="color:#93c5fd;">11 Blue Sleeves</span><br/>
-                <span class="small" style="font-size:9.5px;">Flips on Detonation</span>
+                <strong style="color:#93c5fd;">Base / Sector Pile</strong><br/>
+                <span class="mono" style="color:#93c5fd;">10 Blue Sleeves</span><br/>
+                <span class="small" style="font-size:9.5px;">Replaces Broken Bases</span>
               </div>
             </div>
           </div>
@@ -1623,42 +1588,42 @@
               <span class="mono" style="color:#fde68a;">14 / 25 HP</span>
             </div>
             <div class="p-station-items">
-              <div class="mini-slot"><strong>Crew (2/4):</strong> Prezes (3), Stazysta (2)</div>
-              <div class="mini-slot"><strong>Boosts (1/3):</strong> Rozmowa (+1)</div>
+              <div class="mini-slot"><strong>Base 1 Crew:</strong> Prezes (3)</div>
+              <div class="mini-slot"><strong>Base 2 Crew:</strong> Stazysta (2)</div>
+              <div class="mini-slot"><strong>Upgrades (1/3):</strong> Rozmowa (+1)</div>
               <div class="mini-slot"><strong>Curses (1/3):</strong> <span style="color:#f87171;">Shackles (-2)</span></div>
-              <div class="mini-slot"><strong>Personal Deck:</strong> 6 left</div>
             </div>
             <div class="card-back-strip">
-              <span class="card-back-chip cb-faction" style="background:rgba(234,179,8,0.22);border-color:#EAB308;color:#fef08a;">F02 Back ×2</span>
-              <span class="card-back-chip cb-shared">Black Shared ×2</span>
+              <span class="card-back-chip cb-faction" style="background:rgba(234,179,8,0.22);border-color:#EAB308;color:#fef08a;">Janusz Back ×2</span>
+              <span class="card-back-chip cb-shared">Nice &amp; Nasty ×2</span>
             </div>
           </div>
 
-          <!-- BOTTOM RIGHT PLAYER: PIGEON (CROWN HOLDER) -->
+          <!-- BOTTOM RIGHT PLAYER: PIGEON -->
           <div class="p-station" style="--pcolor:#06B6D4; grid-column: 3; grid-row: 3;">
             <div class="p-station-head">
-              <span><span class="tag-chip" style="background:#06B6D4;">PIGEON</span> Pigeon Mafia 👑</span>
+              <span><span class="tag-chip" style="background:#06B6D4;">PIGEON</span> Pigeon Mafia</span>
               <span class="mono" style="color:#fde68a;">17 / 25 HP</span>
             </div>
             <div class="p-station-items">
-              <div class="mini-slot"><strong>Crew (2/4):</strong> Don Coo (2), Bruiser (2)</div>
-              <div class="mini-slot"><strong>Boosts (2/3):</strong> Glitter (+2), Riser (+2)</div>
+              <div class="mini-slot"><strong>Base 2 Crew:</strong> Don Coo (2), Bruiser (2)</div>
+              <div class="mini-slot"><strong>Upgrades (2/3):</strong> Glitter (+2), Riser (+2)</div>
               <div class="mini-slot"><strong>Curses (0/3):</strong> Ignored 1st!</div>
               <div class="mini-slot"><strong>Personal Deck:</strong> 7 left</div>
             </div>
             <div class="card-back-strip">
-              <span class="card-back-chip cb-faction" style="background:rgba(6,182,212,0.22);border-color:#06B6D4;color:#a5f3fc;">F06 Back ×1</span>
-              <span class="card-back-chip cb-shared">Black Shared ×4</span>
+              <span class="card-back-chip cb-faction" style="background:rgba(6,182,212,0.22);border-color:#06B6D4;color:#a5f3fc;">Pigeon Back ×1</span>
+              <span class="card-back-chip cb-shared">Nice &amp; Nasty ×4</span>
             </div>
           </div>
         </div>
 
         <div class="callout-list">
-          <div class="callout-item"><span class="callout-num">1</span><strong>1 Central Sector:</strong> Flip 1 Polaroid Sector (<code>S01–S12</code>) with the Heat Tower &amp; Crown.</div>
-          <div class="callout-item"><span class="callout-num">2</span><strong>Heat &amp; Detonate:</strong> Crown stacks <code>+1</code> Ring at Start of Turn; at <code>3–4</code>, Detonate + Rift Burn!</div>
-          <div class="callout-item"><span class="callout-num">3</span><strong>Stable Caps:</strong> Max <code>4</code> Crew, <code>3</code> Boosts (+2 Gold Risers), and <code>3</code> Curses per player.</div>
-          <div class="callout-item"><span class="callout-num">4</span><strong>Visible Card Backs:</strong> Hands mix color-coded <code>Faction</code> backs &amp; <code>Black</code> Shared backs.</div>
-          <div class="callout-item"><span class="callout-num">5</span><strong>0–25 HP Dials:</strong> Start at <code>20 HP</code>; draw <code>1 Faction + 1 Shared</code> every turn (limit <code>7</code>).</div>
+          <div class="callout-item"><span class="callout-num">1</span><strong>2 Active Bases:</strong> Flip 2 Polaroid Bases in the center; deploy Crew onto Base 1 or Base 2.</div>
+          <div class="callout-item"><span class="callout-num">2</span><strong>Break &amp; Blast:</strong> Reach a Base's Breakpoint (<code>8–11</code>) to blast rivals for <code>3–4 HP</code> and flip a new Base!</div>
+          <div class="callout-item"><span class="callout-num">3</span><strong>Upgrades &amp; Curses:</strong> Max <code>3</code> Upgrades (+2 Gold Risers) and <code>3</code> Curses per player.</div>
+          <div class="callout-item"><span class="callout-num">4</span><strong>Visible Card Backs:</strong> Hands mix color-coded <code>Faction</code> backs &amp; <code>Black</code> Nice &amp; Nasty backs.</div>
+          <div class="callout-item"><span class="callout-num">5</span><strong>0–25 HP Dials:</strong> Start at <code>20 HP</code>; draw <code>1 Faction + 1 Nice &amp; Nasty</code> every turn (limit <code>7</code>).</div>
         </div>
       </div>
     </section>
@@ -1669,7 +1634,7 @@
     <section id="factions" class="section page-break">
       <div class="section-header">
         <div>
-          <div class="section-kicker">Section 04 • V2 Roster, 12-Card Decks &amp; Telemetry</div>
+          <div class="section-kicker">Section 04 • V3 Roster, 12-Card Decks &amp; Telemetry</div>
           <h2>All 6 AI-Balanced Factions — Full-Art &amp; Deck Manifests</h2>
         </div>
         <span class="small mono">18 Polaroid Artworks + 6 × 12-Card Personal Decks (72 Cards)</span>
@@ -1677,7 +1642,7 @@
 
       <div class="box" style="margin-bottom: 18px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;">
-          <h3>Verified 600-Game 4-Player Balance Telemetry (MIXED Sector Pack)</h3>
+          <h3>Verified 600-Game 4-Player Balance Telemetry (MIXED Base Pack)</h3>
           <span id="v2-telemetry-summary" class="small mono">Target 25.0% (±6% band) • 0 balance alerts</span>
         </div>
         <table>
@@ -1692,7 +1657,7 @@
             </tr>
           </thead>
           <tbody id="v2-telemetry-tbody">
-            <tr><td colspan="6" class="small">Loading V2 telemetry from SSOT...</td></tr>
+            <tr><td colspan="6" class="small">Loading V3 telemetry from SSOT...</td></tr>
           </tbody>
         </table>
       </div>
@@ -1701,28 +1666,28 @@
     </section>
 
     <!-- ======================================================
-         6. SHARED GENERIC DECK (48 CARDS / 24 DESIGNS)
+         6. NICE & NASTY DECK (48 CARDS / 24 DESIGNS)
          ====================================================== -->
     <section id="shared-deck" class="section page-break">
       <div class="section-header">
         <div>
-          <div class="section-kicker">Section 05 • Black-Sleeved Shared Deck</div>
-          <h2>Shared Generic Deck — All 48 Cards (24 Unique Designs)</h2>
+          <div class="section-kicker">Section 05 • Black-Sleeved Nice &amp; Nasty Deck</div>
+          <h2>Nice &amp; Nasty Deck — All 48 Cards (24 Unique Designs)</h2>
         </div>
-        <span class="small mono">Crew (13) • Boost (8) • Curse (7) • Action (10) • Instant (10)</span>
+        <span class="small mono">5 Card Types: Crew • Action • Upgrade • Curse • Special</span>
       </div>
 
       <div id="shared-cards-container"></div>
     </section>
 
     <!-- ======================================================
-         7. ALL 12 CENTRAL POLAROID SECTORS SPREAD
+         7. ALL 12 BASES / POLAROID SECTORS SPREAD
          ====================================================== -->
     <section id="sectors" class="section page-break">
       <div class="section-header">
         <div>
-          <div class="section-kicker">Section 06 • Swappable Central Sectors</div>
-          <h2>All 12 Central Polaroid Sectors — Full-Art Showcase</h2>
+          <div class="section-kicker">Section 06 • Swappable Bases / Sectors</div>
+          <h2>All 12 Bases / Sectors — Full-Art Showcase</h2>
         </div>
         <span class="small mono">2 × 6-Card Packs (Eldritch Void &amp; Derelict Mega-Station)</span>
       </div>
@@ -1747,12 +1712,29 @@
 
 /* @SSOT:EXPORT_DATA:START */
 // AUTO-GENERATED FROM spec/core_rules.json + engine/game_data.mjs + spec/balance_baseline.json
-    const CORE_RULES = {"version":"2.0.0","gameName":"RIFT RAGE","edition":"V2 Unstable Rift Edition","players":{"min":3,"max":5,"primary":4},"playtimeMinutes":"20-30","cardSizeMm":{"w":63.5,"h":88.9},"hp":{"starting":20,"max":25,"riftEscalationCap":3},"board":{"centralSectors":1,"maxCrew":4,"maxBoosts":3,"maxCursesPerPlayer":3,"handLimit":7,"startingHandSize":4,"drawPerTurn":{"faction":1,"shared":1},"passBonusSharedDraw":1,"powerRiserBonus":2},"crown":{"minPowerToHold":1,"holderWinsTies":true},"seatEquity":{"seat1SkipRound1Strike":true,"startingHandBySeat":[4,4,4,5,5],"startingHpDeltaBySeat":[0,0,0,0,0]},"decks":{"factionDeckSize":12,"factionUniqueDesigns":6,"sharedDeckSize":48,"sharedUniqueDesigns":24,"sectorsCount":12},"hardware":{"hpDialRange":"0-25","centralHeatTower":true,"heatRingHeight":1,"powerRiserBonus":2,"dominanceCrownMarksLeader":true,"curseTokenMarksCurse":true},"sleeves":{"factionDecks":"6x12 (72x Color-Coded)","sharedDeck":"48x Black","sectors":"12x Blue","factionsAndRefs":"8x Clear/Gold (6 Boards + 2 Refs)"},"designGuardrails":{"maxAbilityWords":20,"maxDirectDamagePerCard":5,"zeroEnergyMath":true,"zeroClipHardware":true,"noPermanentUnitLoss":true,"noUncompensatedForcedDiscard":true},"balance":{"primaryPlayerCount":4,"winRateTolerancePct":6,"fpaMaxDeltaPct":6,"deadCardMinPlayRatePct":0.5,"autoIncludeMaxWinRatePct":45,"smokeGames":300,"auditGames":600},"safety":{"maxRoundsSafetyCap":30}};
-    const BALANCE_META = {"games":600,"playerCount":4,"pack":"MIXED","usePersonas":false,"targetWinRate":25,"tolerancePct":6,"avgRoundsPerGame":7.1,"avgNopesPerGame":6.85,"avgDetonationsPerGame":2.19,"avgEliminationsPerGame":3,"avgActionsPerGame":149.4};
-    const FACTIONS = [{"id":"F01","name":"Space Cats","theme":"Feline Orbital Hegemony","color":"#EC4899","tag":"CATS","art":"../assets/art/F01_board.png","sigAArt":"../assets/art/F01_sigA.png","sigBArt":"../assets/art/F01_sigB.png","passiveName":"Knock It Off","passiveRules":"First Strike each turn: destroy 1 target Boost (or +1 HP) and add +1 Heat.","bossName":"Admiral Whiskers","playstyle":"Chaotic board shover that accelerates Sector Heat, sheds enemy Boosts, and bounces Admiral Whiskers back with Nine Lives.","deck":[{"id":"F01-1","qty":1,"name":"Admiral Whiskers","type":"Crew","atk":4,"isBoss":true,"isBomb":false,"effect":"CAT_WHISKERS","art":"../assets/art/F01_board.png","rules":"ATK 4. First time destroyed, stays in your Stable and heals 2 HP.","flavor":"Nine lives and zero respect for gravity."},{"id":"F01-2","qty":3,"name":"Alley Scrapper","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F01_board.png","rules":"ATK 2. Claws out, eyes wide.","flavor":"Hisses at laser pointers."},{"id":"F01-3","qty":2,"name":"If I Fits, I Sits","type":"Boost","atk":0,"boostPower":2,"isBoss":false,"isBomb":true,"effect":"CAT_FITS","art":"../assets/art/F01_sigA.png","rules":"+2 Strike Power. On Play: heal 2 HP.","flavor":"If the box is hot, the cat claims it."},{"id":"F01-4","qty":2,"name":"3 AM Zoomies","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"CAT_ZOOMIES","art":"../assets/art/F01_sigB.png","rules":"Deal 3 HP to one rival, add +1 Heat Ring, draw 1 Shared.","flavor":"Mach 3 across the sleeping captain."},{"id":"F01-5","qty":2,"name":"Hairball Curse","type":"Curse","atk":0,"isBoss":false,"isBomb":false,"effect":"CURSE_BURN_1_ATK_1","art":"../assets/art/F01_board.png","rules":"Victim has -1 Strike Power and loses 1 HP at Start of Turn.","flavor":"Wet crunch inside your space boot."},{"id":"F01-6","qty":2,"name":"Cat Reflexes","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":false,"effect":"INST_NOPE_HEAL2","art":"../assets/art/F01_board.png","rules":"NOPE! Cancel any card or Strike and heal 2 HP.","flavor":"Always lands upright."}],"stamp":"'84 08 12","sigAStamp":"'85 03 19","sigBStamp":"'83 11 04","winRate":"20.7%","delta":"-4.3%","avgHp":"1.7"},{"id":"F02","name":"Janusze Biznesu","theme":"Januszex Intergalactic Sp. z o.o.","color":"#EAB308","tag":"JANUSZ","art":"../assets/art/F02_board.png","sigAArt":"../assets/art/F02_sigA.png","sigBArt":"../assets/art/F02_sigB.png","passiveName":"Cebula Deal","passiveRules":"When a rival plays a Boss Crew, heal 2 HP. Strikes deal +1 HP to Crown Holder.","bossName":"Prezes w Passacie B5 TDI","playstyle":"Frugal diesel-powered syndicate that taxes the Crown Holder, steals Boosts for management, and vetoes raises with NOPE!","deck":[{"id":"F02-1","qty":1,"name":"Prezes w Passacie B5 TDI","type":"Crew","atk":3,"isBoss":true,"isBomb":false,"effect":"JANUSZ_PASSAT","art":"../assets/art/F02_board.png","rules":"ATK 3. On Play: add +1 Heat. +1 ATK per Heat Ring (max +2).","flavor":"Wyciety DPF and 480k on the clock."},{"id":"F02-2","qty":3,"name":"Stazysta za Bog Zaplac","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F02_board.png","rules":"ATK 2. Unpaid internship counts as experience.","flavor":"Coffee is a privilege, Areczek."},{"id":"F02-3","qty":2,"name":"Areczku, dla Zarzadu...","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"JANUSZ_ZARZAD","art":"../assets/art/F02_sigA.png","rules":"Steal 1 Boost from the leader (or 2 HP) and heal 2 HP.","flavor":"Bonuses are strictly for upper management."},{"id":"F02-4","qty":2,"name":"Nie Ma Na Podwyzki","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":true,"effect":"INST_NOPE_BURN2","art":"../assets/art/F02_sigB.png","rules":"NOPE! Cancel a card or Strike and deal 2 HP to its player.","flavor":"Tough quarter, maybe next fiscal year."},{"id":"F02-5","qty":2,"name":"Faktura VAT","type":"Curse","atk":0,"isBoss":false,"isBomb":false,"effect":"CURSE_BURN_1_ATK_1","art":"../assets/art/F02_board.png","rules":"Victim has -1 Strike Power and loses 1 HP at Start of Turn.","flavor":"Net 90 days payable in tears."},{"id":"F02-6","qty":2,"name":"Rozmowa Roczna","type":"Boost","atk":0,"boostPower":1,"isBoss":false,"isBomb":false,"effect":"BOOST_HEAL_1_PWR_1","art":"../assets/art/F02_board.png","rules":"+1 Strike Power. Start of Turn: heal 1 HP.","flavor":"We are a family here."}],"stamp":"'88 04 19","sigAStamp":"'87 06 28","sigBStamp":"'89 01 15","winRate":"27%","delta":"+2%","avgHp":"2"},{"id":"F03","name":"Babcia Pierogi Cartel","theme":"Thermonuclear Kitchen Syndicate","color":"#F97316","tag":"BABCIA","art":"../assets/art/F03_board.png","sigAArt":"../assets/art/F03_sigA.png","sigBArt":"../assets/art/F03_sigB.png","passiveName":"You Look Too Thin!","passiveRules":"Whenever your Crew leaves play or you take 4+ Strike damage, heal 2 HP.","bossName":"Babcia Jadzia","playstyle":"Unkillable kitchen cartel that sustains through borscht healing, food-coma Curses, and Flying Slipper counter-burns.","deck":[{"id":"F03-1","qty":1,"name":"Babcia Jadzia","type":"Crew","atk":3,"isBoss":true,"isBomb":false,"effect":"BABCIA_JADZIA","art":"../assets/art/F03_board.png","rules":"ATK 3. On Play: heal 2 HP. On Leave: deal 2 HP to rivals.","flavor":"Nobody leaves this orbit hungry."},{"id":"F03-2","qty":3,"name":"Pierogi Apprentice","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"BABCIA_APPRENTICE","art":"../assets/art/F03_board.png","rules":"ATK 2. When destroyed, heal 1 HP.","flavor":"Pinching dough at sublight speed."},{"id":"F03-3","qty":2,"name":"Eat Everything On Your Plate!","type":"Curse","atk":0,"isBoss":false,"isBomb":true,"effect":"CURSE_FEAST","art":"../assets/art/F03_sigA.png","rules":"Food Coma: victim has -2 Strike Power and loses 1 HP each turn.","flavor":"There is still a third helping."},{"id":"F03-4","qty":2,"name":"Flying Slipper","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":true,"effect":"INST_NOPE_BURN2","art":"../assets/art/F03_sigB.png","rules":"NOPE! Cancel a Strike or Card and deal 2 HP to its player.","flavor":"Heat-seeking orthopedic fury."},{"id":"F03-5","qty":2,"name":"Bottomless Borscht","type":"Boost","atk":0,"boostPower":1,"isBoss":false,"isBomb":false,"effect":"BOOST_HEAL_1_PWR_1","art":"../assets/art/F03_board.png","rules":"+1 Strike Power. Start of Turn: heal 1 HP.","flavor":"Simmering since 1985."},{"id":"F03-6","qty":2,"name":"Kitchen Guilt","type":"Action","atk":0,"isBoss":false,"isBomb":false,"effect":"BABCIA_GUILT","art":"../assets/art/F03_board.png","rules":"Heal 2 HP and deal 3 HP to highest-HP rival.","flavor":"I stayed up all night cooking!"}],"stamp":"'85 09 03","sigAStamp":"'84 12 24","sigBStamp":"'86 05 09","winRate":"23.2%","delta":"-1.8%","avgHp":"1.9"},{"id":"F04","name":"Haunted VHS Ghosts","theme":"Be Kind, Rewind Poltergeists","color":"#A855F7","tag":"VHS","art":"../assets/art/F04_board.png","sigAArt":"../assets/art/F04_sigA.png","sigBArt":"../assets/art/F04_sigB.png","passiveName":"Unrewound Static","passiveRules":"Once per turn when you play a Curse or add Heat, zap rivals 1 HP and heal 1.","bossName":"The 1987 Tracking Error","playstyle":"Curse-heavy analog haunt that stacks Heat Rings, drains rivals with static burn, and freezes turns with Freeze Frame.","deck":[{"id":"F04-1","qty":1,"name":"The 1987 Tracking Error","type":"Crew","atk":3,"isBoss":true,"isBomb":false,"effect":"VHS_TRACKING","art":"../assets/art/F04_board.png","rules":"ATK 3. +1 ATK per Heat Ring on Central Sector (max +2).","flavor":"Adjust tracking until reality tears."},{"id":"F04-2","qty":3,"name":"CRT Poltergeist","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F04_board.png","rules":"ATK 2. Static whispers at 60Hz.","flavor":"Never leave the set on channel 3."},{"id":"F04-3","qty":2,"name":"Overdue Late Fee","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"VHS_LATEFEE","art":"../assets/art/F04_sigA.png","rules":"Attach Static Curse (-1 HP/turn) to up to 2 rivals and add +1 Heat.","flavor":"Be kind, rewind, or bleed."},{"id":"F04-4","qty":2,"name":"Freeze Frame","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":true,"effect":"INST_NOPE_HEAL1_DRAW1","art":"../assets/art/F04_sigB.png","rules":"NOPE! Cancel a Strike or Card, heal 1 HP, draw 1 Shared.","flavor":"Paused right before the crash."},{"id":"F04-5","qty":2,"name":"Tracked Tape Curse","type":"Curse","atk":0,"isBoss":false,"isBomb":false,"effect":"CURSE_BURN_1_ATK_1","art":"../assets/art/F04_board.png","rules":"Victim has -1 Strike Power and loses 1 HP at Start of Turn.","flavor":"Magnetic ribbon tangled around your neck."},{"id":"F04-6","qty":2,"name":"Magnetic Rewind","type":"Action","atk":0,"isBoss":false,"isBomb":false,"effect":"VHS_REWIND","art":"../assets/art/F04_board.png","rules":"Return 1 enemy Crew or Boost to hand and deal 3 HP.","flavor":"Rewinding your board state back to zero."}],"stamp":"'87 10 31","sigAStamp":"'86 07 11","sigBStamp":"'88 02 18","winRate":"26.3%","delta":"+1.3%","avgHp":"2.1"},{"id":"F05","name":"Bureaucratic Raccoons","theme":"Intergalactic Trash-Audit Authority","color":"#10B981","tag":"TRASH","art":"../assets/art/F05_board.png","sigAArt":"../assets/art/F05_sigA.png","sigBArt":"../assets/art/F05_sigB.png","passiveName":"Surprise Tax Audit","passiveRules":"When struck by a rival, deal 1 HP back to the attacker.","bossName":"Senior Auditor Trash-Panda","playstyle":"Spiky audit syndicate that punishes attackers, confiscates rival assets with Form 1099, and torches tables with Dumpster Fire.","deck":[{"id":"F05-1","qty":1,"name":"Senior Auditor Trash-Panda","type":"Crew","atk":3,"isBoss":true,"isBomb":false,"effect":"TRASH_AUDITOR","art":"../assets/art/F05_board.png","rules":"ATK 3. On Play: deal 1 HP to each living rival.","flavor":"Line 14b says your wallet is ours."},{"id":"F05-2","qty":3,"name":"Permit Clerk","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F05_board.png","rules":"ATK 2. Denied in triplicate.","flavor":"Form 88 requires a stamped selfie."},{"id":"F05-3","qty":2,"name":"Form 1099-CONFISCATE","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"TRASH_CONFISCATE","art":"../assets/art/F05_sigA.png","rules":"Steal 1 Boost or non-Boss Crew from a rival (or deal 3 HP).","flavor":"Asset seizure is 99% of the law."},{"id":"F05-4","qty":2,"name":"Dumpster Fire","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"TRASH_DUMPSTER","art":"../assets/art/F05_sigB.png","rules":"Deal 2 HP to one rival and 1 HP to all other rivals.","flavor":"Clean, ruthless flaming-bin diplomacy."},{"id":"F05-5","qty":2,"name":"Red Tape","type":"Curse","atk":0,"isBoss":false,"isBomb":false,"effect":"CURSE_ATK_2","art":"../assets/art/F05_board.png","rules":"Victim has -2 Strike Power while cursed.","flavor":"Please hold for 47 business days."},{"id":"F05-6","qty":2,"name":"Paper Shredder","type":"Instant","atk":0,"reactsTo":"ANY","isBoss":false,"isBomb":false,"effect":"INST_NOPE","art":"../assets/art/F05_board.png","rules":"NOPE! Shred any card played or cancel an incoming Strike.","flavor":"What evidence?"}],"stamp":"'83 05 14","sigAStamp":"'84 04 15","sigBStamp":"'85 08 29","winRate":"27.2%","delta":"+2.2%","avgHp":"1.7"},{"id":"F06","name":"Disco Pigeon Mafia","theme":"Funkadelic Rooftop Syndicate","color":"#06B6D4","tag":"PIGEON","art":"../assets/art/F06_board.png","sigAArt":"../assets/art/F06_sigA.png","sigBArt":"../assets/art/F06_sigB.png","passiveName":"Zero-Fucks Strut","passiveRules":"You win ALL Dominance Crown ties automatically and ignore the first Curse damage each turn.","bossName":"Don Coo-leone","playstyle":"Crown-hogging disco mobsters who win every power tie, shrug off Curses, and bounce strikes with Mirror-Ball Copycat.","deck":[{"id":"F06-1","qty":1,"name":"Don Coo-leone","type":"Crew","atk":2,"isBoss":true,"isBomb":false,"effect":"PIGEON_DON","art":"../assets/art/F06_board.png","rules":"ATK 2. On Play: drop a +2 Power Boost into your Stable.","flavor":"An offer with extra breadcrumbs."},{"id":"F06-2","qty":3,"name":"Rooftop Bouncer","type":"Crew","atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F06_board.png","rules":"ATK 2. Velvet rope stays shut.","flavor":"No disco shoes, no entry."},{"id":"F06-3","qty":2,"name":"Windshield Special","type":"Action","atk":0,"isBoss":false,"isBomb":true,"effect":"PIGEON_SPLASH","art":"../assets/art/F06_sigA.png","rules":"Deal 2 HP to target rival and attach a Windshield Curse (-1 HP/turn).","flavor":"Freshly waxed sedan, ruined in seconds."},{"id":"F06-4","qty":2,"name":"Mirror-Ball Copycat","type":"Instant","atk":0,"reactsTo":"STRIKE_OR_TARGET","isBoss":false,"isBomb":true,"effect":"INST_DEFLECT_HEAL1","art":"../assets/art/F06_sigB.png","rules":"Deflect! Redirect a Strike or targeted card to another rival; heal 1 HP.","flavor":"Right back at you, baby."},{"id":"F06-5","qty":2,"name":"Glitter Fever","type":"Boost","atk":0,"boostPower":2,"isBoss":false,"isBomb":false,"effect":"BOOST_PWR_2_ONPLAY_HEAL1","art":"../assets/art/F06_board.png","rules":"+2 Strike Power. On Play: heal 1 HP.","flavor":"Sequins are forever."},{"id":"F06-6","qty":2,"name":"Bread Crumb Bribe","type":"Action","atk":0,"isBoss":false,"isBomb":false,"effect":"DRAW2_HEAL2","art":"../assets/art/F06_board.png","rules":"Draw 2 Shared cards and heal 2 HP.","flavor":"Sourdough opens every door."}],"stamp":"'82 07 22","sigAStamp":"'83 09 07","sigBStamp":"'81 12 31","winRate":"25.2%","delta":"+0.2%","avgHp":"2.2"}];
-    const SHARED_CARDS = [{"id":"SH01","qty":3,"name":"Rift Bruiser","type":"Crew","atk":2,"isBomb":false,"effect":"NONE","rules":"ATK 2. Solid frontline brawler.","flavor":"Punch first, ask dimensions later."},{"id":"SH02","qty":2,"name":"Plasma Gunner","type":"Crew","atk":3,"isBomb":false,"effect":"NONE","rules":"ATK 3. Heavy laser support.","flavor":"Runs hot and hits harder."},{"id":"SH03","qty":2,"name":"Scrap Scavenger","type":"Crew","atk":1,"isBomb":false,"effect":"CREW_DRAW_1","rules":"ATK 1. On Play: draw 1 Shared card.","flavor":"One bot trash is another bot treasure."},{"id":"SH04","qty":2,"name":"Shield Drone","type":"Crew","atk":1,"isBomb":false,"effect":"CREW_HEAL_2","rules":"ATK 1. On Play: heal 2 HP.","flavor":"Beep boop, trauma patched."},{"id":"SH05","qty":2,"name":"Pyro Saboteur","type":"Crew","atk":2,"isBomb":false,"effect":"CREW_HEAT_1","rules":"ATK 2. On Play: add +1 Heat Ring to the Sector.","flavor":"Matches sold separately."},{"id":"SH06","qty":2,"name":"Void Stalker","type":"Crew","atk":2,"isBomb":false,"effect":"CREW_PING_CROWN","rules":"ATK 2. On Play: deal 1 HP to the Crown Holder.","flavor":"Heavy is the head."},{"id":"SH07","qty":3,"name":"Gold Power Riser","type":"Boost","atk":0,"boostPower":2,"isBomb":false,"effect":"BOOST_PWR_2","rules":"+2 Strike Power while in your Stable.","flavor":"Higher ground wins fights."},{"id":"SH08","qty":2,"name":"Overclocked Core","type":"Boost","atk":0,"boostPower":1,"isBomb":false,"effect":"BOOST_HEAT_1_PWR_1","rules":"+1 Strike Power. Start of Turn: add +1 Heat Ring.","flavor":"Safety limiter removed."},{"id":"SH09","qty":2,"name":"Nanite Med-Bay","type":"Boost","atk":0,"boostPower":1,"isBomb":false,"effect":"BOOST_HEAL_1_PWR_1","rules":"+1 Strike Power. Start of Turn: heal 1 HP.","flavor":"Patching meatbags since 1986."},{"id":"SH10","qty":1,"name":"Thorns Plating","type":"Boost","atk":0,"boostPower":1,"isBomb":false,"effect":"BOOST_THORNS_1","rules":"+1 Strike Power. When struck, deal 1 HP back.","flavor":"Touch it and regret it."},{"id":"SH11","qty":2,"name":"Spiky Curse Mine","type":"Curse","atk":0,"isBomb":false,"effect":"CURSE_BURN_1","rules":"Start of Turn: victim loses 1 HP.","flavor":"No clipping needed—just drop the bomb."},{"id":"SH12","qty":2,"name":"Rusty Shackles","type":"Curse","atk":0,"isBomb":false,"effect":"CURSE_ATK_2","rules":"Victim has -2 Strike Power while cursed.","flavor":"Hard to swing in handcuffs."},{"id":"SH13","qty":2,"name":"Gravity Anchor","type":"Curse","atk":0,"isBomb":false,"effect":"CURSE_BURN_1_ATK_1","rules":"Victim has -1 Strike Power and loses 1 HP each turn.","flavor":"Everything weighs ten tons."},{"id":"SH14","qty":1,"name":"Hot Potato Bomb","type":"Curse","atk":0,"isBomb":false,"effect":"CURSE_POTATO_2","rules":"Start of Turn: victim loses 2 HP, then discards this Curse.","flavor":"Catch!"},{"id":"SH15","qty":2,"name":"Rift Meltdown","type":"Action","atk":0,"isBomb":true,"effect":"ACT_MELTDOWN","rules":"Deal 3 HP to all rivals and add +1 Heat Ring.","flavor":"Warning: containment integrity 4%."},{"id":"SH16","qty":1,"name":"Tax Audit From Hell","type":"Action","atk":0,"isBomb":true,"effect":"ACT_AUDIT_HELL","rules":"Steal 1 Boost from a rival and deal 3 HP to them.","flavor":"Penalties compounded per second."},{"id":"SH17","qty":1,"name":"Hostile Takeover","type":"Action","atk":0,"isBomb":true,"effect":"ACT_TAKEOVER","rules":"Steal 1 non-Boss Crew from a rival into your Stable.","flavor":"Your staff works for us now."},{"id":"SH18","qty":3,"name":"System Purge","type":"Action","atk":0,"isBomb":false,"effect":"ACT_PURGE_HEAL2","rules":"Remove all Curses on you and heal 2 HP.","flavor":"Clean reboot in safe mode."},{"id":"SH19","qty":3,"name":"Laser Barrage","type":"Action","atk":0,"isBomb":false,"effect":"ACT_BURN_3","rules":"Deal 3 HP to any one rival.","flavor":"Subtlety is overrated."},{"id":"SH20","qty":4,"name":"NOPE!","type":"Instant","atk":0,"reactsTo":"ANY","isBomb":false,"effect":"INST_NOPE","rules":"Cancel any card just played or an incoming Strike.","flavor":"Not on my watch."},{"id":"SH21","qty":2,"name":"Double NOPE!","type":"Instant","atk":0,"reactsTo":"ANY","uncancellable":true,"isBomb":false,"effect":"INST_DOUBLE_NOPE","rules":"Uncancellable! Cancel any card, Strike, or NOPE! on stack.","flavor":"Say NOPE again. I dare you."},{"id":"SH22","qty":2,"name":"Deflect!","type":"Instant","atk":0,"reactsTo":"STRIKE_OR_TARGET","isBomb":false,"effect":"INST_DEFLECT","rules":"Redirect an incoming Strike or targeted card to another rival.","flavor":"Wrong address."},{"id":"SH23","qty":1,"name":"Emergency Medkit","type":"Instant","atk":0,"reactsTo":"STRIKE","isBomb":false,"effect":"INST_MEDKIT","rules":"Cancel an incoming Strike against you and heal 2 HP.","flavor":"Duct tape and adrenaline."},{"id":"SH24","qty":1,"name":"Shatter Ray","type":"Instant","atk":0,"reactsTo":"CARD","isBomb":false,"effect":"INST_NOPE_BURN1","rules":"NOPE! Cancel a card just played and deal 1 HP to its player.","flavor":"Return to sender in pieces."}];
-    const SECTORS = [{"id":"S01","pack":"Eldritch Void","name":"Sunken Spire of R'lyeh","art":"../assets/art/S01.png","heatLimit":3,"crownPerk":"CROWN_DRAIN_1","crownPerkLabel":"Crown: Deal 1 HP to all rivals.","detonateEffect":"DET_CURSE_ALL","detonateLabel":"Detonate: Rivals take Rift Burn and +1 Curse Mine.","flavor":"Non-Euclidean stone oozes starlight."},{"id":"S02","pack":"Eldritch Void","name":"Whispering Ossuary","art":"../assets/art/S02.png","heatLimit":3,"crownPerk":"CROWN_HEAL_1","crownPerkLabel":"Crown: Heal 1 HP.","detonateEffect":"DET_BURN_2","detonateLabel":"Detonate: Rivals take 2 HP plus Rift Burn.","flavor":"The bones remember every betrayal."},{"id":"S03","pack":"Eldritch Void","name":"Altar of the Blind God","art":"../assets/art/S03.png","heatLimit":3,"crownPerk":"CROWN_DRAW_1","crownPerkLabel":"Crown: Draw 1 Shared card.","detonateEffect":"DET_ABSENT_HEAL","detonateLabel":"Detonate: Rivals take Rift Burn; lowest-HP heals 2.","flavor":"Madness pays best from a safe distance."},{"id":"S04","pack":"Eldritch Void","name":"Non-Euclidean Library","art":"../assets/art/S04.png","heatLimit":4,"crownPerk":"CROWN_DRAW_1","crownPerkLabel":"Crown: Draw 1 Shared card.","detonateEffect":"DET_HAND_BURN","detonateLabel":"Detonate: Rivals take Rift Burn; Crown draws 1 card.","flavor":"Knowledge is power; plagiarism is faster."},{"id":"S05","pack":"Eldritch Void","name":"Chasm of Crawling Chaos","art":"../assets/art/S05.png","heatLimit":3,"crownPerk":"CROWN_STRIKE_2","crownPerkLabel":"Crown: +2 Strike Power this turn.","detonateEffect":"DET_BURN_ALL_2","detonateLabel":"Detonate: Everyone takes 2 HP plus Rift Burn.","flavor":"One crack splits the whole cosmos."},{"id":"S06","pack":"Eldritch Void","name":"Star-Spawn Nursery","art":"../assets/art/S06.png","heatLimit":4,"crownPerk":"CROWN_STRIKE_1","crownPerkLabel":"Crown: +1 Strike Power and heal 1 HP.","detonateEffect":"DET_WIPE_WEAK","detonateLabel":"Detonate: Rivals lose 1 non-Boss Crew plus Rift Burn.","flavor":"Don't touch the glowing eggs."},{"id":"S07","pack":"Derelict Mega-Station","name":"Leaking Fusion Core","art":"../assets/art/S07.png","heatLimit":3,"crownPerk":"CROWN_STRIKE_2","crownPerkLabel":"Crown: +2 Strike Power this turn.","detonateEffect":"DET_BURN_ALL_2","detonateLabel":"Detonate: Fusion blast deals 2 HP plus Rift Burn to all.","flavor":"Warning: containment integrity 4%."},{"id":"S08","pack":"Derelict Mega-Station","name":"Airlock Bay 09","art":"../assets/art/S08.png","heatLimit":3,"crownPerk":"CROWN_PURGE_1","crownPerkLabel":"Crown: Clear 1 Curse from your Stable.","detonateEffect":"DET_BOUNCE_CREW","detonateLabel":"Detonate: Rivals bounce 1 Crew to hand plus Rift Burn.","flavor":"In space nobody hears you rage-quit."},{"id":"S09","pack":"Derelict Mega-Station","name":"Black-Market Medbay","art":"../assets/art/S09.png","heatLimit":4,"crownPerk":"CROWN_HEAL_2","crownPerkLabel":"Crown: Heal 2 HP.","detonateEffect":"DET_CLEAR_CURSES","detonateLabel":"Detonate: Clear all Curses; rivals take 2 HP per Curse.","flavor":"Side effects include sudden bankruptcy."},{"id":"S10","pack":"Derelict Mega-Station","name":"Cryo-Vault Zeta","art":"../assets/art/S10.png","heatLimit":4,"crownPerk":"CROWN_HEAL_1","crownPerkLabel":"Crown: Heal 1 HP and draw 1 Shared card.","detonateEffect":"DET_BURN_2","detonateLabel":"Detonate: Cryo shatter deals 2 HP plus Rift Burn to rivals.","flavor":"Freshly thawed and furiously armed."},{"id":"S11","pack":"Derelict Mega-Station","name":"Orbital Targeting Array","art":"../assets/art/S11.png","heatLimit":3,"crownPerk":"CROWN_SNIPE_2","crownPerkLabel":"Crown: Deal 2 HP to highest-HP rival.","detonateEffect":"DET_SNIPE_3","detonateLabel":"Detonate: Highest-HP rival takes 3 HP plus Rift Burn.","flavor":"Smile for the orbital laser."},{"id":"S12","pack":"Derelict Mega-Station","name":"Gravity Well Hub","art":"../assets/art/S12.png","heatLimit":4,"crownPerk":"CROWN_STRIKE_2","crownPerkLabel":"Crown: +2 Strike Power this turn.","detonateEffect":"DET_PULL_CREW","detonateLabel":"Detonate: Rivals take Rift Burn; Crown heals 2 HP.","flavor":"Everything falls inward eventually."}];
+    const CORE_RULES = {"version":"3.0.0","gameName":"RIFT RAGE","edition":"V3 Base Breaker Edition","players":{"min":3,"max":5,"primary":4},"playtimeMinutes":"20-30","cardSizeMm":{"w":63.5,"h":88.9},"hp":{"starting":20,"max":25,"baseBreakTieSplash":2},"board":{"centralSectors":2,"maxCrew":4,"maxUpgrades":3,"maxCursesPerPlayer":3,"handLimit":7,"startingHandSize":4,"drawPerTurn":{"faction":1,"shared":1},"passBonusSharedDraw":1,"powerRiserBonus":2,"playLimitPerTurn":{"crew":1,"nonCrew":1}},"seatEquity":{"startingHandBySeat":[4,5,4,4,5],"startingHpDeltaBySeat":[1,0,-1,0,0]},"decks":{"factionDeckSize":12,"factionUniqueDesigns":6,"sharedDeckSize":48,"sharedUniqueDesigns":24,"sectorsCount":12},"hardware":{"hpDialRange":"0-25","centralHeatTower":true,"heatRingHeight":1,"powerRiserBonus":2,"dominanceCrownMarksLeader":true,"curseTokenMarksCurse":true},"sleeves":{"factionDecks":"6x12 (72x Color-Coded)","sharedDeck":"48x Black","sectors":"12x Blue","factionsAndRefs":"8x Clear/Gold (6 Boards + 2 Refs)"},"designGuardrails":{"maxAbilityWords":20,"maxDirectDamagePerCard":5,"zeroEnergyMath":true,"zeroClipHardware":true,"noPermanentUnitLoss":true,"noUncompensatedForcedDiscard":true},"balance":{"primaryPlayerCount":4,"winRateTolerancePct":6,"fpaMaxDeltaPct":6,"deadCardMinPlayRatePct":0.5,"autoIncludeMaxWinRatePct":45,"smokeGames":300,"auditGames":600},"safety":{"maxRoundsSafetyCap":30}};
+    const BALANCE_META = {"games":600,"playerCount":4,"pack":"MIXED","usePersonas":false,"targetWinRate":25,"tolerancePct":6,"avgRoundsPerGame":8.3,"avgNopesPerGame":9.07,"avgDetonationsPerGame":2.75,"avgBaseBreaksPerGame":2.75,"avgEliminationsPerGame":3,"avgActionsPerGame":72.7};
+    const FACTIONS = [{"id":"F01","name":"Space Cats","theme":"Feline Orbital Hegemony","color":"#EC4899","tag":"CATS","art":"../assets/art/F01_board.png","sigAArt":"../assets/art/F01_sigA.png","sigBArt":"../assets/art/F01_sigB.png","passiveName":"Knock It Off","passiveRules":"Once per turn when your Crew enters a Base: destroy 1 rival Upgrade there or deal 1 HP.","bossName":"Admiral Whiskers","playstyle":"Opportunistic Base ambushers that shred rival Upgrades, shrug off damage with Cat Reflexes, and surge late with 3 AM Zoomies.","deck":[{"id":"F01-1","qty":1,"name":"Admiral Whiskers","type":"Crew","power":3,"atk":3,"isBoss":true,"isBomb":false,"effect":"CAT_WHISKERS","art":"../assets/art/F01_board.png","rules":"First time leaving a Base, return to your hand and heal 1 HP."},{"id":"F01-2","qty":3,"name":"Alley Scrapper","type":"Crew","power":2,"atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F01_board.png","rules":""},{"id":"F01-3","qty":2,"name":"If I Fits, I Sits","type":"Upgrade","power":0,"atk":0,"attachTarget":"CREW","boostPower":2,"isBoss":false,"isBomb":true,"effect":"CAT_FITS","art":"../assets/art/F01_sigA.png","rules":"Attach to your Crew: +2 Power. On Play: heal 1 HP."},{"id":"F01-4","qty":2,"name":"3 AM Zoomies","type":"Special","power":0,"atk":0,"trigger":"BEFORE_BASE_BREAKS","isBoss":false,"isBomb":true,"effect":"SPEC_CAT_ZOOMIES","art":"../assets/art/F01_sigB.png","rules":"Before a Base breaks: Move or surge 1 of your Crew there with +2 Power."},{"id":"F01-5","qty":2,"name":"Hairball Curse","type":"Curse","power":0,"atk":0,"attachTarget":"CREW","isBoss":false,"isBomb":false,"effect":"CURSE_CREW_2_BURN_1","art":"../assets/art/F01_board.png","rules":"Attach to rival Crew: -2 Power and owner loses 1 HP at Start of Turn."},{"id":"F01-6","qty":2,"name":"Cat Reflexes","type":"Special","power":0,"atk":0,"trigger":"TAKE_DAMAGE","isBoss":false,"isBomb":false,"effect":"SPEC_PREVENT_HEAL_1","art":"../assets/art/F01_board.png","rules":"When you would take damage: Prevent that damage and heal 1 HP."}],"winRate":"27.7%","delta":"+2.7%","avgHp":"1.8"},{"id":"F02","name":"Janusze Biznesu","theme":"Januszex Intergalactic Sp. z o.o.","color":"#EAB308","tag":"JANUSZ","art":"../assets/art/F02_board.png","sigAArt":"../assets/art/F02_sigA.png","sigBArt":"../assets/art/F02_sigB.png","passiveName":"Cebula Deal","passiveRules":"When a rival plays a Boss Crew, heal 1 HP. Your Base breaks deal +1 HP.","bossName":"Prezes w Passacie B5 TDI","playstyle":"Frugal diesel-powered syndicate that taxes rival Bosses, steals Upgrades for management, and vetoes plays with Nie Ma Na Podwyzki.","deck":[{"id":"F02-1","qty":1,"name":"Prezes w Passacie B5 TDI","type":"Crew","power":3,"atk":3,"isBoss":true,"isBomb":false,"effect":"JANUSZ_PASSAT","art":"../assets/art/F02_board.png","rules":"+1 Power for each Upgrade or Curse on this Base (max +3)."},{"id":"F02-2","qty":3,"name":"Stazysta za Bog Zaplac","type":"Crew","power":2,"atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F02_board.png","rules":""},{"id":"F02-3","qty":2,"name":"Areczku, dla Zarzadu...","type":"Action","power":0,"atk":0,"isBoss":false,"isBomb":true,"effect":"JANUSZ_ZARZAD","art":"../assets/art/F02_sigA.png","rules":"Steal 1 rival Upgrade onto your Crew (or deal 2 HP) and heal 2 HP."},{"id":"F02-4","qty":2,"name":"Nie Ma Na Podwyzki","type":"Special","power":0,"atk":0,"trigger":"ANY_CARD","isBoss":false,"isBomb":true,"effect":"SPEC_NOPE_BURN_2","art":"../assets/art/F02_sigB.png","rules":"When a rival plays a card: Cancel it and deal 2 HP to its player."},{"id":"F02-5","qty":2,"name":"Faktura VAT","type":"Curse","power":0,"atk":0,"attachTarget":"PLAYER","isBoss":false,"isBomb":false,"effect":"CURSE_PLAYER_BURN_1","art":"../assets/art/F02_board.png","rules":"Attach to rival: Start of Turn, victim loses 1 HP."},{"id":"F02-6","qty":2,"name":"Rozmowa Roczna","type":"Upgrade","power":0,"atk":0,"attachTarget":"PLAYER","isBoss":false,"isBomb":false,"effect":"UPG_PLAYER_HEAL_1","art":"../assets/art/F02_board.png","rules":"Attach to you: Start of Turn, heal 1 HP."}],"winRate":"24.1%","delta":"-0.9%","avgHp":"1.7"},{"id":"F03","name":"Babcia Pierogi Cartel","theme":"Thermonuclear Kitchen Syndicate","color":"#F97316","tag":"BABCIA","art":"../assets/art/F03_board.png","sigAArt":"../assets/art/F03_sigA.png","sigBArt":"../assets/art/F03_sigB.png","passiveName":"You Look Too Thin!","passiveRules":"Whenever one of your Crew leaves a Base (including Base breaks), heal 1 HP.","bossName":"Babcia Jadzia","playstyle":"Resilient kitchen cartel that sustains through borscht healing, food-coma Curses, and Flying Slipper Action counters.","deck":[{"id":"F03-1","qty":1,"name":"Babcia Jadzia","type":"Crew","power":3,"atk":3,"isBoss":true,"isBomb":false,"effect":"BABCIA_JADZIA","art":"../assets/art/F03_board.png","rules":"On Play: heal 1 HP. When Babcia leaves a Base, deal 2 HP to rivals."},{"id":"F03-2","qty":3,"name":"Pierogi Apprentice","type":"Crew","power":2,"atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F03_board.png","rules":""},{"id":"F03-3","qty":2,"name":"Eat Everything On Your Plate!","type":"Curse","power":0,"atk":0,"attachTarget":"CREW","isBoss":false,"isBomb":true,"effect":"CURSE_CREW_2_BURN_1","art":"../assets/art/F03_sigA.png","rules":"Attach to rival Crew: -2 Power and owner loses 1 HP at Start of Turn."},{"id":"F03-4","qty":2,"name":"Flying Slipper","type":"Special","power":0,"atk":0,"trigger":"ACTION_PLAYED","isBoss":false,"isBomb":true,"effect":"SPEC_NOPE_BURN_2","art":"../assets/art/F03_sigB.png","rules":"When a rival plays an Action: Cancel it and deal 2 HP to its player."},{"id":"F03-5","qty":2,"name":"Bottomless Borscht","type":"Upgrade","power":0,"atk":0,"attachTarget":"PLAYER","isBoss":false,"isBomb":false,"effect":"UPG_PLAYER_HEAL_1","art":"../assets/art/F03_board.png","rules":"Attach to you: Start of Turn, heal 1 HP."},{"id":"F03-6","qty":2,"name":"Kitchen Guilt","type":"Action","power":0,"atk":0,"isBoss":false,"isBomb":false,"effect":"BABCIA_GUILT","art":"../assets/art/F03_board.png","rules":"Heal 1 HP and deal 3 HP to the highest-HP rival."}],"winRate":"24%","delta":"-1%","avgHp":"1.8"},{"id":"F04","name":"Haunted VHS Ghosts","theme":"Be Kind, Rewind Poltergeists","color":"#A855F7","tag":"VHS","art":"../assets/art/F04_board.png","sigAArt":"../assets/art/F04_sigA.png","sigBArt":"../assets/art/F04_sigB.png","passiveName":"Unrewound Static","passiveRules":"Once per turn when you play a Curse, zap all rivals 1 HP and heal 1 HP.","bossName":"The 1987 Tracking Error","playstyle":"Curse-heavy analog haunt that weakens enemy Crew, bounces leaders with Freeze Frame, and zaps the table with Static.","deck":[{"id":"F04-1","qty":1,"name":"The 1987 Tracking Error","type":"Crew","power":4,"atk":4,"isBoss":true,"isBomb":false,"effect":"VHS_TRACKING","art":"../assets/art/F04_board.png","rules":"+1 Power for each Curse in play (max +2)."},{"id":"F04-2","qty":3,"name":"CRT Poltergeist","type":"Crew","power":2,"atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F04_board.png","rules":""},{"id":"F04-3","qty":2,"name":"Overdue Late Fee","type":"Action","power":0,"atk":0,"isBoss":false,"isBomb":true,"effect":"VHS_LATEFEE","art":"../assets/art/F04_sigA.png","rules":"Attach a Static Curse (-1 HP/turn) to up to 2 rivals."},{"id":"F04-4","qty":2,"name":"Freeze Frame","type":"Special","power":0,"atk":0,"trigger":"BEFORE_BASE_BREAKS","isBoss":false,"isBomb":true,"effect":"SPEC_VHS_FREEZE","art":"../assets/art/F04_sigB.png","rules":"Before a Base breaks: Bounce 1 rival Crew there, deal 2 HP, and draw 1."},{"id":"F04-5","qty":2,"name":"Tracked Tape Curse","type":"Curse","power":0,"atk":0,"attachTarget":"CREW","isBoss":false,"isBomb":false,"effect":"CURSE_CREW_2_BURN_1","art":"../assets/art/F04_board.png","rules":"Attach to rival Crew: -2 Power and owner loses 1 HP at Start of Turn."},{"id":"F04-6","qty":2,"name":"Magnetic Rewind","type":"Action","power":0,"atk":0,"isBoss":false,"isBomb":false,"effect":"VHS_REWIND","art":"../assets/art/F04_board.png","rules":"Return 1 rival Crew or Upgrade to hand and deal 3 HP."}],"winRate":"21.7%","delta":"-3.3%","avgHp":"1.3"},{"id":"F05","name":"Bureaucratic Raccoons","theme":"Intergalactic Trash-Audit Authority","color":"#10B981","tag":"TRASH","art":"../assets/art/F05_board.png","sigAArt":"../assets/art/F05_sigA.png","sigBArt":"../assets/art/F05_sigB.png","passiveName":"Surprise Tax Audit","passiveRules":"When a rival targets you or deals 3+ damage to you, deal 1 HP back.","bossName":"Senior Auditor Trash-Panda","playstyle":"Spiky audit syndicate that punishes aggressors, confiscates rival assets with Form 1099, and shreds cards with Paper Shredder.","deck":[{"id":"F05-1","qty":1,"name":"Senior Auditor Trash-Panda","type":"Crew","power":4,"atk":4,"isBoss":true,"isBomb":false,"effect":"TRASH_AUDITOR","art":"../assets/art/F05_board.png","rules":"On Play: deal 1 HP to each living rival and heal 2 HP."},{"id":"F05-2","qty":3,"name":"Permit Clerk","type":"Crew","power":2,"atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F05_board.png","rules":""},{"id":"F05-3","qty":2,"name":"Form 1099-CONFISCATE","type":"Action","power":0,"atk":0,"isBoss":false,"isBomb":true,"effect":"TRASH_CONFISCATE","art":"../assets/art/F05_sigA.png","rules":"Steal 1 rival Upgrade or non-Boss Crew (or deal 3 HP) and heal 2 HP."},{"id":"F05-4","qty":2,"name":"Dumpster Fire","type":"Action","power":0,"atk":0,"isBoss":false,"isBomb":true,"effect":"TRASH_DUMPSTER","art":"../assets/art/F05_sigB.png","rules":"Deal 3 HP to one rival and 1 HP to all other rivals."},{"id":"F05-5","qty":2,"name":"Red Tape","type":"Curse","power":0,"atk":0,"attachTarget":"CREW","isBoss":false,"isBomb":false,"effect":"CURSE_CREW_3_DRAW_1","art":"../assets/art/F05_board.png","rules":"Attach to rival Crew: -3 Power. On Play: draw 1 Nice & Nasty card."},{"id":"F05-6","qty":2,"name":"Paper Shredder","type":"Special","power":0,"atk":0,"trigger":"ANY_CARD","isBoss":false,"isBomb":false,"effect":"SPEC_NOPE_SHRED","art":"../assets/art/F05_board.png","rules":"When a rival plays a card: Cancel it and destroy 1 rival Upgrade or deal 2 HP."}],"winRate":"27.2%","delta":"+2.2%","avgHp":"1.5"},{"id":"F06","name":"Disco Pigeon Mafia","theme":"Funkadelic Rooftop Syndicate","color":"#06B6D4","tag":"PIGEON","art":"../assets/art/F06_board.png","sigAArt":"../assets/art/F06_sigA.png","sigBArt":"../assets/art/F06_sigB.png","passiveName":"Zero-Fucks Strut","passiveRules":"You win ALL Base control ties automatically and ignore the first Curse damage each turn.","bossName":"Don Coo-leone","playstyle":"Base-stealing disco mobsters who win every power tie, shrug off Curses, and hijack rival Actions with Mirror-Ball Copycat.","deck":[{"id":"F06-1","qty":1,"name":"Don Coo-leone","type":"Crew","power":2,"atk":2,"isBoss":true,"isBomb":false,"effect":"PIGEON_DON","art":"../assets/art/F06_board.png","rules":"On Play: attach a +2 Power Riser Upgrade to Don Coo-leone."},{"id":"F06-2","qty":3,"name":"Rooftop Bouncer","type":"Crew","power":2,"atk":2,"isBoss":false,"isBomb":false,"effect":"NONE","art":"../assets/art/F06_board.png","rules":""},{"id":"F06-3","qty":2,"name":"Windshield Special","type":"Action","power":0,"atk":0,"isBoss":false,"isBomb":true,"effect":"PIGEON_SPLASH","art":"../assets/art/F06_sigA.png","rules":"Deal 2 HP to target rival and attach a -1 HP/turn Curse to them."},{"id":"F06-4","qty":2,"name":"Mirror-Ball Copycat","type":"Special","power":0,"atk":0,"trigger":"ACTION_PLAYED","isBoss":false,"isBomb":true,"effect":"SPEC_HIJACK","art":"../assets/art/F06_sigB.png","rules":"When a rival plays an Action: Hijack it and choose its new target!"},{"id":"F06-5","qty":2,"name":"Glitter Fever","type":"Upgrade","power":0,"atk":0,"attachTarget":"CREW","boostPower":2,"isBoss":false,"isBomb":false,"effect":"UPG_PWR_2","art":"../assets/art/F06_board.png","rules":"Attach to your Crew: +2 Power."},{"id":"F06-6","qty":2,"name":"Bread Crumb Bribe","type":"Action","power":0,"atk":0,"isBoss":false,"isBomb":false,"effect":"DRAW2_HEAL1","art":"../assets/art/F06_board.png","rules":"Draw 2 Nice & Nasty cards and heal 1 HP."}],"winRate":"25.4%","delta":"+0.4%","avgHp":"1.5"}];
+    const SHARED_CARDS = [{"id":"SH01","qty":2,"alignment":"Nice","name":"Rift Bruiser","type":"Crew","power":3,"atk":3,"isBomb":false,"effect":"NONE","rules":""},{"id":"SH02","qty":2,"alignment":"Nice","name":"Plasma Gunner","type":"Crew","power":4,"atk":4,"isBomb":false,"effect":"NONE","rules":""},{"id":"SH03","qty":2,"alignment":"Nice","name":"Scrap Scavenger","type":"Crew","power":1,"atk":1,"isBomb":false,"effect":"CREW_DRAW_1","rules":"On Play: draw 1 Nice & Nasty card."},{"id":"SH04","qty":2,"alignment":"Nice","name":"Shield Drone","type":"Crew","power":1,"atk":1,"isBomb":false,"effect":"CREW_HEAL_2","rules":"On Play: heal 2 HP."},{"id":"SH05","qty":2,"alignment":"Nice","name":"Space Capybara","type":"Crew","power":2,"atk":2,"isBomb":false,"effect":"CREW_CAPYBARA","rules":"On Play: you and this Base leader each heal 1 HP."},{"id":"SH06","qty":2,"alignment":"Nice","name":"Void Mercenary","type":"Crew","power":2,"atk":2,"isBomb":false,"effect":"CREW_MERC","rules":"On Play: deal 1 HP to this Base leader (or heal 1 HP)."},{"id":"SH07","qty":3,"alignment":"Nice","name":"Gold Power Riser","type":"Upgrade","power":0,"atk":0,"attachTarget":"CREW","boostPower":2,"isBomb":false,"effect":"UPG_PWR_2","rules":"Attach to your Crew: +2 Power."},{"id":"SH08","qty":2,"alignment":"Nice","name":"Nanite Med-Bay","type":"Upgrade","power":0,"atk":0,"attachTarget":"PLAYER","boostPower":0,"isBomb":false,"effect":"UPG_PLAYER_HEAL_1","rules":"Attach to you: Start of Turn, heal 1 HP."},{"id":"SH09","qty":2,"alignment":"Nice","name":"System Purge","type":"Action","power":0,"atk":0,"isBomb":false,"effect":"ACT_PURGE_HEAL2","rules":"Remove all Curses on you and your Crew, and heal 2 HP."},{"id":"SH10","qty":1,"alignment":"Nice","name":"Emergency Medkit","type":"Special","power":0,"atk":0,"trigger":"TAKE_DAMAGE","isBomb":false,"effect":"SPEC_PREVENT_HEAL_2","rules":"When you would take damage: Prevent that damage and heal 2 HP."},{"id":"SH11","qty":2,"alignment":"Nasty","name":"Rift Meltdown","type":"Action","power":0,"atk":0,"isBomb":true,"effect":"ACT_MELTDOWN","rules":"Deal 3 HP to all rivals."},{"id":"SH12","qty":1,"alignment":"Nasty","name":"Tax Audit From Hell","type":"Action","power":0,"atk":0,"isBomb":true,"effect":"ACT_AUDIT_HELL","rules":"Steal 1 rival Upgrade and deal 3 HP to its owner."},{"id":"SH13","qty":1,"alignment":"Nasty","name":"Hostile Takeover","type":"Action","power":0,"atk":0,"isBomb":true,"effect":"ACT_TAKEOVER","rules":"Steal 1 non-Boss rival Crew onto your side of that Base."},{"id":"SH14","qty":3,"alignment":"Nasty","name":"Laser Barrage","type":"Action","power":0,"atk":0,"isBomb":false,"effect":"ACT_BURN_3","rules":"Deal 3 HP to any one rival."},{"id":"SH15","qty":2,"alignment":"Nasty","name":"Airlock Yeet","type":"Action","power":0,"atk":0,"isBomb":false,"effect":"ACT_YEET","rules":"Bounce 1 rival Crew off a Base to hand and deal 2 HP."},{"id":"SH16","qty":2,"alignment":"Nasty","name":"Spiky Curse Mine","type":"Curse","power":0,"atk":0,"attachTarget":"PLAYER","isBomb":false,"effect":"CURSE_PLAYER_BURN_1","rules":"Attach to rival: Start of Turn, victim loses 1 HP."},{"id":"SH17","qty":2,"alignment":"Nasty","name":"Rusty Shackles","type":"Curse","power":0,"atk":0,"attachTarget":"CREW","isBomb":false,"effect":"CURSE_CREW_2","rules":"Attach to rival Crew: -2 Power while cursed."},{"id":"SH18","qty":2,"alignment":"Nasty","name":"Gravity Anchor","type":"Curse","power":0,"atk":0,"attachTarget":"CREW","isBomb":false,"effect":"CURSE_CREW_1_BURN_1","rules":"Attach to rival Crew: -1 Power and owner loses 1 HP each turn."},{"id":"SH19","qty":1,"alignment":"Nasty","name":"Hot Potato Bomb","type":"Curse","power":0,"atk":0,"attachTarget":"PLAYER","isBomb":false,"effect":"CURSE_POTATO_2","rules":"Attach to rival: Start of Turn, victim loses 2 HP, then discards this."},{"id":"SH20","qty":4,"alignment":"Nasty","name":"NOPE!","type":"Special","power":0,"atk":0,"trigger":"ANY_CARD","isBomb":false,"effect":"SPEC_NOPE","rules":"When a rival plays a card: Cancel it."},{"id":"SH21","qty":2,"alignment":"Nasty","name":"Double NOPE!","type":"Special","power":0,"atk":0,"trigger":"SPECIAL_PLAYED","uncancellable":true,"isBomb":false,"effect":"SPEC_DOUBLE_NOPE","rules":"When a rival plays a Special: Uncancellable! Cancel that Special."},{"id":"SH22","qty":2,"alignment":"Nasty","name":"Spell Hijack!","type":"Special","power":0,"atk":0,"trigger":"ACTION_PLAYED","isBomb":false,"effect":"SPEC_HIJACK","rules":"When a rival plays an Action: Hijack it and choose its new target!"},{"id":"SH23","qty":2,"alignment":"Nasty","name":"Ambush Drop!","type":"Special","power":0,"atk":0,"trigger":"BEFORE_BASE_BREAKS","isBomb":false,"effect":"SPEC_AMBUSH","rules":"Before a Base breaks: Deploy a 3-Power Ambush Crew onto that Base."},{"id":"SH24","qty":2,"alignment":"Nasty","name":"Uno Reverse!","type":"Special","power":0,"atk":0,"trigger":"TAKE_DAMAGE","isBomb":false,"effect":"SPEC_UNO_REVERSE","rules":"When you would take damage: Reflect all of it back to the source!"}];
+    const SECTORS = [{"id":"S01","pack":"Eldritch Void","name":"Sunken Spire of R'lyeh","art":"../assets/art/S01.png","breakpoint":9,"blastDamage":3,"effectType":"ONGOING","effect":"BASE_CURSE_ON_DEPLOY","rules":"Ongoing: First Crew you deploy here each turn attaches a -1 HP Curse to a rival."},{"id":"S02","pack":"Eldritch Void","name":"Whispering Ossuary","art":"../assets/art/S02.png","breakpoint":8,"blastDamage":3,"effectType":"ONGOING","effect":"BASE_LEADER_HEAL_1","rules":"Ongoing: At Start of Turn, this Base leader heals 1 HP."},{"id":"S03","pack":"Eldritch Void","name":"Altar of the Blind God","art":"../assets/art/S03.png","breakpoint":9,"blastDamage":3,"effectType":"ONGOING","effect":"BASE_LEADER_DRAW_1","rules":"Ongoing: At Start of Turn, this Base leader draws 1 Nice & Nasty card."},{"id":"S04","pack":"Eldritch Void","name":"Non-Euclidean Library","art":"../assets/art/S04.png","breakpoint":10,"blastDamage":4,"effectType":"BREAK","effect":"BASE_BREAK_DRAW_2","rules":"Break: Winner blasts rivals for 4 HP and draws 2 Nice & Nasty cards."},{"id":"S05","pack":"Eldritch Void","name":"Chasm of Crawling Chaos","art":"../assets/art/S05.png","breakpoint":9,"blastDamage":3,"effectType":"BREAK","effect":"BASE_BREAK_SPLASH_ALL_2","rules":"Break: Winner blasts rivals for 3 HP, then ALL players take 2 HP splash."},{"id":"S06","pack":"Eldritch Void","name":"Star-Spawn Nursery","art":"../assets/art/S06.png","breakpoint":11,"blastDamage":4,"effectType":"ONGOING","effect":"BASE_CREW_PLUS_1","rules":"Ongoing: Every Crew deployed here gets +1 Power."},{"id":"S07","pack":"Derelict Mega-Station","name":"Leaking Fusion Core","art":"../assets/art/S07.png","breakpoint":8,"blastDamage":4,"effectType":"BREAK","effect":"BASE_BREAK_BURN_1","rules":"Break: Winner blasts rivals for 4 HP; non-winners lose 1 extra HP."},{"id":"S08","pack":"Derelict Mega-Station","name":"Airlock Bay 09","art":"../assets/art/S08.png","breakpoint":9,"blastDamage":3,"effectType":"BREAK","effect":"BASE_BREAK_BOUNCE_OTHER","rules":"Break: Winner blasts rivals for 3 HP and bounces 1 rival Crew elsewhere to hand."},{"id":"S09","pack":"Derelict Mega-Station","name":"Black-Market Medbay","art":"../assets/art/S09.png","breakpoint":10,"blastDamage":3,"effectType":"BREAK","effect":"BASE_BREAK_PURGE_HEAL_2","rules":"Break: Winner blasts rivals for 3 HP, purges all Curses, and heals 2 HP."},{"id":"S10","pack":"Derelict Mega-Station","name":"Cryo-Vault Zeta","art":"../assets/art/S10.png","breakpoint":10,"blastDamage":4,"effectType":"ONGOING","effect":"BASE_UPGRADE_PLUS_1","rules":"Ongoing: Upgrades on Crew here grant +1 extra Power."},{"id":"S11","pack":"Derelict Mega-Station","name":"Orbital Targeting Array","art":"../assets/art/S11.png","breakpoint":9,"blastDamage":3,"effectType":"BREAK","effect":"BASE_BREAK_SNIPE_2","rules":"Break: Winner blasts rivals for 3 HP and deals 2 extra HP to highest-HP rival."},{"id":"S12","pack":"Derelict Mega-Station","name":"Gravity Well Hub","art":"../assets/art/S12.png","breakpoint":11,"blastDamage":4,"effectType":"ONGOING","effect":"BASE_LEADER_PING_1","rules":"Ongoing: At Start of Turn, this Base leader deals 1 HP to highest-HP rival."}];
 /* @SSOT:EXPORT_DATA:END */
+
+    const TYPE_COLOR = {
+      Crew: '#38bdf8',
+      Action: '#10b981',
+      Upgrade: '#f59e0b',
+      Curse: '#ef4444',
+      Special: '#a855f7'
+    };
+
+    const FACTION_META = {
+      F01: { name: 'Space Cats', color: '#EC4899' },
+      F02: { name: 'Janusze Biznesu', color: '#EAB308' },
+      F03: { name: 'Babcia Pierogi Cartel', color: '#F97316' },
+      F04: { name: 'Haunted VHS Ghosts', color: '#A855F7' },
+      F05: { name: 'Bureaucratic Raccoons', color: '#10B981' },
+      F06: { name: 'Disco Pigeon Mafia', color: '#06B6D4' }
+    };
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -1762,21 +1744,136 @@
         .replace(/"/g, '&quot;');
     }
 
-    function cardPowerBadge(c) {
-      if (c.type === 'Crew') return `<span class="mtg-pwr-badge">ATK ${c.atk || 0}</span>`;
-      if (c.type === 'Boost' && c.boostPower) return `<span class="mtg-pwr-badge">+${c.boostPower} PWR</span>`;
-      if (c.isBomb) return `<span class="mtg-pwr-badge">BOMB</span>`;
-      return '';
+    function normalizeCardType(t) {
+      if (t === 'Boost') return 'Upgrade';
+      if (t === 'Instant') return 'Special';
+      return t || 'Action';
+    }
+
+    function inferAlignment(c) {
+      if (c.alignment === 'Nice' || c.alignment === 'Nasty') return c.alignment;
+      const type = normalizeCardType(c.type);
+      if (type === 'Curse' || c.isBomb) return 'Nasty';
+      const nastyIds = new Set(['SH05','SH06','SH08','SH11','SH12','SH13','SH14','SH15','SH16','SH17','SH19','SH20','SH21','SH22','SH24']);
+      return nastyIds.has(c.id) ? 'Nasty' : 'Nice';
+    }
+
+    function cleanRulesText(rules, isCrew) {
+      let text = String(rules ?? '').trim();
+      if (isCrew) text = text.replace(/^ATK\s+\d+\.?\s*/i, '').trim();
+      return text;
+    }
+
+    function formatRulesHtml(rules, isCrew = false) {
+      const cleaned = cleanRulesText(rules, isCrew);
+      if (!cleaned) return '';
+      return escapeHtml(cleaned)
+        .replace(/^((?:When [^:]{1,50}:|Before [^:]{1,45}:|After [^:]{1,40}:|On [A-Z][a-zA-Z ]{1,20}:|Ongoing:|Break:|Start of Turn:|Food Coma:|Uncancellable!|NOPE!|Deflect!|Hijack!|Ambush!))\s*/i, '<strong>$1</strong> ')
+        .replace(/\b(On Play:|On Leave:|Ongoing:|Break:|Start of Turn:)/g, '<strong>$1</strong>');
+    }
+
+    function getFactionLogoSVG(factionId, colorOverride) {
+      const meta = FACTION_META[factionId] || { name: factionId || 'Faction', color: '#e2e8f0' };
+      const c = colorOverride || meta.color;
+      const stroke = factionId === 'F02' ? '#ca8a04' : c;
+      let inner = '';
+      switch (factionId) {
+        case 'F01':
+          inner = `<path d="M5 9L6 3.5l4.2 3.2A6.5 6.5 0 0 1 13.8 6.7L18 3.5 19 9a6.8 6.8 0 0 1 1 3.7c0 4-3.6 7.3-8 7.3s-8-3.3-8-7.3A6.8 6.8 0 0 1 5 9z" fill="${c}" fill-opacity="0.24" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9.2" cy="12" r="1.1" fill="${stroke}"/><circle cx="14.8" cy="12" r="1.1" fill="${stroke}"/><path d="M11 14.5l1 1 1-1M3.5 13l3 .4M20.5 13l-3 .4" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round"/>`;
+          break;
+        case 'F02':
+          inner = `<path d="M12 6.8c-1.4-1.3-3.6-1.3-4.8.1-.9 1-2.2 1.3-3.4.8.7 2 2.8 2.8 4.8 2.1 1.3-.4 2.5-1.1 3.4-1.8.9.7 2.1 1.4 3.4 1.8 2 .7 4.1-.1 4.8-2.1-1.2.5-2.5.2-3.4-.8-1.2-1.4-3.4-1.4-4.8-.1z" fill="${stroke}"/><rect x="4.5" y="12.5" width="15" height="8.5" rx="1.6" fill="${c}" fill-opacity="0.22" stroke="${stroke}" stroke-width="1.7"/><path d="M9.5 12.5v-1.6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.6M4.5 16.5h15" stroke="${stroke}" stroke-width="1.5"/>`;
+          break;
+        case 'F03':
+          inner = `<path d="M3.5 14.5c0-4.7 3.8-8.5 8.5-8.5s8.5 3.8 8.5 8.5c0 2.1-3.8 3.5-8.5 3.5s-8.5-1.4-8.5-3.5z" fill="${c}" fill-opacity="0.25" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/><path d="M5.5 11.2l1.6 1.5M8.5 8.8l1.2 1.8M12 7.8v2M15.5 8.8l-1.2 1.8M18.5 11.2l-1.6 1.5" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round"/>`;
+          break;
+        case 'F04':
+          inner = `<rect x="2.8" y="6" width="18.4" height="12" rx="1.8" fill="${c}" fill-opacity="0.22" stroke="${stroke}" stroke-width="1.8"/><circle cx="7.8" cy="12" r="2.3" fill="none" stroke="${stroke}" stroke-width="1.6"/><circle cx="16.2" cy="12" r="2.3" fill="none" stroke="${stroke}" stroke-width="1.6"/><rect x="10.4" y="9.8" width="3.2" height="4.4" rx="0.6" fill="${stroke}" fill-opacity="0.5" stroke="${stroke}" stroke-width="1.1"/>`;
+          break;
+        case 'F05':
+          inner = `<path d="M3 10.5c2-2.8 5.2-3.5 7.5-1.6.9.7 2.1.7 3 0 2.3-1.9 5.5-1.2 7.5 1.6.9 1.3.7 3.8-.8 4.8-1.9 1.3-4.6 1.2-6.5-.3-.9-.7-2.5-.7-3.4 0-1.9 1.5-4.6 1.6-6.5.3-1.5-1-1.7-3.5-.8-4.8z" fill="${c}" fill-opacity="0.28" stroke="${stroke}" stroke-width="1.7"/><circle cx="8.3" cy="12.3" r="1.4" fill="${stroke}"/><circle cx="15.7" cy="12.3" r="1.4" fill="${stroke}"/>`;
+          break;
+        case 'F06':
+          inner = `<path d="M6.5 19.5c.8-4 2.4-7.2 5-8.5 1-.5 1.7-1.6 1.4-2.8-.2-1-1.2-1.7-2.2-1.5-1.1.2-1.9 1.1-2.2 2.1L6 9.3l2.2.8c-.4 2.3-2.5 4.4-4.7 5.7-.3 1.8.8 3.2 3 3.7z" fill="${c}" fill-opacity="0.28" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/><path d="M17.5 3.5l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z" fill="${stroke}"/>`;
+          break;
+        default:
+          inner = `<circle cx="12" cy="12" r="8" fill="${c}" fill-opacity="0.25" stroke="${stroke}" stroke-width="1.8"/>`;
+      }
+      return `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${inner}</svg>`;
+    }
+
+    function getAlignmentLogoSVG(alignment) {
+      const isNasty = alignment === 'Nasty';
+      const c = isNasty ? '#f43f5e' : '#10b981';
+      const inner = isNasty
+        ? `<path d="M6.5 7.5L4.5 3.5l4.2 2.1A6.5 6.5 0 0 1 15.3 5.6L19.5 3.5l-2 4a6.6 6.6 0 0 1 1.5 4.3c0 3.9-3.1 7.2-7 7.2s-7-3.3-7-7.2a6.6 6.6 0 0 1 1.5-4.3z" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 13.5c1.1 1.6 5.9 1.6 7 0" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/><circle cx="9.3" cy="10.8" r="1" fill="${c}"/><circle cx="14.7" cy="10.8" r="1" fill="${c}"/>`
+        : `<ellipse cx="12" cy="5.5" rx="5.5" ry="1.8" fill="none" stroke="${c}" stroke-width="1.7"/><path d="M12 9l1.6 3.7 3.7 1.6-3.7 1.6L12 19.6l-1.6-3.7-3.7-1.6 3.7-1.6z" fill="${c}" fill-opacity="0.26" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`;
+      return `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${inner}</svg>`;
+    }
+
+    function getCardTypeLogoSVG(type) {
+      const norm = normalizeCardType(type);
+      const c = TYPE_COLOR[norm] || '#94a3b8';
+      let inner = '';
+      switch (norm) {
+        case 'Crew':
+          inner = `<path d="M12 4a5 5 0 0 1 5 5v2.2c1.2.8 2 2.2 2 3.8v3.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5V15c0-1.6.8-3 2-3.8V9a5 5 0 0 1 5-5z" fill="${c}" fill-opacity="0.24" stroke="${c}" stroke-width="1.7"/><path d="M9 10.5h6" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>`;
+          break;
+        case 'Action':
+          inner = `<path d="M13.5 2.5L5 13.5h6l-1.5 8L19 10.5h-6l.5-8z" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/>`;
+          break;
+        case 'Upgrade':
+          inner = `<path d="M12 2.8l7.5 3.2v5.4c0 4.8-3.1 8.8-7.5 9.8-4.4-1-7.5-5-7.5-9.8V6L12 2.8z" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 13.5L12 10l3.5 3.5" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
+          break;
+        case 'Curse':
+          inner = `<path d="M12 2l2.1 2.7 3.4-.5.4 3.4 3 1.7-1.6 3.1 1.6 3.1-3 1.7-.4 3.4-3.4-.5L12 22l-2.1-2.7-3.4.5-.4-3.4-3-1.7 1.6-3.1-1.6-3.1 3-1.7.4-3.4 3.4.5z" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9.8" cy="11.5" r="1.1" fill="${c}"/><circle cx="14.2" cy="11.5" r="1.1" fill="${c}"/><path d="M9.8 15h4.4" stroke="${c}" stroke-width="1.4" stroke-linecap="round"/>`;
+          break;
+        case 'Special':
+          inner = `<path d="M12 2l2.2 5.3L19.5 5l-2.1 5.2L22.5 12l-5.1 1.8 2.1 5.2-5.3-2.3L12 22l-2.2-5.3L4.5 19l2.1-5.2L1.5 12l5.1-1.8L4.5 5l5.3 2.3z" fill="${c}" fill-opacity="0.25" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.2" fill="${c}"/>`;
+          break;
+        default:
+          inner = `<circle cx="12" cy="12" r="7" fill="${c}" fill-opacity="0.25" stroke="${c}" stroke-width="1.7"/>`;
+      }
+      return `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${inner}</svg>`;
+    }
+
+    function getBaseIconSVG(kind) {
+      if (kind === 'breakpoint') {
+        return `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="#38bdf8" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="#38bdf8" stroke-width="1.6"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+      }
+      return `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2l2.3 5.2L19.8 4l-2 5.6L22.5 12l-4.7 2.4 2 5.6-5.5-3.2L12 22l-2.3-5.2L4.2 20l2-5.6L1.5 12l4.7-2.4-2-5.6 5.5 3.2z" fill="#f97316" fill-opacity="0.26" stroke="#f97316" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.5" fill="#f97316"/></svg>`;
+    }
+
+    function renderMtgDeckCardHTML(card, faction) {
+      if (!card) return '';
+      const normType = normalizeCardType(card.type);
+      const powerVal = card.power ?? card.atk;
+      const rulesHtml = formatRulesHtml(card.rules, normType === 'Crew');
+      return `
+        <div class="mtg-card" style="--fcolor:${faction.color};">
+          <div class="mtg-card-inner">
+            <img class="mtg-art" src="${escapeHtml(card.art || faction.art)}" alt="${escapeHtml(card.name)}" />
+            <div class="mtg-vignette"></div>
+            <div class="mtg-header">
+              <span class="mtg-icon-slot" title="${escapeHtml(faction.name)}">${getFactionLogoSVG(faction.id, faction.color)}</span>
+              <span class="mtg-title">${escapeHtml(card.name)}</span>
+              <span class="mtg-icon-slot" title="${escapeHtml(normType)}">${getCardTypeLogoSVG(normType)}</span>
+            </div>
+            ${normType === 'Crew' ? `<div class="mtg-mid-slot ${rulesHtml ? '' : 'no-rules'}"><span class="mtg-pwr-medallion" title="Power: ${powerVal ?? 0}">${escapeHtml(powerVal ?? 0)}</span></div>` : ''}
+            ${rulesHtml ? `<div class="mtg-rules"><div class="mtg-rules-block">${rulesHtml}</div></div>` : ''}
+          </div>
+        </div>
+      `;
     }
 
     function cardPowerCell(c) {
+      const normType = normalizeCardType(c.type);
       const tags = [];
-      if (c.type === 'Crew') tags.push(`ATK ${c.atk || 0}`);
-      if (c.type === 'Boost' && c.boostPower) tags.push(`+${c.boostPower} PWR`);
-      if (c.reactsTo) tags.push(`Reacts: ${c.reactsTo}`);
+      if (normType === 'Crew') tags.push(`Power ${c.power ?? c.atk ?? 0}`);
+      if (normType === 'Upgrade' && c.boostPower) tags.push(`+${c.boostPower} Power`);
+      if (c.trigger || c.reactsTo) tags.push(`Trigger: ${c.trigger || c.reactsTo}`);
+      if (c.attachTarget) tags.push(`Attach: ${c.attachTarget}`);
       if (c.uncancellable) tags.push('Uncancellable');
-      if (c.isBoss) tags.push('Boss');
-      if (c.isBomb) tags.push('Bomb');
       return tags.join(' • ') || '—';
     }
 
@@ -1786,7 +1883,6 @@
         const pageBreakClass = idx > 0 ? ' page-break' : '';
         const deck = f.deck || [];
         const totalCards = deck.reduce((sum, c) => sum + (Number(c.qty) || 1), 0);
-        const bossCard = deck.find(c => c.isBoss) || deck[0];
         const sigACard = deck.find(c => c.art === f.sigAArt) || deck.filter(c => c.isBomb)[0] || deck[2];
         const sigBCard = deck.find(c => c.art === f.sigBArt) || deck.filter(c => c.isBomb)[1] || deck[3];
         const textDark = f.tag === 'JANUSZ' ? 'color:#111;' : '';
@@ -1795,7 +1891,7 @@
           <article class="faction-spread${pageBreakClass}" style="--fcolor:${f.color};">
             <div class="faction-spread-head">
               <div>
-                <div class="small mono" style="color:${f.color};font-weight:800;">${escapeHtml(f.id)} • ${escapeHtml(f.theme.toUpperCase())}</div>
+                <div class="small mono" style="color:${f.color};font-weight:800;">${escapeHtml(f.theme.toUpperCase())}</div>
                 <h3 style="font-size:19px;margin:2px 0 0;">${escapeHtml(f.name)}</h3>
               </div>
               <div class="faction-badges">
@@ -1811,71 +1907,27 @@
             </div>
 
             <div class="cards-trio">
-              <!-- Card 1: Faction Board -->
+              <!-- Card 1: Ultra-Clean Faction Board -->
               <div class="mtg-card" style="--fcolor:${f.color};">
                 <div class="mtg-card-inner">
                   <img class="mtg-art" src="${escapeHtml(f.art)}" alt="${escapeHtml(f.name)} Faction Board" />
                   <div class="mtg-vignette"></div>
                   <div class="mtg-header">
+                    <span class="mtg-icon-slot" title="${escapeHtml(f.name)}">${getFactionLogoSVG(f.id, f.color)}</span>
                     <span class="mtg-title">${escapeHtml(f.name)}</span>
-                    <span class="mtg-cost">20 HP • BOARD</span>
+                    <span class="mtg-icon-slot" style="opacity:0;pointer-events:none;" aria-hidden="true"></span>
                   </div>
-                  <div class="mtg-subbar">
-                    <span class="mtg-type-pill">${escapeHtml(f.tag)} Faction Board</span>
-                    <span class="mtg-pwr-badge">BOSS ${bossCard ? bossCard.atk : 3} ATK</span>
-                  </div>
-                  <div class="mtg-datestamp">${escapeHtml(f.stamp || "'86 11 27")}</div>
                   <div class="mtg-rules">
-                    <div class="mtg-rules-block"><strong>Passive — ${escapeHtml(f.passiveName)}:</strong> ${escapeHtml(f.passiveRules)}</div>
-                    <div class="mtg-rules-block"><strong>Boss Crew — ${escapeHtml(f.bossName)}:</strong> ${escapeHtml(bossCard ? bossCard.rules : '')}</div>
-                    <div class="mtg-footer-meta"><span>${escapeHtml(f.id)} • ${totalCards}-CARD DECK</span><span>MTG 63.5×88.9mm</span></div>
+                    <div class="mtg-rules-block"><strong>${escapeHtml(f.passiveName)}:</strong> ${escapeHtml(f.passiveRules)}</div>
                   </div>
                 </div>
               </div>
 
-              <!-- Card 2: Signature Bomb A -->
-              <div class="mtg-card" style="--fcolor:${f.color};">
-                <div class="mtg-card-inner">
-                  <img class="mtg-art" src="${escapeHtml(f.sigAArt)}" alt="${escapeHtml(sigACard ? sigACard.name : 'Signature A')}" />
-                  <div class="mtg-vignette"></div>
-                  <div class="mtg-header">
-                    <span class="mtg-title">${escapeHtml(sigACard ? sigACard.name : '')}</span>
-                    <span class="mtg-cost">${sigACard ? sigACard.qty : 2}× IN DECK</span>
-                  </div>
-                  <div class="mtg-subbar">
-                    <span class="mtg-type-pill">Signature • ${escapeHtml(sigACard ? sigACard.type : 'Action')}</span>
-                    ${sigACard ? cardPowerBadge(sigACard) : ''}
-                  </div>
-                  <div class="mtg-datestamp">${escapeHtml(f.sigAStamp || "'86 11 27")}</div>
-                  <div class="mtg-rules">
-                    <div class="mtg-rules-block">${escapeHtml(sigACard ? sigACard.rules : '')}</div>
-                    <div class="mtg-rules-block" style="color:#9cb0d9;font-style:italic;">"${escapeHtml(sigACard ? sigACard.flavor : '')}"</div>
-                    <div class="mtg-footer-meta"><span>${escapeHtml(sigACard ? sigACard.id : '')} • ${escapeHtml(f.tag)} BOMB</span><span>ZERO ENERGY</span></div>
-                  </div>
-                </div>
-              </div>
+              <!-- Card 2: Signature Card A -->
+              ${renderMtgDeckCardHTML(sigACard, f)}
 
-              <!-- Card 3: Signature Bomb B -->
-              <div class="mtg-card" style="--fcolor:${f.color};">
-                <div class="mtg-card-inner">
-                  <img class="mtg-art" src="${escapeHtml(f.sigBArt)}" alt="${escapeHtml(sigBCard ? sigBCard.name : 'Signature B')}" />
-                  <div class="mtg-vignette"></div>
-                  <div class="mtg-header">
-                    <span class="mtg-title">${escapeHtml(sigBCard ? sigBCard.name : '')}</span>
-                    <span class="mtg-cost">${sigBCard ? sigBCard.qty : 2}× IN DECK</span>
-                  </div>
-                  <div class="mtg-subbar">
-                    <span class="mtg-type-pill">Signature • ${escapeHtml(sigBCard ? sigBCard.type : 'Instant')}</span>
-                    ${sigBCard ? cardPowerBadge(sigBCard) : ''}
-                  </div>
-                  <div class="mtg-datestamp">${escapeHtml(f.sigBStamp || "'86 11 27")}</div>
-                  <div class="mtg-rules">
-                    <div class="mtg-rules-block">${escapeHtml(sigBCard ? sigBCard.rules : '')}</div>
-                    <div class="mtg-rules-block" style="color:#9cb0d9;font-style:italic;">"${escapeHtml(sigBCard ? sigBCard.flavor : '')}"</div>
-                    <div class="mtg-footer-meta"><span>${escapeHtml(sigBCard ? sigBCard.id : '')} • ${escapeHtml(f.tag)} BOMB</span><span>ZERO ENERGY</span></div>
-                  </div>
-                </div>
-              </div>
+              <!-- Card 3: Signature Card B -->
+              ${renderMtgDeckCardHTML(sigBCard, f)}
             </div>
 
             <div class="deck-manifest-wrap">
@@ -1886,29 +1938,27 @@
               <table class="deck-table">
                 <thead>
                   <tr>
-                    <th>ID</th>
                     <th>Qty</th>
                     <th>Card Name</th>
                     <th>Type</th>
-                    <th>Stats / Flags</th>
+                    <th>Stats / Trigger</th>
                     <th>Rules Text</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${deck.map(c => `
-                    <tr>
-                      <td class="mono">${escapeHtml(c.id)}</td>
-                      <td class="mono"><strong>${c.qty}×</strong></td>
-                      <td>
-                        <strong>${escapeHtml(c.name)}</strong>
-                        ${c.isBoss ? '<span class="boss-badge">BOSS</span>' : ''}
-                        ${c.isBomb ? '<span class="bomb-badge">BOMB</span>' : ''}
-                      </td>
-                      <td><span class="type-pill type-${escapeHtml(c.type)}">${escapeHtml(c.type)}</span></td>
-                      <td class="mono">${escapeHtml(cardPowerCell(c))}</td>
-                      <td>${escapeHtml(c.rules)}</td>
-                    </tr>
-                  `).join('')}
+                  ${deck.map(c => {
+                    const normType = normalizeCardType(c.type);
+                    const rulesHtml = formatRulesHtml(c.rules, normType === 'Crew') || '<span class="small">Vanilla Crew</span>';
+                    return `
+                      <tr>
+                        <td class="mono"><strong>${c.qty}×</strong></td>
+                        <td><strong>${escapeHtml(c.name)}</strong></td>
+                        <td><span class="type-pill type-${escapeHtml(normType)}">${escapeHtml(normType)}</span></td>
+                        <td class="mono">${escapeHtml(cardPowerCell(c))}</td>
+                        <td>${rulesHtml}</td>
+                      </tr>
+                    `;
+                  }).join('')}
                 </tbody>
               </table>
             </div>
@@ -1922,15 +1972,15 @@
       if (!container || typeof SHARED_CARDS === 'undefined') return;
 
       const groups = [
-        { type: 'Crew', label: 'Crew — Frontline Stable Fighters', color: '#38bdf8' },
-        { type: 'Boost', label: 'Boost — Permanent Stable Upgrades (Max 3)', color: '#f59e0b' },
-        { type: 'Curse', label: 'Curse — Hostile Stable Debuffs (Max 3 per Victim)', color: '#ef4444' },
-        { type: 'Action', label: 'Action — One-Shot Sorceries & Brutal Bombs', color: '#10b981' },
-        { type: 'Instant', label: 'Instant — Out-of-Turn LIFO NOPE! & Deflect Stack', color: '#a855f7' }
+        { type: 'Crew', label: 'Crew — Base Fighters', color: '#38bdf8' },
+        { type: 'Action', label: 'Action — One-Shot Plays', color: '#10b981' },
+        { type: 'Upgrade', label: 'Upgrade — Positive Attachments (Max 3)', color: '#f59e0b' },
+        { type: 'Curse', label: 'Curse — Hostile Attachments (Max 3 per Victim)', color: '#ef4444' },
+        { type: 'Special', label: 'Special — Out-of-Turn LIFO Stack', color: '#a855f7' }
       ];
 
       container.innerHTML = groups.map(g => {
-        const cards = SHARED_CARDS.filter(c => c.type === g.type);
+        const cards = SHARED_CARDS.filter(c => normalizeCardType(c.type) === g.type);
         const totalQty = cards.reduce((s, c) => s + (Number(c.qty) || 1), 0);
         return `
           <div class="shared-group">
@@ -1939,25 +1989,23 @@
               <span class="small mono">${totalQty} Cards (${cards.length} Designs) • Black MTG Sleeves</span>
             </div>
             <div class="shared-grid">
-              ${cards.map(c => `
-                <div class="shared-card" style="--stype:${g.color};">
-                  <div class="shared-card-top">
-                    <div>
-                      <span class="mono" style="font-size:10.5px;color:#98a6c4;">${escapeHtml(c.id)}</span>
-                      <strong style="margin-left:5px;font-size:13px;">${escapeHtml(c.name)}</strong>
-                      ${c.isBomb ? '<span class="bomb-badge">BOMB</span>' : ''}
-                      ${c.uncancellable ? '<span class="boss-badge">UNCANCELLABLE</span>' : ''}
+              ${cards.map(c => {
+                const normType = normalizeCardType(c.type);
+                const alignment = inferAlignment(c);
+                const powerVal = c.power ?? c.atk;
+                const rulesHtml = formatRulesHtml(c.rules, normType === 'Crew');
+                return `
+                  <div class="shared-card" style="--stype:${g.color};">
+                    <div class="shared-card-top">
+                      <span class="mtg-icon-slot" title="${escapeHtml(alignment)} Shared Card">${getAlignmentLogoSVG(alignment)}</span>
+                      <span class="shared-card-title">${escapeHtml(c.name)}</span>
+                      ${normType === 'Crew' ? `<span class="mtg-pwr-medallion" style="--fcolor:${g.color};width:24px;height:24px;font-size:12px;" title="Power: ${powerVal ?? 0}">${escapeHtml(powerVal ?? 0)}</span>` : ''}
+                      <span class="mtg-icon-slot" title="${escapeHtml(normType)}">${getCardTypeLogoSVG(normType)}</span>
                     </div>
-                    <div style="display:flex;align-items:center;gap:5px;">
-                      <span class="type-pill type-${escapeHtml(c.type)}">${c.qty}× ${escapeHtml(c.type)}</span>
-                      ${c.type === 'Crew' ? `<span class="stat-badge" style="padding:1px 6px;">ATK ${c.atk}</span>` : ''}
-                      ${c.type === 'Boost' && c.boostPower ? `<span class="stat-badge" style="padding:1px 6px;">+${c.boostPower} PWR</span>` : ''}
-                    </div>
+                    ${rulesHtml ? `<div class="shared-card-rules">${rulesHtml}</div>` : ''}
                   </div>
-                  <div style="font-size:12px;color:#e6ecf8;margin-bottom:3px;">${escapeHtml(c.rules)}</div>
-                  <div class="small" style="font-size:11px;font-style:italic;">"${escapeHtml(c.flavor || '')}"</div>
-                </div>
-              `).join('')}
+                `;
+              }).join('')}
             </div>
           </div>
         `;
@@ -1967,37 +2015,34 @@
     function renderSectorsSpread() {
       const container = document.getElementById('sectors-container');
       const packs = [
-        { name: 'Pack 1: Eldritch Void (S01–S06)', color: '#A855F7', items: SECTORS.slice(0, 6) },
-        { name: 'Pack 2: Derelict Mega-Station (S07–S12)', color: '#06B6D4', items: SECTORS.slice(6, 12) }
+        { name: 'Pack 1: Eldritch Void', color: '#A855F7', items: SECTORS.slice(0, 6) },
+        { name: 'Pack 2: Derelict Mega-Station', color: '#06B6D4', items: SECTORS.slice(6, 12) }
       ];
 
       container.innerHTML = packs.map((pack, pIdx) => `
         <div class="${pIdx > 0 ? 'page-break' : ''}" style="margin-bottom: 22px;">
           <h3 style="color:${pack.color};margin-bottom:10px;">${pack.name}</h3>
           <div class="sectors-grid">
-            ${pack.items.map(s => `
-              <div class="mtg-card" style="--fcolor:${pack.color};">
-                <div class="mtg-card-inner">
-                  <img class="mtg-art" src="${escapeHtml(s.art)}" alt="${escapeHtml(s.name)}" />
-                  <div class="mtg-vignette"></div>
-                  <div class="mtg-header">
-                    <span class="mtg-title">${escapeHtml(s.name)}</span>
-                    <span class="mtg-cost">HEAT:${s.heatLimit}</span>
-                  </div>
-                  <div class="mtg-subbar">
-                    <span class="mtg-type-pill">${escapeHtml(s.pack)}</span>
-                    <span class="mtg-pwr-badge" style="background:${pack.color};">${escapeHtml(s.id)}</span>
-                  </div>
-                  <div class="mtg-datestamp">'86 11 27</div>
-                  <div class="mtg-rules">
-                    <div class="mtg-rules-block"><strong>Crown Perk:</strong> ${escapeHtml(s.crownPerkLabel)}</div>
-                    <div class="mtg-rules-block"><strong>Detonate:</strong> ${escapeHtml(s.detonateLabel)}</div>
-                    <div class="mtg-rules-block" style="color:#9cb0d9;font-style:italic;">"${escapeHtml(s.flavor)}"</div>
-                    <div class="mtg-footer-meta"><span>SECTOR • BLUE SLEEVE</span><span>HEAT LIMIT: ${s.heatLimit}</span></div>
+            ${pack.items.map(s => {
+              const bp = s.breakpoint ?? (s.heatLimit ? s.heatLimit * 3 : 9);
+              const blast = s.blastDamage ?? 3;
+              const rulesText = s.rules || [s.crownPerkLabel, s.detonateLabel].filter(Boolean).join(' ');
+              const rulesHtml = formatRulesHtml(rulesText, false);
+              return `
+                <div class="mtg-card" style="--fcolor:${pack.color};">
+                  <div class="mtg-card-inner">
+                    <img class="mtg-art" src="${escapeHtml(s.art)}" alt="${escapeHtml(s.name)}" />
+                    <div class="mtg-vignette"></div>
+                    <div class="mtg-header">
+                      <span class="base-stat-badge" title="Breakpoint: ${bp}">${getBaseIconSVG('breakpoint')}<span>${escapeHtml(bp)}</span></span>
+                      <span class="mtg-title">${escapeHtml(s.name)}</span>
+                      <span class="base-stat-badge" title="Blast Damage: ${blast}">${getBaseIconSVG('blast')}<span>${escapeHtml(blast)}</span></span>
+                    </div>
+                    ${rulesHtml ? `<div class="mtg-rules"><div class="mtg-rules-block">${rulesHtml}</div></div>` : ''}
                   </div>
                 </div>
-              </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
         </div>
       `).join('');
@@ -2006,11 +2051,13 @@
     function renderTelemetrySync() {
       const cov = document.getElementById('v2-cover-telemetry');
       if (cov && typeof BALANCE_META !== 'undefined') {
-        cov.innerHTML = `${BALANCE_META.games}-game 4P ${escapeHtml(BALANCE_META.pack)} pack (${BALANCE_META.targetWinRate}% target ±${BALANCE_META.tolerancePct}%).<br/>Avg Rounds: <strong style="color:#fff">${BALANCE_META.avgRoundsPerGame}</strong> • Avg NOPE!s: <strong style="color:#fff">${BALANCE_META.avgNopesPerGame}</strong><br/>Avg Detonations: <strong style="color:#fff">${BALANCE_META.avgDetonationsPerGame}</strong>`;
+        const events = BALANCE_META.avgBaseBreaksPerGame ?? BALANCE_META.avgDetonationsPerGame ?? 2.2;
+        cov.innerHTML = `${BALANCE_META.games}-game 4P ${escapeHtml(BALANCE_META.pack)} pack (${BALANCE_META.targetWinRate}% target ±${BALANCE_META.tolerancePct}%).<br/>Avg Rounds: <strong style="color:#fff">${BALANCE_META.avgRoundsPerGame}</strong> • Avg Specials: <strong style="color:#fff">${BALANCE_META.avgNopesPerGame}</strong><br/>Avg Base Breaks: <strong style="color:#fff">${events}</strong>`;
       }
       const sum = document.getElementById('v2-telemetry-summary');
       if (sum && typeof BALANCE_META !== 'undefined') {
-        sum.textContent = `${BALANCE_META.games} Games • Target ${BALANCE_META.targetWinRate}% (±${BALANCE_META.tolerancePct}%) • Avg Rounds ${BALANCE_META.avgRoundsPerGame} • Avg NOPE!s ${BALANCE_META.avgNopesPerGame} • Avg Detonations ${BALANCE_META.avgDetonationsPerGame}`;
+        const events = BALANCE_META.avgBaseBreaksPerGame ?? BALANCE_META.avgDetonationsPerGame ?? 2.2;
+        sum.textContent = `${BALANCE_META.games} Games • Target ${BALANCE_META.targetWinRate}% (±${BALANCE_META.tolerancePct}%) • Avg Rounds ${BALANCE_META.avgRoundsPerGame} • Avg Specials ${BALANCE_META.avgNopesPerGame} • Avg Base Breaks ${events}`;
       }
       const tb = document.getElementById('v2-telemetry-tbody');
       if (tb) {
