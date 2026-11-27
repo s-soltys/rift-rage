@@ -1,0 +1,37 @@
+CardID,Era,Qty,Name,Type,Cost,Power,Rules,Flavor
+C01,Era I,3,Brutal Ambush,Combat,0,+3,Pure sudden violence.,Hit first; negotiate with the crater.
+C02,Era I,2,Spiteful Martyr,Combat,0,+1,If you lose: steal 2 Glory from the winner.,I'm taking your victory points with me.
+C03,Era I,2,Toxic Rift Knife,Combat,0,+2,Before Combat: stack +1 Hazard Ring onto this Sector's Collapse Tower.,Poisoning the ground beneath their feet.
+C04,Era I,2,Tactical Bluff,Combat,0,+0,If you lose: gain +2 Energy and +2 Glory.,Thanks for wasting your best card.
+C05,Era I,3,Hex-Mine Sabotage,Sabotage,1,,Toss 1 Curse Mine onto an opponent's Faction Board (-2 Glory at Era end) and steal 1 Energy.,No clipping needed—just drop the bomb.
+C06,Era I,2,Destabilize Sector,Sabotage,1,,Stack +2 Collapse Rings onto any 1 Sector Tower.,Kick the load-bearing reality pillar.
+C07,Era I,2,Friendly Fire,Sabotage,1,,Shove up to 2 enemy Grunts from 1 Sector to adjacent Sectors of your choice.,Who rerouted the teleporter?!
+C08,Era I,3,Gold Power Riser,Upgrade,1,,Drop 1 Buff Riser (+2 Power) under one of your units and gain +1 Glory.,Higher ground wins fights.
+C09,Era I,2,Scavenger Protocol,Upgrade,1,,Tuck under Faction Board: whenever a Sector collapses where you have a unit gain +2 bonus Glory.,One man's apocalypse is another's payday.
+C10,Era I,2,Scheme: Bloodied Ground,Scheme,0,,Place face-down. End of Era: score +4 Glory if at least 2 Sectors collapsed this Era.,Let it all burn.
+C11,Era I,1,Scheme: Toxic Wasteland,Scheme,0,,Place face-down. End of Era: score +4 Glory if 2+ Hazard Rings are stacked on Sector Towers.,Share the radioactive misery.
+C12,Era I,1,Scheme: Glorious Ruin,Scheme,0,,Place face-down. End of Era: score +5 Glory if you have 0 units left on the board.,Nothing left to lose.
+C13,Era II,3,Orbital Haymaker,Combat,0,+4,Heavy drop-pod impact.,Subtlety is overrated.
+C14,Era II,2,Loki's Ledger,Combat,0,+2,If you lose: steal 3 Glory from the winner and destroy 1 of their Grunts here.,Winning was your worst mistake.
+C15,Era II,2,Hazard Sniper,Combat,0,+3,Before Combat: if this Tower has a Hazard Ring destroy 1 enemy Grunt here (+2 Bounty Glory).,Standing in a cursed zone was bold.
+C16,Era II,2,Energy Vampire,Combat,0,+2,Before Combat: steal 2 Energy from 1 opponent participating in this Raid.,Your Rage Dial looks much better on zero.
+C17,Era II,3,Plague Tower Payload,Sabotage,1,,Stack +1 Hazard Ring onto 2 different Sector Towers (adds +1 Height and poisons both!).,Double the spikes; double the salt.
+C18,Era II,2,Controlled Demolition,Sabotage,2,,Stack +3 Collapse Rings onto any 1 Sector Tower (may trigger immediate Collapse!).,Fire in the rift!
+C19,Era II,2,Repo the Pedestal,Sabotage,1,,Remove 1 Buff Riser from any enemy unit and drop it under one of your units.,Yoink.
+C20,Era II,2,Apex Pedestal,Upgrade,2,,Drop 2 Buff Risers (+4 total Power) under 1 of your units (or 1 each under 2 units).,Extra elevation sold separately.
+C21,Era II,2,Sadistic Engine,Upgrade,1,,Tuck under Faction Board: whenever you stack a Hazard Ring or place a Curse Mine gain +2 Glory.,Schadenfreude monetized.
+C22,Era II,1,Vulture Thrusters,Upgrade,1,,Tuck under Faction Board: during Call to Arms you may pull 1 unit from ANY Sector.,Always crashing the party.
+C23,Era II,2,Scheme: King of Wreckage,Scheme,0,,Place face-down. End of Era: score +6 Glory if your Dominance Crown sits on the tallest Tower.,Stand tall on the edge of doom.
+C24,Era II,2,Scheme: Scorched Martyr,Scheme,0,,Place face-down. End of Era: score +6 Glory if your Champion was destroyed at least once this Era.,Witness me!
+C25,Era III,3,Nova Strike,Combat,0,+6,Cataclysmic finishing blow.,No survivors; no apologies.
+C26,Era III,2,Mutually Assured Ruin,Combat,0,+3,If you lose: destroy ALL units in this Sector (including Champions!).,If I can't have it nobody can.
+C27,Era III,2,Eldritch Eclipse,Combat,0,+4,Before Combat: cancel the text abilities of all other revealed Combat cards.,Your clever trick just died in the dark.
+C28,Era III,2,Hazard Detonation,Combat,0,+2,Gains +3 extra Power for EACH Hazard Ring on this Sector's Collapse Tower.,Every spike on the tower is a warhead.
+C29,Era III,2,Trigger the Cataclysm,Sabotage,2,,Immediately COLLAPSE any Sector that currently has at least 2 Collapse Rings!,Why wait for fate?
+C30,Era III,3,Curse Mine Barrage,Sabotage,1,,Toss 1 Curse Mine (-2 Glory at Era end) onto EVERY opponent's Faction Board.,You get a mine! And YOU get a mine!
+C31,Era III,2,Proxy War,Sabotage,1,,Force an immediate Raid in a Sector where you have 0 units; you choose who is the Raider.,Fight for my amusement.
+C32,Era III,2,Grand Larceny,Sabotage,2,,Steal 3 Glory from the player currently in 1st place (or tied for 1st).,Tall poppies get harvested.
+C33,Era III,2,Omega Pedestal,Upgrade,2,,Drop 2 Buff Risers (+4 Power) under your Champion and gain +2 Glory.,Unstoppable juggernaut.
+C34,Era III,1,Rift Overlord,Upgrade,1,,Tuck under Faction Board: whenever ANY unit is destroyed anywhere gain +1 Glory.,The galaxy feeds the throne.
+C35,Era III,2,Scheme: Total Domination,Scheme,0,,Place face-down. End of Era: score +8 Glory if you hold Dominance Crowns on 2+ active Sectors.,Bow before the final empire.
+C36,Era III,2,Scheme: Chaos Avatar,Scheme,0,,Place face-down. End of Era: score +8 Glory if 3+ Hazard Rings or Curse Mines are active at Era end.,Pure unmitigated table chaos.

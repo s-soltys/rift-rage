@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RIFT RAGE v2.0 — Playtest, AI Balance & Print Export Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --card: #131c31;
+      --border: #26334d;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #e11d48;
+      --primary-foreground: #ffffff;
+      --secondary: #334155;
+      --secondary-foreground: #f8fafc;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart-1: #3b82f6;
+      --chart-2: #8b5cf6;
+      --chart-3: #f97316;
+    }
+    html.light {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #e11d48;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #7c3aed;
+      --chart-3: #ea580c;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      #pnp-print-root { display: block !important; }
+      @page { size: A4 portrait; margin: 8mm; }
+      .pnp-grid { display: grid; grid-template-columns: repeat(3, 62mm); gap: 2mm; justify-content: center; }
+      .pnp-card { width: 62mm; height: 87mm; border: 0.4mm dashed #475569; padding: 2.5mm; break-inside: avoid; page-break-inside: avoid; background: #fff !important; color: #0f172a !important; display: flex; flex-direction: column; justify-content: space-between; font-size: 8.2pt; }
+    }
+    #pnp-print-root { display: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="no-print max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-bold rounded bg-[var(--primary)] text-[var(--primary-foreground)]">v2.0 WEB-FIRST LAB</span>
+          <span class="text-xs text-[var(--muted-foreground)]">6 AI-Balanced Factions • Zero-Clip 3D Pieces • 300 DPI MPC/TGC Print Export</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">RIFT RAGE — Playtest, AI Balance & Print Studio</h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+          Simulate 500 games in seconds, playtest interactively or with live LLMs under strict rules enforcement, tune factions live, and export 300-DPI bleed-ready cards for online printers.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2 shrink-0 text-xs">
+        <button onclick="document.documentElement.classList.toggle('light')" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold hover:opacity-90">
+          Toggle Theme
+        </button>
+        <button onclick="exportAgentBundle()" class="px-3 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">
+          Export AI Agent Telemetry
+        </button>
+        <button onclick="downloadConfigJSON()" class="px-3 py-2 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold hover:opacity-90">
+          Save Game JSON
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex gap-1.5 overflow-x-auto whitespace-nowrap border-b border-[var(--border)] pb-1" role="tablist">
+      <button data-tab="sim" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-[var(--primary)] text-[var(--foreground)]">
+        1. AI Balance Harness
+      </button>
+      <button data-tab="arena" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+        2. Live Arena & LLM Playtest
+      </button>
+      <button data-tab="tuner" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+        3. Faction & Card Tuner
+      </button>
+      <button data-tab="print" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+        4. Online Printer & PnP Studio
+      </button>
+      <button data-tab="hardware" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+        5. Zero-Clip 3D Pieces
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: AI BALANCE HARNESS -->
+    <!-- ========================================================= -->
+    <section id="tab-sim" class="tab-panel space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div class="space-y-2">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)]">Select Faction Pool for Simulation</div>
+            <div id="sim-faction-checks" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="flex items-center gap-1.5 bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 py-1.5">
+              <span class="text-[var(--muted-foreground)]">Players:</span>
+              <select id="sim-players" class="bg-transparent font-semibold text-[var(--foreground)]">
+                <option value="3">3P</option>
+                <option value="4" selected>4P</option>
+                <option value="5">5P</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-1.5 bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 py-1.5">
+              <span class="text-[var(--muted-foreground)]">Sectors:</span>
+              <select id="sim-pack" class="bg-transparent font-semibold text-[var(--foreground)]">
+                <option value="MIXED">Mixed (12)</option>
+                <option value="Eldritch Void">Eldritch Void</option>
+                <option value="Derelict Mega-Station">Derelict Station</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-1.5 bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 py-1.5">
+              <span class="text-[var(--muted-foreground)]">Games:</span>
+              <select id="sim-games" class="bg-transparent font-semibold text-[var(--foreground)]">
+                <option value="100">100</option>
+                <option value="300" selected>300</option>
+                <option value="600">600</option>
+              </select>
+            </label>
+            <button onclick="runSimUI()" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold hover:opacity-90">
+              Run Balance Sim
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Strip -->
+        <div id="sim-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs"></div>
+
+        <!-- Win Rate Bars + Table -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <h2 class="font-bold text-sm">Faction Win Rate & Avg Glory</h2>
+              <span id="sim-target-label" class="text-[var(--muted-foreground)]">Target: 25.0% (±6% band)</span>
+            </div>
+            <div id="sim-bars" class="space-y-3"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <h2 class="font-bold text-sm">Top Win-Correlation Cards & Alerts</h2>
+            <div id="sim-alerts" class="space-y-1.5 text-xs"></div>
+            <div class="border-t border-[var(--border)] pt-2">
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-2">Highest Win-Rate Cards Played</div>
+              <div id="sim-cards" class="space-y-1.5 text-xs"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exported Agent Telemetry Box -->
+        <div id="telemetry-panel" class="hidden bg-[var(--background)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold">AI Agent Balance Telemetry Bundle (Copy & paste directly to your AI Agent!)</span>
+            <button onclick="copyTelemetryText()" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Copy</button>
+          </div>
+          <textarea id="telemetry-text" rows="7" class="w-full font-mono text-xs p-2 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: LIVE PLAYABLE ARENA & GENERATIVE AI (LLM) PLAYTEST -->
+    <!-- ========================================================= -->
+    <section id="tab-arena" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <!-- Setup Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)] text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="flex items-center gap-1.5 bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 py-1.5">
+              <span class="text-[var(--muted-foreground)]">Seat 1:</span>
+              <select id="arena-seat1" class="bg-transparent font-semibold text-[var(--foreground)]">
+                <option value="HUMAN">Human (You Play!)</option>
+                <option value="BOT">Heuristic Bot</option>
+                <option value="LLM">Generative AI (LLM)</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-1.5 bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 py-1.5">
+              <span class="text-[var(--muted-foreground)]">Factions (4P):</span>
+              <select id="arena-lineup" class="bg-transparent font-semibold text-[var(--foreground)]">
+                <option value="F01,F02,F03,F04">Space Cats vs Janusze vs Void vs Swarm</option>
+                <option value="F02,F01,F05,F06">Janusze vs Space Cats vs Repo vs Capybaras</option>
+                <option value="F06,F02,F03,F05">Capybaras vs Janusze vs Void vs Repo</option>
+              </select>
+            </label>
+            <button onclick="startArenaMatch()" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">New Match</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="arenaStepAI()" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">Step 1 Turn</button>
+            <button onclick="arenaAutoEra()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">Auto-Finish Era</button>
+            <button onclick="toggleLLMConfig()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">LLM Settings</button>
+          </div>
+        </div>
+
+        <!-- Optional Live LLM Config Drawer -->
+        <div id="llm-drawer" class="hidden p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+          <div class="font-bold">Generative AI (LLM) Rules-Enforced Playtester Config</div>
+          <p class="text-[var(--muted-foreground)]">
+            Optional: Connect any OpenAI-compatible or Gemini endpoint to pilot Seat 1 (or all seats) with live personality trash-talk. The Rules Engine strictly validates every returned JSON <code class="font-mono">actionIndex</code> against legal moves. Without an API key, click <strong>Preview LLM Prompt</strong> on any turn to inspect the exact rules prompt sent to an LLM!
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="llm-endpoint" type="text" value="https://api.openai.com/v1/chat/completions" placeholder="API Endpoint URL" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
+            <input id="llm-model" type="text" value="gpt-4o-mini" placeholder="Model name" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
+            <input id="llm-key" type="password" placeholder="API Key (stored in memory only)" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
+          </div>
+          <label class="inline-flex items-center gap-2 pt-1">
+            <input type="checkbox" id="llm-all-seats" />
+            <span>Let LLM pilot ALL 4 seats (watch Space Cats trash-talk Janusze Biznesu!)</span>
+          </label>
+        </div>
+
+        <!-- Player Strip -->
+        <div id="arena-players" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs"></div>
+
+        <!-- 5-Sector Ring -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold" id="arena-phase-banner">Era 1 — Ready</span>
+            <span class="text-[var(--muted-foreground)]">Ring Adjacency: 1↔2↔3↔4↔5↔1</span>
+          </div>
+          <div id="arena-sectors" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+        </div>
+
+        <!-- Action Console + Live Log -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 bg-[var(--background)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <h3 class="font-bold">Legal Actions (Strict Rules Enforcement)</h3>
+              <button onclick="previewCurrentLLMPrompt()" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-semibold">Inspect LLM Prompt</button>
+            </div>
+            <div id="arena-hand" class="flex flex-wrap gap-1.5 text-xs pb-2 border-b border-[var(--border)]"></div>
+            <div id="arena-actions" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-[var(--background)] border border-[var(--border)] rounded-xl p-3.5 space-y-2">
+            <div class="font-bold text-xs">Match Transcript & Trash-Talk Log</div>
+            <div id="arena-log" class="font-mono text-xs space-y-1 max-h-64 overflow-y-auto whitespace-pre-wrap text-[var(--muted-foreground)]"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: LIVE FACTION & CARD TUNER -->
+    <!-- ========================================================= -->
+    <section id="tab-tuner" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold">Live Faction & Card Balance Tuner</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Every edit updates the AI Balance Simulator, Playable Arena, and Online Printer Exports immediately.</p>
+          </div>
+          <div class="flex gap-2 text-xs">
+            <button onclick="addFriendFaction()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">+ Add Friend Faction</button>
+            <button onclick="resetDefaults()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">Reset Balanced Defaults</button>
+          </div>
+        </div>
+
+        <div id="tuner-factions" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+
+        <div class="pt-3 border-t border-[var(--border)] space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">Shared 3-Era Draft Deck Quick Tuner (36 Designs → 75 Cards)</h3>
+            <select id="tuner-era-filter" onchange="renderTunerCards()" class="px-2 py-1 text-xs rounded bg-[var(--background)] border border-[var(--border)]">
+              <option value="1">Era I (25)</option>
+              <option value="2">Era II (25)</option>
+              <option value="3">Era III (25)</option>
+            </select>
+          </div>
+          <div id="tuner-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: ONLINE PRINTER & PRINT-AND-PLAY EXPORT STUDIO -->
+    <!-- ========================================================= -->
+    <section id="tab-print" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left: Controls & Export Actions -->
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-bold">Commercial Online Printer & PnP Export Studio</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              Exports exact <strong>822 × 1122 px @ 300 DPI</strong> PNGs (<code>2.5" × 3.5"</code> Poker Trim + <code>36 px</code> / <code>1/8"</code> full bleed + <code>36 px</code> safe area)—upload directly to <strong>MakePlayingCards (MPC)</strong>, <strong>The Game Crafter</strong>, or <strong>BoardGamesMaker</strong>.
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+            <div class="font-semibold">1. Select Deck / Card to Inspect & Export</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="print-category" onchange="populatePrintPicker()" class="px-2.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-semibold">
+                <option value="FACTIONS">Faction Boards & Signatures (18 cards)</option>
+                <option value="ERA1">Era I Draft Deck (12 designs / 25 cards)</option>
+                <option value="ERA2">Era II Draft Deck (12 designs / 25 cards)</option>
+                <option value="ERA3">Era III Draft Deck (12 designs / 25 cards)</option>
+                <option value="SECTORS">Swappable Environment Sectors (12 cards)</option>
+                <option value="REF">Smash-Up Friendly MTG Player Reference Cards (2 designs)</option>
+                <option value="BACK">Universal Card Back (MTG / MPC Bleed)</option>
+              </select>
+              <select id="print-card-idx" onchange="renderPrintCanvas()" class="px-2.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]"></select>
+            </div>
+            <div class="flex flex-wrap gap-4 pt-1">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="print-guides" checked onchange="renderPrintCanvas()" />
+                <span>Show Bleed (Red) & Safe Zone (Cyan) Guides</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="print-light" onchange="renderPrintCanvas()" />
+                <span>Ink-Saver Light Theme</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <button onclick="downloadCurrentCardPNG()" class="px-3.5 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold hover:opacity-90">
+              Download Current Card (822×1122 PNG)
+            </button>
+            <button onclick="batchDownloadCategoryPNGs()" class="px-3.5 py-2.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-bold hover:opacity-90">
+              Batch Download Category PNGs (300 DPI)
+            </button>
+            <button onclick="downloadDextrousCSVs()" class="px-3.5 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold hover:border-[var(--primary)]">
+              Export Tuned CSVs (Dextrous / TGC)
+            </button>
+            <button onclick="printA4Sheets()" class="px-3.5 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold hover:border-[var(--primary)]">
+              Print A4 MTG-Sleeve Slips (62×87mm)
+            </button>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs space-y-1.5">
+            <div class="font-bold">100% Magic: The Gathering Sleeve Ready (63.5×88.9mm)</div>
+            <ul class="list-disc pl-4 space-y-1 text-[var(--muted-foreground)]">
+              <li><strong>Home Playtest in MTG Sleeves:</strong> A4 Print mode renders exact <code>62×87mm</code> slips—1.5mm inset so they slide smoothly into <strong>Dragon Shield / Katana / Ultra PRO</strong> sleeves in front of bulk Magic lands with zero buckling!</li>
+              <li><strong>Suggested MTG Sleeve Colors:</strong> 25× Black (Era I) • 25× Red (Era II) • 25× Purple (Era III) • 12× Blue (Sectors) • 23× Gold/Clear (6 Faction Cards + 12 Signatures + 5 Player Reference Cards).</li>
+              <li><strong>Online Printers (MPC / The Game Crafter):</strong> <code>822×1122px @ 300 DPI</code> trims to exact <code>2.5"×3.5"</code> MTG poker size (108-card TGC deck = entire game!).</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Right: 300-DPI Live Canvas Preview -->
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col items-center justify-center gap-2">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">Live 300-DPI Master Render (822 × 1122 px)</div>
+          <canvas id="print-canvas" width="822" height="1122" class="w-full max-w-[300px] h-auto rounded-lg shadow-lg border border-[var(--border)]"></canvas>
+          <div id="print-status" class="text-xs text-[var(--muted-foreground)] text-center">Red dashed = Trim (63.5×88.9mm) • Cyan dashed = Safe Area</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: ZERO-CLIP 3D PRINT KIT -->
+    <!-- ========================================================= -->
+    <section id="tab-hardware" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-bold">Zero-Clip FDM 3D Component Architecture (v2.0)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Zero clipping onto miniatures! All status tracking uses <strong>Stackable Towers</strong>, <strong>Gravity-Drop Pedestals</strong>, and <strong>Board-Placed Mines</strong>. Every STL in <code>models-3d/stl/</code> is verified single-volume watertight with zero supports.
+          </p>
+        </div>
+
+        <div class="w-full overflow-x-auto bg-[var(--background)] border border-[var(--border)] rounded-xl p-3">
+          <svg viewBox="0 0 700 245" class="w-full min-w-[560px] h-auto">
+            <!-- Dual-Color Collapse Tower -->
+            <g transform="translate(25,15)">
+              <text x="90" y="14" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Collapse + Hazard Tower</text>
+              <!-- Dominance Crown on top -->
+              <polygon points="62,48 70,32 80,44 90,28 100,44 110,32 118,48" fill="var(--primary)" stroke="currentColor" stroke-width="1.3"/>
+              <!-- Spiky Red Hazard Ring -->
+              <rect x="46" y="54" width="88" height="24" rx="3" fill="var(--error)" stroke="currentColor" stroke-width="1.3"/>
+              <polygon points="46,60 28,66 46,72" fill="var(--error)" stroke="currentColor" stroke-width="1.2"/>
+              <polygon points="134,60 152,66 134,72" fill="var(--error)" stroke="currentColor" stroke-width="1.2"/>
+              <text x="90" y="70" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">HAZARD RING</text>
+              <!-- Normal Collapse Rings -->
+              <rect x="46" y="83" width="88" height="24" rx="3" fill="var(--warning)" stroke="currentColor" stroke-width="1.3"/>
+              <text x="90" y="99" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">COLLAPSE +1</text>
+              <rect x="46" y="112" width="88" height="24" rx="3" fill="var(--warning)" stroke="currentColor" stroke-width="1.3"/>
+              <text x="90" y="128" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">COLLAPSE +1</text>
+              <!-- Pedestal -->
+              <rect x="34" y="141" width="112" height="22" rx="4" fill="var(--card)" stroke="currentColor" stroke-width="1.5"/>
+              <text x="90" y="156" text-anchor="middle" fill="currentColor" font-size="11" font-weight="700">PEDESTAL</text>
+              <text x="90" y="186" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Spiky Red = Poisoned Sector</text>
+              <text x="90" y="204" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Crown = Current Sector Leader</text>
+            </g>
+
+            <!-- Gravity-Drop Power Riser -->
+            <g transform="translate(265,15)">
+              <text x="85" y="14" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Gravity-Drop Buff Riser</text>
+              <!-- Clean Pawn floating gently into pocket -->
+              <polygon points="68,118 75,65 66,56 85,34 104,56 95,65 102,118" fill="var(--chart-1)" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="60" y="118" width="50" height="16" rx="2" fill="var(--chart-1)" stroke="currentColor" stroke-width="1.5"/>
+              <!-- Loose saucer pedestal -->
+              <path d="M 42,132 L 54,132 L 54,140 L 116,140 L 116,132 L 128,132 L 136,163 L 34,163 Z" fill="var(--warning)" opacity="0.9" stroke="currentColor" stroke-width="1.5"/>
+              <text x="85" y="156" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">+2 POWER RISER</text>
+              <text x="85" y="186" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Loose Ø23.2mm Pocket</text>
+              <text x="85" y="204" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Zero Clipping — Just Drop In!</text>
+            </g>
+
+            <!-- Board-Placed Curse Mine -->
+            <g transform="translate(490,15)">
+              <text x="90" y="14" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Board-Placed Curse Mine</text>
+              <!-- Mine body -->
+              <ellipse cx="90" cy="128" rx="44" ry="22" fill="var(--error)" opacity="0.9" stroke="currentColor" stroke-width="1.5"/>
+              <ellipse cx="90" cy="112" rx="22" ry="12" fill="var(--card)" stroke="currentColor" stroke-width="1.5"/>
+              <polygon points="46,128 24,122 24,134" fill="var(--error)" stroke="currentColor" stroke-width="1.2"/>
+              <polygon points="134,128 156,122 156,134" fill="var(--error)" stroke="currentColor" stroke-width="1.2"/>
+              <polygon points="62,146 50,162 72,152" fill="var(--error)" stroke="currentColor" stroke-width="1.2"/>
+              <polygon points="118,146 130,162 108,152" fill="var(--error)" stroke="currentColor" stroke-width="1.2"/>
+              <text x="90" y="186" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Toss Onto Rival Board</text>
+              <text x="90" y="204" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">−2 Glory at End of Era</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="font-bold">1. Collapse Towers</div>
+            <p class="text-[var(--muted-foreground)]">5× Pedestal + 20× Orange Ring + 12× Spiky Red Hazard Ring.</p>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <a href="./models-3d/stl/collapse_pedestal.stl" download class="underline text-[var(--primary)]">pedestal.stl</a>
+              <a href="./models-3d/stl/collapse_ring.stl" download class="underline text-[var(--primary)]">collapse_ring.stl</a>
+              <a href="./models-3d/stl/hazard_tower_ring.stl" download class="underline text-[var(--primary)]">hazard_ring.stl</a>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="font-bold">2. Gravity-Drop Power Risers</div>
+            <p class="text-[var(--muted-foreground)]">10× Gold/Cyan Risers. Loose Ø23.2mm pocket (+2 Power, zero clipping!).</p>
+            <div class="pt-1">
+              <a href="./models-3d/stl/power_riser.stl" download class="underline text-[var(--primary)]">power_riser.stl</a>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="font-bold">3. Dominance Crowns & Mines</div>
+            <p class="text-[var(--muted-foreground)]">2× Crown/player (drops onto Tower top) + 10× Spiky Curse Mines.</p>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <a href="./models-3d/stl/dominance_crown.stl" download class="underline text-[var(--primary)]">dominance_crown.stl</a>
+              <a href="./models-3d/stl/curse_mine.stl" download class="underline text-[var(--primary)]">curse_mine.stl</a>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="font-bold">4. Faction Units & 6 Emblems</div>
+            <p class="text-[var(--muted-foreground)]">6× Grunt + 1× Champion/player + custom 18mm Faction Crest.</p>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <a href="./models-3d/stl/grunt_pawn.stl" download class="underline text-[var(--primary)]">grunt.stl</a>
+              <a href="./models-3d/stl/champion_monolith.stl" download class="underline text-[var(--primary)]">champ.stl</a>
+              <a href="./models-3d/stl/emblem_CATS.stl" download class="underline text-[var(--primary)]">CATS</a>
+              <a href="./models-3d/stl/emblem_JANUSZ.stl" download class="underline text-[var(--primary)]">JANUSZ</a>
+              <a href="./models-3d/stl/emblem_VOID.stl" download class="underline text-[var(--primary)]">VOID</a>
+              <a href="./models-3d/stl/emblem_SWARM.stl" download class="underline text-[var(--primary)]">SWARM</a>
+              <a href="./models-3d/stl/emblem_REPO.stl" download class="underline text-[var(--primary)]">REPO</a>
+              <a href="./models-3d/stl/emblem_CAPY.stl" download class="underline text-[var(--primary)]">CAPY</a>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="font-bold">5. Tactile Rage Dials</div>
+            <p class="text-[var(--muted-foreground)]">1 set/player. 2-piece snap 0–9 Energy dial (M600 color-swap digits).</p>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <a href="./models-3d/stl/rage_dial_base.stl" download class="underline text-[var(--primary)]">rage_dial_base.stl</a>
+              <a href="./models-3d/stl/rage_dial_top.stl" download class="underline text-[var(--primary)]">rage_dial_top.stl</a>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="font-bold">FDM Print Settings & Docs</div>
+            <p class="text-[var(--muted-foreground)]">0.20mm layer, 0.4mm nozzle, 15% Gyroid, <strong>Supports OFF</strong>.</p>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <a href="./docs/RULEBOOK.md" class="underline text-[var(--primary)]">RULEBOOK.md</a>
+              <a href="./docs/PRODUCTION_GUIDE.md" class="underline text-[var(--primary)]">PRODUCTION_GUIDE.md</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Hidden Print-Only A4 PnP Container -->
+  <div id="pnp-print-root"></div>
+
+<script>
+// =========================================================================
+// RIFT RAGE v2.0 — BUNDLED AI-BALANCED DATA & DETERMINISTIC RULES ENGINE
+// =========================================================================
+const BASE_FACTIONS = [
+  {
+    id: 'F01', name: 'Space Cats', theme: 'Feline Orbital Hegemony', color: '#EC4899', tag: 'CATS',
+    champCost: 2, champPower: 4, maxGrunts: 6,
+    passiveDP: 3, passiveName: 'Knocked Off the Table',
+    passiveRules: 'Up to 2x/Era when you March or Raid, shove 1 enemy Grunt to an adjacent Sector, stack +1 Collapse Ring there, and gain +2 Glory.',
+    champDP: 3, champName: 'Admiral Whiskers',
+    champRules: 'Power 4. Nine Lives: First time destroyed each Era, immediately redeploy to an adjacent Sector for 0 Energy and gain +2 Glory.',
+    flawDP: 0, flawRules: 'None',
+    sigA: { id: 'F01-A', name: 'If I Fits, I Sits', type: 'Action', cost: 0, power: 0, dp: 2, effect: 'CAT_FITS', rules: 'Deploy 1 free Grunt into any Sector where you have 0 units and gain +3 Glory.' },
+    sigB: { id: 'F01-B', name: '3 AM Zoomies', type: 'Combat', cost: 0, power: 3, dp: 2, effect: 'CAT_ZOOMIES', rules: 'Before Combat: shove 1 enemy Grunt out to an adjacent Sector and gain +2 Glory.' }
+  },
+  {
+    id: 'F02', name: 'Janusze Biznesu', theme: 'Januszex Intergalactic Sp. z o.o.', color: '#EAB308', tag: 'JANUSZ',
+    champCost: 2, champPower: 3, maxGrunts: 6,
+    passiveDP: 3, passiveName: 'Cebula Deal',
+    passiveRules: 'Your first Grunt Deploy each Era costs 0 Energy. Whenever a rival deploys a Champion, gain +1 Glory out of envy (max 2/Era).',
+    champDP: 3, champName: 'Prezes w Passacie B5 TDI',
+    champRules: 'Wyciety DPF: On Deploy stack +1 Hazard Ring here; gains +1 Power per Hazard Ring on this Tower (max +3).',
+    flawDP: 0, flawRules: 'None',
+    sigA: { id: 'F02-A', name: 'Areczku, dla Zarzadu...', type: 'Sabotage', cost: 1, power: 0, dp: 2, effect: 'JANUSZ_ZARZAD', rules: 'Steal 2 Glory from the player currently in 1st place.' },
+    sigB: { id: 'F02-B', name: 'Nie Ma Na Podwyzki', type: 'Combat', cost: 0, power: 2, dp: 2, effect: 'JANUSZ_PODWYZKI', rules: 'Before Combat: every opponent here loses 1 Energy (if already at 0 Energy, gain +2 extra Power).' }
+  },
+  {
+    id: 'F03', name: 'Void-Touched Cultists', theme: 'Lovecraftian Eldritch', color: '#7C3AED', tag: 'VOID',
+    champCost: 2, champPower: 4, maxGrunts: 6,
+    passiveDP: 3, passiveName: 'Martyrdom Engine',
+    passiveRules: 'Whenever one of your units is destroyed in a Raid or Collapse, gain +1 Glory.',
+    champDP: 3, champName: 'Herald of Unmaking',
+    champRules: 'Power 4. On Death: stack +1 Hazard Ring onto this Sector Tower and destroy 1 enemy Grunt here.',
+    flawDP: 0, flawRules: 'None',
+    sigA: { id: 'F03-A', name: 'Blasphemous Bargain', type: 'Combat', cost: 0, power: 1, dp: 2, effect: 'VOID_BARGAIN', rules: 'If you lose this Raid, steal 2 Glory from the winner and stack +1 Hazard Ring on this Sector.' },
+    sigB: { id: 'F03-B', name: 'Accelerate the Rift', type: 'Action', cost: 0, power: 0, dp: 2, effect: 'VOID_ACCEL', rules: 'Destroy 1 of your Grunts anywhere to stack +2 Collapse Rings onto its Sector and gain +2 Glory.' }
+  },
+  {
+    id: 'F04', name: 'Bio-Swarm Xenomorphs', theme: 'Eldritch Sci-Fi Parasites', color: '#10B981', tag: 'SWARM',
+    champCost: 2, champPower: 3, maxGrunts: 6,
+    passiveDP: 3, passiveName: 'Toxic Incubation',
+    passiveRules: 'Whenever you stack a Hazard Ring or toss a Curse Mine, gain +1 Energy (max 2/Era) and +1 Glory (max 2/Era).',
+    champDP: 3, champName: 'Brood Sovereign',
+    champRules: 'Gains +1 Power for each other unit in this Sector (max +2).',
+    flawDP: 0, flawRules: 'None',
+    sigA: { id: 'F04-A', name: 'Spore Infestation', type: 'Sabotage', cost: 1, power: 0, dp: 2, effect: 'SWARM_SPORE', rules: 'Stack +1 Hazard Ring onto up to 2 different Sector Collapse Towers.' },
+    sigB: { id: 'F04-B', name: 'Consume the Infected', type: 'Combat', cost: 0, power: 2, dp: 2, effect: 'SWARM_CONSUME', rules: 'Before Combat: if this Sector tower has a Hazard Ring, destroy 1 enemy Grunt here (+2 Glory).' }
+  },
+  {
+    id: 'F05', name: 'Orbital Repo Syndicate', theme: 'Sci-Fi Hyper-Capitalists', color: '#F97316', tag: 'REPO',
+    champCost: 2, champPower: 3, maxGrunts: 6,
+    passiveDP: 3, passiveName: 'Hostile Takeover',
+    passiveRules: 'When raided, steal 1 Energy from the Raider. When you win a contested Raid, steal 1 Glory from each loser.',
+    champDP: 3, champName: 'Debt Collector Mech',
+    champRules: 'On Deploy: steal 1 Glory from each opponent here (max 2) and gain +1 Energy.',
+    flawDP: 0, flawRules: 'None',
+    sigA: { id: 'F05-A', name: 'Asset Seizure', type: 'Sabotage', cost: 1, power: 0, dp: 3, effect: 'REPO_SEIZE', rules: 'Steal 1 Buff Riser from an enemy unit onto yours (or steal 2 Glory from the leader).' },
+    sigB: { id: 'F05-B', name: 'Orbital Mercenary Strike', type: 'Combat', cost: 0, power: 4, dp: 1, effect: 'NONE', rules: 'Clean ruthless orbital firepower. No strings attached.' }
+  },
+  {
+    id: 'F06', name: 'Weaponized Capybaras', theme: 'Unbothered Hot-Spring Cartel', color: '#06B6D4', tag: 'CAPY',
+    champCost: 2, champPower: 2, maxGrunts: 6,
+    passiveDP: 3, passiveName: 'Unbothered Dominance',
+    passiveRules: 'You win all ties in Raids and Sector Collapses (instead of mutual destruction) and ignore Hazard Rot.',
+    champDP: 3, champName: 'Grand Hot-Spring Sovereign',
+    champRules: 'Base Power 2. On Deploy: drop a Buff Riser (+2 Power) under 1 of your units here and gain +1 Glory.',
+    flawDP: 0, flawRules: 'None',
+    sigA: { id: 'F06-A', name: 'Passive-Aggressive Splash', type: 'Sabotage', cost: 1, power: 0, dp: 2, effect: 'CAPY_SPLASH', rules: 'Toss a Curse Mine onto the leader (-2 Glory at Era end) and shove 1 enemy Grunt.' },
+    sigB: { id: 'F06-B', name: 'Zen Counter-Stare', type: 'Combat', cost: 0, power: 2, dp: 2, effect: 'CAPY_COPY', rules: 'Before Combat: copy the printed Power bonus of the highest enemy revealed Combat card if higher than +2.' }
+  }
+];
+
+const BASE_DRAFT_CARDS = [
+  { id: 'C01', era: 1, qty: 3, name: 'Brutal Ambush', type: 'Combat', cost: 0, power: 3, effect: 'NONE', rules: 'Pure sudden violence.' },
+  { id: 'C02', era: 1, qty: 2, name: 'Spiteful Martyr', type: 'Combat', cost: 0, power: 1, effect: 'LOSE_STEAL_2', rules: 'If you lose: steal 2 Glory from the winner.' },
+  { id: 'C03', era: 1, qty: 2, name: 'Toxic Rift Knife', type: 'Combat', cost: 0, power: 2, effect: 'BEFORE_HAZARD_1', rules: 'Before Combat: stack +1 Hazard Ring onto this Sector Tower.' },
+  { id: 'C04', era: 1, qty: 2, name: 'Tactical Bluff', type: 'Combat', cost: 0, power: 0, effect: 'LOSE_EN2_VP2', rules: 'If you lose: gain +2 Energy and +2 Glory.' },
+  { id: 'C05', era: 1, qty: 3, name: 'Hex-Mine Sabotage', type: 'Sabotage', cost: 1, power: 0, effect: 'MINE_AND_STEAL_EN', rules: 'Toss 1 Curse Mine onto an opponent Board (-2 Glory at Era end) and steal 1 Energy.' },
+  { id: 'C06', era: 1, qty: 2, name: 'Destabilize Sector', type: 'Sabotage', cost: 1, power: 0, effect: 'ADD_COLLAPSE_2', rules: 'Stack +2 Collapse Rings onto any 1 Sector Tower.' },
+  { id: 'C07', era: 1, qty: 2, name: 'Friendly Fire', type: 'Sabotage', cost: 1, power: 0, effect: 'SHOVE_2', rules: 'Shove up to 2 enemy Grunts from 1 Sector to adjacent Sectors.' },
+  { id: 'C08', era: 1, qty: 3, name: 'Gold Power Riser', type: 'Upgrade', cost: 1, power: 0, effect: 'BUFF_1_VP_1', rules: 'Drop 1 Buff Riser (+2 Power) under one of your units and gain +1 Glory.' },
+  { id: 'C09', era: 1, qty: 2, name: 'Scavenger Protocol', type: 'Upgrade', cost: 1, power: 0, effect: 'TUCK_SCAVENGER', rules: 'Tuck: whenever a Sector collapses where you have a unit, gain +2 bonus Glory.' },
+  { id: 'C10', era: 1, qty: 2, name: 'Scheme: Bloodied Ground', type: 'Scheme', cost: 0, power: 0, effect: 'SCH_COLLAPSE_2', rules: 'End of Era: score +4 Glory if at least 2 Sectors collapsed this Era.' },
+  { id: 'C11', era: 1, qty: 1, name: 'Scheme: Toxic Wasteland', type: 'Scheme', cost: 0, power: 0, effect: 'SCH_HAZARD_2', rules: 'End of Era: score +4 Glory if 2+ Hazard Rings are stacked on Sector Towers.' },
+  { id: 'C12', era: 1, qty: 1, name: 'Scheme: Glorious Ruin', type: 'Scheme', cost: 0, power: 0, effect: 'SCH_ZERO_UNITS', rules: 'End of Era: score +5 Glory if you have 0 units left on the board.' },
+
+  { id: 'C13', era: 2, qty: 3, name: 'Orbital Haymaker', type: 'Combat', cost: 0, power: 4, effect: 'NONE', rules: 'Heavy drop-pod impact.' },
+  { id: 'C14', era: 2, qty: 2, name: "Loki's Ledger", type: 'Combat', cost: 0, power: 2, effect: 'LOSE_STEAL_3_KILL', rules: 'If you lose: steal 3 Glory from the winner and destroy 1 of their Grunts here.' },
+  { id: 'C15', era: 2, qty: 2, name: 'Hazard Sniper', type: 'Combat', cost: 0, power: 3, effect: 'BEFORE_HAZARD_KILL', rules: 'Before Combat: if this Tower has a Hazard Ring, destroy 1 enemy Grunt here (+2 Bounty).' },
+  { id: 'C16', era: 2, qty: 2, name: 'Energy Vampire', type: 'Combat', cost: 0, power: 2, effect: 'BEFORE_STEAL_EN2', rules: 'Before Combat: steal 2 Energy from 1 opponent in this Raid.' },
+  { id: 'C17', era: 2, qty: 3, name: 'Plague Tower Payload', type: 'Sabotage', cost: 1, power: 0, effect: 'HAZARD_2_SECTORS', rules: 'Stack +1 Hazard Ring onto 2 different Sector Towers.' },
+  { id: 'C18', era: 2, qty: 2, name: 'Controlled Demolition', type: 'Sabotage', cost: 2, power: 0, effect: 'ADD_COLLAPSE_3', rules: 'Stack +3 Collapse Rings onto any 1 Sector Tower.' },
+  { id: 'C19', era: 2, qty: 2, name: 'Repo the Pedestal', type: 'Sabotage', cost: 1, power: 0, effect: 'STEAL_BUFF', rules: 'Remove 1 Buff Riser from an enemy unit and drop it under yours (or +2 Glory).' },
+  { id: 'C20', era: 2, qty: 2, name: 'Apex Pedestal', type: 'Upgrade', cost: 2, power: 0, effect: 'BUFF_2', rules: 'Drop 2 Buff Risers (+4 total Power) under your units.' },
+  { id: 'C21', era: 2, qty: 2, name: 'Sadistic Engine', type: 'Upgrade', cost: 1, power: 0, effect: 'TUCK_SADISTIC', rules: 'Tuck: whenever you stack a Hazard Ring or place a Curse Mine, gain +2 Glory.' },
+  { id: 'C22', era: 2, qty: 1, name: 'Vulture Thrusters', type: 'Upgrade', cost: 1, power: 0, effect: 'TUCK_VULTURE', rules: 'Tuck: during Call to Arms, pull 1 unit from ANY Sector.' },
+  { id: 'C23', era: 2, qty: 2, name: 'Scheme: King of Wreckage', type: 'Scheme', cost: 0, power: 0, effect: 'SCH_TALLEST', rules: 'End of Era: score +6 Glory if your Dominance Crown sits on the tallest Tower.' },
+  { id: 'C24', era: 2, qty: 2, name: 'Scheme: Scorched Martyr', type: 'Scheme', cost: 0, power: 0, effect: 'SCH_CHAMP_DIED', rules: 'End of Era: score +6 Glory if your Champion was destroyed this Era.' },
+
+  { id: 'C25', era: 3, qty: 3, name: 'Nova Strike', type: 'Combat', cost: 0, power: 6, effect: 'NONE', rules: 'Cataclysmic finishing blow.' },
+  { id: 'C26', era: 3, qty: 2, name: 'Mutually Assured Ruin', type: 'Combat', cost: 0, power: 3, effect: 'LOSE_NUKE_ALL', rules: 'If you lose: destroy ALL units in this Sector (including Champions!).' },
+  { id: 'C27', era: 3, qty: 2, name: 'Eldritch Eclipse', type: 'Combat', cost: 0, power: 4, effect: 'BEFORE_CANCEL', rules: 'Before Combat: cancel text abilities of all other revealed Combat cards.' },
+  { id: 'C28', era: 3, qty: 2, name: 'Hazard Detonation', type: 'Combat', cost: 0, power: 2, effect: 'PWR_PER_HAZARD_3', rules: 'Gains +3 extra Power for EACH Hazard Ring on this Sector Tower.' },
+  { id: 'C29', era: 3, qty: 2, name: 'Trigger the Cataclysm', type: 'Sabotage', cost: 2, power: 0, effect: 'FORCE_COLLAPSE', rules: 'Immediately COLLAPSE any Sector that has at least 2 Collapse Rings!' },
+  { id: 'C30', era: 3, qty: 3, name: 'Curse Mine Barrage', type: 'Sabotage', cost: 1, power: 0, effect: 'MINE_ALL_ENEMIES', rules: 'Toss 1 Curse Mine (-2 Glory at Era end) onto EVERY opponent Board.' },
+  { id: 'C31', era: 3, qty: 2, name: 'Proxy War', type: 'Sabotage', cost: 1, power: 0, effect: 'PROXY_RAID', rules: 'Force an immediate Raid in a Sector where you have 0 units; gain +2 Glory.' },
+  { id: 'C32', era: 3, qty: 2, name: 'Grand Larceny', type: 'Sabotage', cost: 2, power: 0, effect: 'STEAL_3_LEADER', rules: 'Steal 3 Glory from the player currently in 1st place.' },
+  { id: 'C33', era: 3, qty: 2, name: 'Omega Pedestal', type: 'Upgrade', cost: 2, power: 0, effect: 'BUFF_2_VP_2', rules: 'Drop 2 Buff Risers (+4 Power) under your units and gain +2 Glory.' },
+  { id: 'C34', era: 3, qty: 1, name: 'Rift Overlord', type: 'Upgrade', cost: 1, power: 0, effect: 'TUCK_OVERLORD', rules: 'Tuck: whenever ANY unit is destroyed anywhere, gain +1 Glory.' },
+  { id: 'C35', era: 3, qty: 2, name: 'Scheme: Total Domination', type: 'Scheme', cost: 0, power: 0, effect: 'SCH_DOMINATE_2', rules: 'End of Era: score +8 Glory if you hold Dominance Crowns on 2+ active Sectors.' },
+  { id: 'C36', era: 3, qty: 2, name: 'Scheme: Chaos Avatar', type: 'Scheme', cost: 0, power: 0, effect: 'SCH_CHAOS_3', rules: 'End of Era: score +8 Glory if 3+ Hazard Rings or Curse Mines are active.' }
+];
+
+const BASE_SECTORS = [
+  { id: 'S01', pack: 'Eldritch Void', name: "Sunken Spire of R'lyeh", collapseHeight: 5, vp: [6, 3, 1], raidBonus: 'VP2', raidLabel: '+2 Glory', twist: 'TWIST_HAZARD_ALL', twistLabel: 'Each player here stacks +1 Hazard Ring onto another Sector.' },
+  { id: 'S02', pack: 'Eldritch Void', name: 'Whispering Ossuary', collapseHeight: 4, vp: [5, 3, 1], raidBonus: 'EN1_VP1', raidLabel: '+1 EN & +1 Glory', twist: 'TWIST_TAX_1ST', twistLabel: '1st place gives 2 Glory to 2nd place.' },
+  { id: 'S03', pack: 'Eldritch Void', name: 'Altar of the Blind God', collapseHeight: 4, vp: [7, 2, 0], raidBonus: 'HAZARD1', raidLabel: 'Stack +1 Hazard Ring', twist: 'TWIST_ABSENT_EN', twistLabel: 'All players with 0 units here gain +1 Energy.' },
+  { id: 'S04', pack: 'Eldritch Void', name: 'Non-Euclidean Library', collapseHeight: 5, vp: [5, 4, 2], raidBonus: 'EN1_VP1', raidLabel: '+1 Glory & +1 Energy', twist: 'TWIST_2ND_STEAL', twistLabel: '2nd place steals 1 Glory from 1st place.' },
+  { id: 'S05', pack: 'Eldritch Void', name: 'Chasm of Crawling Chaos', collapseHeight: 4, vp: [6, 3, 2], raidBonus: 'RING1', raidLabel: '+1 Collapse Ring anywhere', twist: 'TWIST_CHAIN_RINGS', twistLabel: 'Stack +1 Collapse Ring onto BOTH adjacent Sectors!' },
+  { id: 'S06', pack: 'Eldritch Void', name: 'Star-Spawn Nursery', collapseHeight: 5, vp: [6, 4, 1], raidBonus: 'BUFF1', raidLabel: 'Drop 1 Buff Riser here', twist: 'TWIST_HAZARD_PAYOUT', twistLabel: 'Each Hazard Ring here pays +2 bonus Glory to 1st place.' },
+  { id: 'S07', pack: 'Derelict Mega-Station', name: 'Leaking Fusion Core', collapseHeight: 4, vp: [7, 3, 1], raidBonus: 'EN2', raidLabel: '+2 Energy', twist: 'TWIST_BLAST_ADJ', twistLabel: 'Destroy 1 Grunt in each adjacent Sector.' },
+  { id: 'S08', pack: 'Derelict Mega-Station', name: 'Airlock Bay 09', collapseHeight: 4, vp: [5, 3, 1], raidBonus: 'SHOVE1', raidLabel: 'Shove 1 enemy unit', twist: 'TWIST_EVAC_1ST', twistLabel: '1st place evacuates 1 unit to an adjacent Sector.' },
+  { id: 'S09', pack: 'Derelict Mega-Station', name: 'Black-Market Medbay', collapseHeight: 5, vp: [6, 3, 2], raidBonus: 'BUFF1', raidLabel: 'Drop 1 Buff Riser here', twist: 'TWIST_DETONATE_MINES', twistLabel: 'All Curse Mines detonate (-1 Glory each) and clear.' },
+  { id: 'S10', pack: 'Derelict Mega-Station', name: 'Cryo-Vault Zeta', collapseHeight: 5, vp: [5, 4, 2], raidBonus: 'FREE_GRUNT', raidLabel: 'Deploy 1 free Grunt here', twist: 'TWIST_TOP2_EN', twistLabel: '1st and 2nd place each gain +1 Energy.' },
+  { id: 'S11', pack: 'Derelict Mega-Station', name: 'Orbital Targeting Array', collapseHeight: 4, vp: [6, 2, 1], raidBonus: 'VP2', raidLabel: '+2 Glory', twist: 'TWIST_SNIPE_1ST', twistLabel: '1st place destroys any 1 enemy Grunt anywhere.' },
+  { id: 'S12', pack: 'Derelict Mega-Station', name: 'Gravity Well Hub', collapseHeight: 6, vp: [8, 4, 2], raidBonus: 'VP2_RING1', raidLabel: '+2 Glory & +1 Ring', twist: 'TWIST_PULL_ADJ', twistLabel: 'Before scoring pull 1 unit from adjacent Sectors in!' }
+];
+
+let FACTIONS = structuredClone(BASE_FACTIONS);
+let DRAFT_CARDS = structuredClone(BASE_DRAFT_CARDS);
+let SECTORS = structuredClone(BASE_SECTORS);
+let LAST_REPORT = null;
+
+// --- ENGINE CORE ---
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffle(arr, rng) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function adjSlots(slot, total = 5) { return [(slot - 1 + total) % total, (slot + 1) % total]; }
+function addGlory(p, d) { p.glory = Math.max(0, p.glory + d); }
+function transferGlory(fromP, toP, amt) { const x = Math.min(fromP.glory, amt); fromP.glory -= x; toP.glory += x; return x; }
+
+function createGameState({ factionIds, pack = 'MIXED', seed = 1337 }) {
+  const rng = mulberry32(seed);
+  const fMap = new Map(FACTIONS.map(f => [f.id, f]));
+  const players = factionIds.map((fid, idx) => {
+    const f = structuredClone(fMap.get(fid) || FACTIONS[idx % FACTIONS.length]);
+    return {
+      idx, faction: f, glory: 0, energy: 6, gruntsInReserve: f.maxGrunts || 6, champInReserve: true,
+      hand: [], schemes: [], tuckedUpgrades: [], curseMines: 0, passed: false,
+      catShoveCount: 0, catNineLivesUsed: false, januszFreeGruntUsed: false, januszEnvyCount: 0,
+      swarmEnergyCount: 0, swarmGloryCount: 0, champDiedThisEra: false,
+      stats: { raidsWon: 0, raidsLost: 0, collapsesScored: 0, hazardsPlaced: 0, minesPlaced: 0, cardsPlayed: [] }
+    };
+  });
+  let pool = SECTORS.filter(s => pack === 'MIXED' || s.pack === pack);
+  if (pool.length < 6) pool = SECTORS.slice();
+  pool = shuffle(pool.map(s => structuredClone(s)), rng);
+  const activeSectors = pool.slice(0, 5).map((s, slot) => ({
+    slot, ...s, rings: 0, hazardRings: 0, raidBonusClaimed: false, scorched: false, units: []
+  }));
+  const eraDecks = { 1: [], 2: [], 3: [] };
+  let uid = 1;
+  for (const c of DRAFT_CARDS) {
+    for (let q = 0; q < (Number(c.qty) || 1); q++) eraDecks[c.era].push({ ...structuredClone(c), uid: `D${uid++}` });
+  }
+  eraDecks[1] = shuffle(eraDecks[1], rng);
+  eraDecks[2] = shuffle(eraDecks[2], rng);
+  eraDecks[3] = shuffle(eraDecks[3], rng);
+  const state = {
+    seed, era: 1, firstPlayer: 0, turnPlayer: 0, unitSeq: 1, collapsesThisEra: 0, totalCollapses: 0,
+    totalActions: 0, finished: false, players, sectors: activeSectors, sectorDeck: pool.slice(5), eraDecks, log: []
+  };
+  players.forEach((p, idx) => {
+    const sec = state.sectors[idx % 5];
+    p.gruntsInReserve--;
+    sec.units.push({ id: `U${state.unitSeq++}`, owner: p.idx, isChamp: false, buffs: 0 });
+  });
+  state.log.push(`=== MATCH: ${players.map(p => p.faction.name).join(' vs ')} ===`);
+  return { state, rng };
+}
+
+function getUnitPower(state, sector, unit) {
+  let pwr = unit.isChamp ? (state.players[unit.owner].faction.champPower || 3) : 1;
+  pwr += (unit.buffs || 0) * 2;
+  if (unit.isChamp) {
+    const fid = state.players[unit.owner].faction.id;
+    if (fid === 'F02') pwr += Math.min(3, sector.hazardRings);
+    if (fid === 'F04') pwr += Math.min(2, Math.max(0, sector.units.length - 1));
+  }
+  return pwr;
+}
+function getPlayerPowerInSector(state, sector, pIdx) {
+  return sector.units.filter(u => u.owner === pIdx).reduce((s, u) => s + getUnitPower(state, sector, u), 0);
+}
+function getSectorLeader(state, sector) {
+  if (sector.scorched || !sector.units.length) return -1;
+  const scores = state.players.map(p => ({ idx: p.idx, pwr: getPlayerPowerInSector(state, sector, p.idx), capy: p.faction.id === 'F06' })).filter(x => x.pwr > 0);
+  if (!scores.length) return -1;
+  scores.sort((a, b) => b.pwr - a.pwr || (b.capy ? 1 : 0) - (a.capy ? 1 : 0));
+  if (scores.length > 1 && scores[0].pwr === scores[1].pwr && !scores[0].capy) return -1;
+  return scores[0].idx;
+}
+function getGloryLeader(state, excludeIdx = -1) {
+  let best = -1, bestV = -999;
+  for (const p of state.players) { if (p.idx !== excludeIdx && p.glory > bestV) { bestV = p.glory; best = p.idx; } }
+  return best;
+}
+function noteHazardOrMine(state, pIdx, isMine = false) {
+  const p = state.players[pIdx];
+  if (isMine) p.stats.minesPlaced++; else p.stats.hazardsPlaced++;
+  if (p.faction.id === 'F04') {
+    if (p.swarmEnergyCount < 2) { p.swarmEnergyCount++; p.energy = Math.min(9, p.energy + 1); }
+    if (p.swarmGloryCount < 2) { p.swarmGloryCount++; addGlory(p, 1); }
+  }
+  if (p.tuckedUpgrades.includes('TUCK_SADISTIC')) addGlory(p, 2);
+}
+function triggerUnitDestroyed(state, sector, unit, killerIdx = -1) {
+  const owner = state.players[unit.owner];
+  if (unit.isChamp) {
+    if (owner.faction.id === 'F01' && !owner.catNineLivesUsed) {
+      const adj = adjSlots(sector.slot).map(s => state.sectors[s]).filter(s => !s.scorched);
+      if (adj.length) {
+        owner.catNineLivesUsed = true; unit.buffs = 0; adj[0].units.push(unit); addGlory(owner, 2);
+        state.log.push(`  [Nine Lives] Admiral Whiskers leaps to ${adj[0].name} (+2 Glory)!`);
+        return;
+      }
+    }
+    owner.champInReserve = true; owner.champDiedThisEra = true;
+    if (owner.faction.id === 'F03' && !sector.scorched) {
+      sector.hazardRings++; owner.stats.hazardsPlaced++;
+      const vi = sector.units.findIndex(u => u.owner !== owner.idx && !u.isChamp);
+      if (vi >= 0) { const [v] = sector.units.splice(vi, 1); triggerUnitDestroyed(state, sector, v, owner.idx); }
+    }
+  } else owner.gruntsInReserve++;
+  if (owner.faction.id === 'F03') addGlory(owner, 1);
+  for (const p of state.players) if (p.tuckedUpgrades.includes('TUCK_OVERLORD')) addGlory(p, 1);
+  if (killerIdx >= 0 && killerIdx !== unit.owner && sector.hazardRings > 0) addGlory(state.players[killerIdx], 1);
+}
+function checkCollapses(state, rng, depth = 0) {
+  if (depth > 6) return;
+  for (const sec of state.sectors) {
+    if (!sec.scorched && sec.rings + sec.hazardRings >= sec.collapseHeight) resolveCollapse(state, sec, rng, depth);
+  }
+}
+function resolveCollapse(state, sec, rng, depth = 0) {
+  if (sec.scorched) return;
+  state.collapsesThisEra++; state.totalCollapses++;
+  if (sec.twist === 'TWIST_PULL_ADJ') {
+    for (const as of adjSlots(sec.slot)) { const a = state.sectors[as]; if (!a.scorched && a.units.length) sec.units.push(a.units.shift()); }
+  }
+  const ranks = state.players.map(p => ({ idx: p.idx, pwr: getPlayerPowerInSector(state, sec, p.idx), capy: p.faction.id === 'F06', hasChamp: sec.units.some(u => u.owner === p.idx && u.isChamp) })).filter(x => x.pwr > 0);
+  ranks.sort((a, b) => b.pwr - a.pwr || (b.capy ? 1 : 0) - (a.capy ? 1 : 0) || (b.hasChamp ? 1 : 0) - (a.hasChamp ? 1 : 0));
+  const summary = [];
+  ranks.slice(0, 3).forEach((r, pl) => {
+    const p = state.players[r.idx];
+    addGlory(p, sec.vp[pl]); p.stats.collapsesScored++;
+    if (p.tuckedUpgrades.includes('TUCK_SCAVENGER')) addGlory(p, 2);
+    summary.push(`${p.faction.tag}:+${sec.vp[pl]}`);
+  });
+  state.log.push(`  [COLLAPSE] ${sec.name} -> ${summary.join(', ') || 'Empty'}`);
+  const f1 = ranks[0] ? state.players[ranks[0].idx] : null;
+  const f2 = ranks[1] ? state.players[ranks[1].idx] : null;
+  if (sec.twist === 'TWIST_HAZARD_ALL') { const o = state.sectors.filter(s => s.slot !== sec.slot && !s.scorched); for (const r of ranks) if (o.length) { o[Math.floor(rng() * o.length)].hazardRings++; noteHazardOrMine(state, r.idx, false); } }
+  else if (sec.twist === 'TWIST_TAX_1ST' && f1 && f2) transferGlory(f1, f2, 2);
+  else if (sec.twist === 'TWIST_ABSENT_EN') { const pres = new Set(ranks.map(r => r.idx)); for (const p of state.players) if (!pres.has(p.idx)) p.energy = Math.min(9, p.energy + 1); }
+  else if (sec.twist === 'TWIST_2ND_STEAL' && f1 && f2) transferGlory(f1, f2, 1);
+  else if (sec.twist === 'TWIST_CHAIN_RINGS') { for (const as of adjSlots(sec.slot)) if (!state.sectors[as].scorched) state.sectors[as].rings++; }
+  else if (sec.twist === 'TWIST_HAZARD_PAYOUT' && f1) addGlory(f1, sec.hazardRings * 2);
+  else if (sec.twist === 'TWIST_BLAST_ADJ') { for (const as of adjSlots(sec.slot)) { const a = state.sectors[as]; const gi = a.units.findIndex(u => !u.isChamp); if (gi >= 0) triggerUnitDestroyed(state, a, a.units.splice(gi, 1)[0], -1); } }
+  else if (sec.twist === 'TWIST_EVAC_1ST' && f1) { const ui = sec.units.findIndex(u => u.owner === f1.idx); const adj = adjSlots(sec.slot).map(s => state.sectors[s]).filter(s => !s.scorched); if (ui >= 0 && adj.length) adj[0].units.push(sec.units.splice(ui, 1)[0]); }
+  else if (sec.twist === 'TWIST_DETONATE_MINES') { for (const p of state.players) if (p.curseMines > 0) { addGlory(p, -p.curseMines); p.curseMines = 0; } }
+  else if (sec.twist === 'TWIST_TOP2_EN') { if (f1) f1.energy = Math.min(9, f1.energy + 1); if (f2) f2.energy = Math.min(9, f2.energy + 1); }
+  else if (sec.twist === 'TWIST_SNIPE_1ST' && f1) { for (const s of state.sectors) { if (s.slot === sec.slot || s.scorched) continue; const gi = s.units.findIndex(u => u.owner !== f1.idx && !u.isChamp); if (gi >= 0) { triggerUnitDestroyed(state, s, s.units.splice(gi, 1)[0], f1.idx); break; } } }
+  const doomed = sec.units.splice(0, sec.units.length);
+  for (const u of doomed) triggerUnitDestroyed(state, sec, u, -1);
+  sec.rings = 0; sec.hazardRings = 0; sec.raidBonusClaimed = false;
+  if (state.era === 3) sec.scorched = true;
+  else if (state.sectorDeck.length) Object.assign(sec, { ...state.sectorDeck.shift(), slot: sec.slot, rings: 0, hazardRings: 0, raidBonusClaimed: false, scorched: false, units: [] });
+  checkCollapses(state, rng, depth + 1);
+}
+function runEraDraft(state, rng) {
+  const n = state.players.length, dealCount = n <= 4 ? 6 : 5;
+  let hands = state.players.map(() => state.eraDecks[state.era].splice(0, dealCount));
+  state.collapsesThisEra = 0;
+  const startEn = state.era === 1 ? 6 : (state.era === 2 ? 7 : 8);
+  for (const p of state.players) {
+    p.energy = startEn; p.passed = false; p.catShoveCount = 0; p.catNineLivesUsed = false;
+    p.januszFreeGruntUsed = false; p.januszEnvyCount = 0; p.swarmEnergyCount = 0; p.swarmGloryCount = 0; p.champDiedThisEra = false;
+  }
+  for (const s of state.sectors) s.raidBonusClaimed = false;
+  for (let r = 0; r < 4; r++) {
+    const picks = state.players.map((p, i) => hands[i].length ? heuristicDraftPick(state, i, hands[i], rng) : -1);
+    state.players.forEach((p, i) => { if (picks[i] >= 0) p.hand.push(hands[i].splice(picks[i], 1)[0]); });
+    hands = state.era === 2 ? [hands[n - 1], ...hands.slice(0, n - 1)] : [...hands.slice(1), hands[0]];
+  }
+  for (const p of state.players) {
+    const sigs = [structuredClone(p.faction.sigA), structuredClone(p.faction.sigB)];
+    p.hand.push(sigs[heuristicDraftPick(state, p.idx, sigs, rng) === 1 ? 1 : 0]);
+  }
+  state.log.push(`--- ERA ${state.era} START (Energy: ${startEn}) ---`);
+}
+function heuristicDraftPick(state, pIdx, cards, rng) {
+  const p = state.players[pIdx];
+  let best = 0, bestSc = -999;
+  cards.forEach((c, i) => {
+    let sc = (c.power || 0) * 1.3 + (c.type === 'Sabotage' ? 3.5 : c.type === 'Upgrade' ? (state.era === 1 ? 4.2 : 2.8) : c.type === 'Scheme' ? 3.2 : 0);
+    if (p.faction.id === 'F03' && (c.effect.startsWith('LOSE_') || c.effect === 'SCH_CHAMP_DIED')) sc += 3;
+    if (p.faction.id === 'F04' && (c.effect.includes('HAZARD') || c.effect === 'TUCK_SADISTIC')) sc += 3.5;
+    sc += rng() * 1.2;
+    if (sc > bestSc) { bestSc = sc; best = i; }
+  });
+  return best;
+}
+function getLegalActions(state, pIdx) {
+  const p = state.players[pIdx];
+  const actions = [{ type: 'PASS', label: 'Pass (end Era turns)' }];
+  if (p.passed) return actions;
+  const active = state.sectors.filter(s => !s.scorched);
+  if (!active.length) return actions;
+  const gc = (p.faction.id === 'F02' && !p.januszFreeGruntUsed) ? 0 : 1;
+  if (p.gruntsInReserve > 0 && p.energy >= gc) active.forEach(s => actions.push({ type: 'DEPLOY_GRUNT', sector: s.slot, cost: gc, label: `Deploy Grunt -> ${s.name} (${gc} EN)` }));
+  const cc = p.faction.champCost || 2;
+  if (p.champInReserve && p.energy >= cc) active.forEach(s => actions.push({ type: 'DEPLOY_CHAMPION', sector: s.slot, cost: cc, label: `Deploy ${p.faction.champName} -> ${s.name} (${cc} EN)` }));
+  if (p.energy >= 1) active.forEach(s => { if (s.units.some(u => u.owner === pIdx)) adjSlots(s.slot).forEach(to => { if (!state.sectors[to].scorched) actions.push({ type: 'MARCH', from: s.slot, to, cost: 1, label: `March ${s.name} -> ${state.sectors[to].name} (1 EN)` }); }); });
+  p.hand.forEach((c, hi) => {
+    if (c.type === 'Combat' || (c.type === 'Scheme' && p.schemes.length >= 2) || p.energy < (c.cost || 0)) return;
+    if (c.effect === 'VOID_ACCEL' && !active.some(s => s.units.some(u => u.owner === pIdx && !u.isChamp))) return;
+    if (c.effect === 'FORCE_COLLAPSE' && !active.some(s => s.rings + s.hazardRings >= 2)) return;
+    actions.push({ type: 'PLAY_CARD', handIdx: hi, cardId: c.id, cardName: c.name, cost: c.cost || 0, label: `Play ${c.name} [${c.type}] (${c.cost || 0} EN)` });
+  });
+  active.forEach(s => { if (s.units.some(u => u.owner === pIdx) && (!s.raidBonusClaimed || s.units.some(u => u.owner !== pIdx))) actions.push({ type: 'RAID', sector: s.slot, cost: 0, label: `Raid ${s.name} (0 EN)` }); });
+  return actions;
+}
+function resolveRaid(state, sec, raiderIdx, rng) {
+  const raider = state.players[raiderIdx];
+  for (const p of state.players) {
+    if (p.idx === raiderIdx) continue;
+    const srcs = p.tuckedUpgrades.includes('TUCK_VULTURE') ? state.sectors.filter(s => s.slot !== sec.slot && !s.scorched) : adjSlots(sec.slot).map(sl => state.sectors[sl]).filter(s => !s.scorched);
+    for (const src of srcs) { const ui = src.units.findIndex(u => u.owner === p.idx); if (ui >= 0 && rng() < 0.65) { sec.units.push(src.units.splice(ui, 1)[0]); break; } }
+  }
+  for (const p of state.players) if (p.idx !== raiderIdx && p.faction.id === 'F05' && sec.units.some(u => u.owner === p.idx) && raider.energy > 0) { raider.energy--; p.energy = Math.min(9, p.energy + 1); }
+  if (raider.faction.id === 'F01' && raider.catShoveCount < 2) {
+    const ei = sec.units.findIndex(u => u.owner !== raiderIdx && !u.isChamp);
+    const adj = adjSlots(sec.slot).map(sl => state.sectors[sl]).filter(s => !s.scorched);
+    if (ei >= 0 && adj.length) { raider.catShoveCount++; adj[0].units.push(sec.units.splice(ei, 1)[0]); adj[0].rings++; addGlory(raider, 2); }
+  }
+  const parts = state.players.filter(p => sec.units.some(u => u.owner === p.idx)).map(p => p.idx);
+  if (parts.length === 1) { applyRaidBonus(state, sec, raiderIdx, rng); sec.rings++; state.log.push(`  [RAID] ${raider.faction.tag} claims uncontested ${sec.name}`); return; }
+  const played = new Map();
+  for (const pIdx of parts) {
+    const p = state.players[pIdx];
+    const cbs = p.hand.map((c, idx) => ({ c, idx })).filter(x => x.c.type === 'Combat');
+    if (!cbs.length) continue;
+    const myB = getPlayerPowerInSector(state, sec, pIdx), maxE = Math.max(0, ...state.players.filter(o => o.idx !== pIdx).map(o => getPlayerPowerInSector(state, sec, o.idx)));
+    let best = cbs[0], bSc = -999;
+    for (const it of cbs) {
+      let sc = (it.c.power || 0) * 1.4 + ((it.c.effect.startsWith('LOSE_') || it.c.effect === 'VOID_BARGAIN') ? (myB < maxE ? 8 : -2) : 0) + (it.c.effect === 'PWR_PER_HAZARD_3' ? sec.hazardRings * 4 : 0) + rng() * 0.5;
+      if (sc > bSc) { bSc = sc; best = it; }
+    }
+    played.set(pIdx, best.c); p.hand.splice(best.idx, 1); p.stats.cardsPlayed.push(best.c.name);
+  }
+  let eclipse = -1;
+  for (const [pIdx, c] of played.entries()) if (c.effect === 'BEFORE_CANCEL') { eclipse = pIdx; break; }
+  const bp = new Map();
+  for (const [pIdx, c] of played.entries()) {
+    if (eclipse >= 0 && pIdx !== eclipse) continue;
+    const p = state.players[pIdx];
+    if (c.effect === 'BEFORE_HAZARD_1') { sec.hazardRings++; noteHazardOrMine(state, pIdx, false); }
+    else if (c.effect === 'BEFORE_STEAL_EN2') { const r = parts.find(x => x !== pIdx && state.players[x].energy > 0); if (r !== undefined) { const a = Math.min(2, state.players[r].energy); state.players[r].energy -= a; p.energy = Math.min(9, p.energy + a); } }
+    else if (c.effect === 'JANUSZ_PODWYZKI') { let ex = 0; for (const r of parts) if (r !== pIdx) { if (state.players[r].energy > 0) state.players[r].energy--; else ex += 2; } bp.set(pIdx, (bp.get(pIdx) || 0) + ex); }
+    else if (c.effect === 'SWARM_CONSUME' || c.effect === 'BEFORE_HAZARD_KILL') { if (sec.hazardRings > 0) { const ei = sec.units.findIndex(u => u.owner !== pIdx && !u.isChamp); if (ei >= 0) { triggerUnitDestroyed(state, sec, sec.units.splice(ei, 1)[0], pIdx); addGlory(p, 2); } } }
+    else if (c.effect === 'CAT_ZOOMIES') { const ei = sec.units.findIndex(u => u.owner !== pIdx && !u.isChamp); const adj = adjSlots(sec.slot).map(sl => state.sectors[sl]).filter(s => !s.scorched); if (ei >= 0 && adj.length) { adj[0].units.push(sec.units.splice(ei, 1)[0]); addGlory(p, 2); } }
+    else if (c.effect === 'CAPY_COPY') { let mx = 2; for (const [o, oc] of played.entries()) if (o !== pIdx && (oc.power || 0) > mx) mx = oc.power; bp.set(pIdx, mx - 2); }
+    else if (c.effect === 'PWR_PER_HAZARD_3') bp.set(pIdx, sec.hazardRings * 3);
+  }
+  const totals = parts.map(pIdx => ({ pIdx, total: getPlayerPowerInSector(state, sec, pIdx) + (played.get(pIdx)?.power || 0) + (bp.get(pIdx) || 0), capy: state.players[pIdx].faction.id === 'F06' })).filter(t => sec.units.some(u => u.owner === t.pIdx));
+  if (!totals.length) { sec.rings++; return; }
+  totals.sort((a, b) => b.total - a.total || (b.capy ? 1 : 0) - (a.capy ? 1 : 0));
+  const winIdx = (totals.length > 1 && totals[0].total === totals[1].total && !totals[0].capy) ? -1 : totals[0].pIdx;
+  let nuke = false;
+  for (const t of totals) {
+    const p = state.players[t.pIdx], c = played.get(t.pIdx);
+    if (t.pIdx === winIdx) {
+      p.stats.raidsWon++; applyRaidBonus(state, sec, winIdx, rng);
+      if (p.faction.id === 'F05') for (const l of totals) if (l.pIdx !== winIdx) transferGlory(state.players[l.pIdx], p, 1);
+    } else {
+      p.stats.raidsLost++;
+      if (c) {
+        p.hand.push(c);
+        if (!(eclipse >= 0 && t.pIdx !== eclipse)) {
+          if (c.effect === 'LOSE_STEAL_2' && winIdx >= 0) transferGlory(state.players[winIdx], p, 2);
+          if (c.effect === 'LOSE_EN2_VP2') { p.energy = Math.min(9, p.energy + 2); addGlory(p, 2); }
+          if (c.effect === 'VOID_BARGAIN' && winIdx >= 0) { transferGlory(state.players[winIdx], p, 2); sec.hazardRings++; noteHazardOrMine(state, t.pIdx, false); }
+          if (c.effect === 'LOSE_STEAL_3_KILL' && winIdx >= 0) { transferGlory(state.players[winIdx], p, 3); const wi = sec.units.findIndex(u => u.owner === winIdx && !u.isChamp); if (wi >= 0) triggerUnitDestroyed(state, sec, sec.units.splice(wi, 1)[0], t.pIdx); }
+          if (c.effect === 'LOSE_NUKE_ALL') nuke = true;
+        }
+      }
+      const lost = []; sec.units = sec.units.filter(u => u.owner === t.pIdx ? (lost.push(u), false) : true);
+      for (const u of lost) triggerUnitDestroyed(state, sec, u, winIdx);
+    }
+  }
+  if (nuke && winIdx >= 0) for (const u of sec.units.splice(0, sec.units.length)) triggerUnitDestroyed(state, sec, u, -1);
+  sec.rings++;
+  state.log.push(`  [RAID] ${sec.name}: ${totals.map(t => `${state.players[t.pIdx].faction.tag}(${t.total})`).join(' vs ')} -> ${winIdx >= 0 ? state.players[winIdx].faction.tag : 'TIE'}`);
+}
+function applyRaidBonus(state, sec, pIdx, rng) {
+  if (sec.raidBonusClaimed) return;
+  sec.raidBonusClaimed = true;
+  const p = state.players[pIdx], active = state.sectors.filter(s => !s.scorched);
+  if (sec.raidBonus === 'VP2') addGlory(p, 2);
+  else if (sec.raidBonus === 'EN1_VP1') { p.energy = Math.min(9, p.energy + 1); addGlory(p, 1); }
+  else if (sec.raidBonus === 'EN2') p.energy = Math.min(9, p.energy + 2);
+  else if (sec.raidBonus === 'VP2_RING1') { addGlory(p, 2); sec.rings++; }
+  else if (sec.raidBonus === 'HAZARD1' && active.length) { active[Math.floor(rng() * active.length)].hazardRings++; noteHazardOrMine(state, pIdx, false); }
+  else if (sec.raidBonus === 'RING1' && active.length) active[Math.floor(rng() * active.length)].rings++;
+  else if (sec.raidBonus === 'BUFF1') { const u = sec.units.find(x => x.owner === pIdx); if (u) u.buffs++; }
+  else if (sec.raidBonus === 'FREE_GRUNT' && p.gruntsInReserve > 0) { p.gruntsInReserve--; sec.units.push({ id: `U${state.unitSeq++}`, owner: pIdx, isChamp: false, buffs: 0 }); }
+  else if (sec.raidBonus === 'SHOVE1') { const ei = sec.units.findIndex(x => x.owner !== pIdx); const adj = adjSlots(sec.slot).map(sl => state.sectors[sl]).filter(s => !s.scorched); if (ei >= 0 && adj.length) adj[0].units.push(sec.units.splice(ei, 1)[0]); }
+}
+function applyAction(state, pIdx, action, rng) {
+  const p = state.players[pIdx];
+  state.totalActions++;
+  if (action.type === 'PASS') { p.passed = true; state.log.push(`  ${p.faction.tag} passes`); return; }
+  p.energy = Math.max(0, p.energy - (action.cost || 0));
+  if (action.type === 'DEPLOY_GRUNT') {
+    if (p.faction.id === 'F02' && !p.januszFreeGruntUsed) p.januszFreeGruntUsed = true;
+    p.gruntsInReserve--; state.sectors[action.sector].units.push({ id: `U${state.unitSeq++}`, owner: pIdx, isChamp: false, buffs: 0 });
+    state.log.push(`  ${p.faction.tag} deploys Grunt -> ${state.sectors[action.sector].name}`);
+  } else if (action.type === 'DEPLOY_CHAMPION') {
+    p.champInReserve = false;
+    for (const o of state.players) if (o.idx !== pIdx && o.faction.id === 'F02' && o.januszEnvyCount < 2) { o.januszEnvyCount++; addGlory(o, 1); }
+    const sec = state.sectors[action.sector], ch = { id: `U${state.unitSeq++}`, owner: pIdx, isChamp: true, buffs: 0 };
+    sec.units.push(ch); sec.rings++;
+    state.log.push(`  ${p.faction.tag} drops ${p.faction.champName} -> ${sec.name} (+1 Ring)`);
+    if (p.faction.id === 'F02') { sec.hazardRings++; noteHazardOrMine(state, pIdx, false); }
+    else if (p.faction.id === 'F05') { let st = 0; for (const o of state.players) if (o.idx !== pIdx && st < 2 && sec.units.some(u => u.owner === o.idx)) st += transferGlory(o, p, 1); p.energy = Math.min(9, p.energy + 1); }
+    else if (p.faction.id === 'F06') { (sec.units.find(u => u.owner === pIdx) || ch).buffs++; addGlory(p, 1); }
+  } else if (action.type === 'MARCH') {
+    const f = state.sectors[action.from], t = state.sectors[action.to]; let mv = 0;
+    f.units = f.units.filter(u => (u.owner === pIdx && mv < 2) ? (mv++, t.units.push(u), false) : true);
+    if (p.faction.id === 'F01' && p.catShoveCount < 2) {
+      const ei = t.units.findIndex(u => u.owner !== pIdx && !u.isChamp), adj = adjSlots(t.slot).map(sl => state.sectors[sl]).filter(s => !s.scorched);
+      if (ei >= 0 && adj.length) { p.catShoveCount++; adj[0].units.push(t.units.splice(ei, 1)[0]); adj[0].rings++; addGlory(p, 2); }
+    }
+    state.log.push(`  ${p.faction.tag} marches ${mv} unit(s) -> ${t.name}`);
+  } else if (action.type === 'RAID') resolveRaid(state, state.sectors[action.sector], pIdx, rng);
+  else if (action.type === 'PLAY_CARD') {
+    const [card] = p.hand.splice(action.handIdx, 1); p.stats.cardsPlayed.push(card.name);
+    const active = state.sectors.filter(s => !s.scorched), lIdx = getGloryLeader(state, pIdx), leader = lIdx >= 0 ? state.players[lIdx] : null;
+    if (card.type === 'Scheme') { p.schemes.push(card); state.log.push(`  ${p.faction.tag} sets secret Scheme`); }
+    else {
+      state.log.push(`  ${p.faction.tag} plays ${card.name}`);
+      if (card.effect === 'CAT_FITS') { const e = active.find(s => !s.units.some(u => u.owner === pIdx)) || active[0]; if (e && p.gruntsInReserve > 0) { p.gruntsInReserve--; e.units.push({ id: `U${state.unitSeq++}`, owner: pIdx, isChamp: false, buffs: 0 }); } addGlory(p, 3); }
+      else if (card.effect === 'JANUSZ_ZARZAD' && leader) transferGlory(leader, p, 2);
+      else if (card.effect === 'VOID_ACCEL') { const s = active.find(x => x.units.some(u => u.owner === pIdx && !u.isChamp)); if (s) { triggerUnitDestroyed(state, s, s.units.splice(s.units.findIndex(u => u.owner === pIdx && !u.isChamp), 1)[0], -1); s.rings += 2; addGlory(p, 2); } }
+      else if (card.effect === 'SWARM_SPORE' || card.effect === 'HAZARD_2_SECTORS') { for (const t of shuffle(active, rng).slice(0, 2)) { t.hazardRings++; noteHazardOrMine(state, pIdx, false); } }
+      else if (card.effect === 'REPO_SEIZE' || card.effect === 'STEAL_BUFF') { let ok = false; for (const s of active) { const eu = s.units.find(u => u.owner !== pIdx && u.buffs > 0); if (eu) { eu.buffs--; const mu = active.flatMap(x => x.units).find(u => u.owner === pIdx); if (mu) mu.buffs++; ok = true; break; } } if (!ok && leader) transferGlory(leader, p, 2); }
+      else if (card.effect === 'CAPY_SPLASH') { if (leader) { leader.curseMines++; noteHazardOrMine(state, pIdx, true); } const s = active.find(x => x.units.some(u => u.owner === pIdx) && x.units.some(u => u.owner !== pIdx)); if (s) { const ei = s.units.findIndex(u => u.owner !== pIdx && !u.isChamp), adj = adjSlots(s.slot).map(sl => state.sectors[sl]).filter(x => !x.scorched); if (ei >= 0 && adj.length) adj[0].units.push(s.units.splice(ei, 1)[0]); } }
+      else if (card.effect === 'MINE_AND_STEAL_EN' && leader) { leader.curseMines++; noteHazardOrMine(state, pIdx, true); if (leader.energy > 0) { leader.energy--; p.energy = Math.min(9, p.energy + 1); } }
+      else if (card.effect === 'ADD_COLLAPSE_2' || card.effect === 'ADD_COLLAPSE_3') { const t = active.slice().sort((a, b) => ((getSectorLeader(state, b) === pIdx ? 10 : 0) + b.rings + b.hazardRings) - ((getSectorLeader(state, a) === pIdx ? 10 : 0) + a.rings + a.hazardRings))[0]; if (t) t.rings += (card.effect === 'ADD_COLLAPSE_3' ? 3 : 2); }
+      else if (card.effect === 'SHOVE_2') { const s = active.find(x => x.units.some(u => u.owner !== pIdx && !u.isChamp)); const adj = s ? adjSlots(s.slot).map(sl => state.sectors[sl]).filter(x => !x.scorched) : []; if (s && adj.length) { let mv = 0; s.units = s.units.filter(u => (u.owner !== pIdx && !u.isChamp && mv < 2) ? (mv++, adj[0].units.push(u), false) : true); } }
+      else if (card.effect === 'BUFF_1_VP_1' || card.effect === 'BUFF_2' || card.effect === 'BUFF_2_VP_2') { const mu = active.flatMap(s => s.units).filter(u => u.owner === pIdx); if (mu.length) mu[0].buffs += (card.effect === 'BUFF_1_VP_1' ? 1 : 2); if (card.effect === 'BUFF_1_VP_1') addGlory(p, 1); if (card.effect === 'BUFF_2_VP_2') addGlory(p, 2); }
+      else if (card.effect.startsWith('TUCK_')) { if (p.tuckedUpgrades.length >= 3) p.tuckedUpgrades.shift(); p.tuckedUpgrades.push(card.effect); }
+      else if (card.effect === 'FORCE_COLLAPSE') { const c2 = active.filter(s => s.rings + s.hazardRings >= 2).sort((a, b) => getPlayerPowerInSector(state, b, pIdx) - getPlayerPowerInSector(state, a, pIdx))[0]; if (c2) resolveCollapse(state, c2, rng); }
+      else if (card.effect === 'MINE_ALL_ENEMIES') { for (const o of state.players) if (o.idx !== pIdx) { o.curseMines++; noteHazardOrMine(state, pIdx, true); } }
+      else if (card.effect === 'PROXY_RAID') { addGlory(p, 2); const s = active.find(x => !x.units.some(u => u.owner === pIdx) && x.units.length >= 2); if (s) resolveRaid(state, s, s.units[0].owner, rng); }
+      else if (card.effect === 'STEAL_3_LEADER' && leader) transferGlory(leader, p, 3);
+    }
+  }
+  checkCollapses(state, rng);
+}
+function resolveEndOfEra(state) {
+  for (const p of state.players) if (p.curseMines > 0) { addGlory(p, -p.curseMines * 2); p.curseMines = 0; }
+  for (const s of state.sectors) if (!s.scorched && s.hazardRings > 0) { const l = getSectorLeader(state, s); if (l >= 0 && state.players[l].faction.id !== 'F06') addGlory(state.players[l], -s.hazardRings); }
+  const totH = state.sectors.reduce((a, s) => a + (s.scorched ? 0 : s.hazardRings), 0);
+  const tall = state.sectors.filter(s => !s.scorched).sort((a, b) => (b.rings + b.hazardRings) - (a.rings + a.hazardRings))[0];
+  for (const p of state.players) {
+    const myU = state.sectors.reduce((a, s) => a + s.units.filter(u => u.owner === p.idx).length, 0);
+    const cr = state.sectors.filter(s => !s.scorched && getSectorLeader(state, s) === p.idx).length;
+    for (const sch of p.schemes) {
+      let pts = 0;
+      if (sch.effect === 'SCH_COLLAPSE_2' && state.collapsesThisEra >= 2) pts = 4;
+      else if (sch.effect === 'SCH_HAZARD_2' && totH >= 2) pts = 4;
+      else if (sch.effect === 'SCH_ZERO_UNITS' && myU === 0) pts = 5;
+      else if (sch.effect === 'SCH_TALLEST' && tall && getSectorLeader(state, tall) === p.idx) pts = 6;
+      else if (sch.effect === 'SCH_CHAMP_DIED' && p.champDiedThisEra) pts = 6;
+      else if (sch.effect === 'SCH_DOMINATE_2' && cr >= 2) pts = 8;
+      else if (sch.effect === 'SCH_CHAOS_3' && totH >= 3) pts = 8;
+      if (pts) { addGlory(p, pts); state.log.push(`  [SCHEME] ${p.faction.tag} +${pts} (${sch.name})`); }
+    }
+    p.schemes = []; p.hand = p.hand.filter(c => !c.id.includes('-')).slice(0, 1);
+  }
+  state.log.push(`=== END ERA ${state.era}: ${state.players.map(p => `${p.faction.tag}:${p.glory}`).join(' | ')} ===`);
+  if (state.era >= 3) state.finished = true;
+  else { state.era++; state.firstPlayer = (state.firstPlayer + 1) % state.players.length; state.turnPlayer = state.firstPlayer; }
+}
+function heuristicChooseAction(state, pIdx, legal, rng) {
+  const p = state.players[pIdx]; let best = legal[0], bestSc = -999;
+  for (const a of legal) {
+    let sc = 0;
+    if (a.type === 'PASS') sc = p.energy === 0 ? 5 : -10;
+    else if (a.type === 'DEPLOY_CHAMPION') { const s = state.sectors[a.sector]; sc = 9 + (s.rings + s.hazardRings) * 1.8 + s.vp[0] * 0.5; }
+    else if (a.type === 'DEPLOY_GRUNT') { const s = state.sectors[a.sector]; sc = (a.cost === 0 ? 11 : 6.5) + (s.rings + s.hazardRings) * 1.2 + (getPlayerPowerInSector(state, s, pIdx) === 0 ? 1.5 : 0.4); }
+    else if (a.type === 'PLAY_CARD') { const c = p.hand[a.handIdx]; sc = c.type === 'Scheme' ? 10 : c.type === 'Upgrade' ? 8.5 : 8.2; }
+    else if (a.type === 'RAID') { const s = state.sectors[a.sector]; const my = getPlayerPowerInSector(state, s, pIdx), mx = Math.max(0, ...state.players.filter(o => o.idx !== pIdx).map(o => getPlayerPowerInSector(state, s, o.idx))); sc = (my > mx ? 9.5 : (p.hand.some(c => c.type === 'Combat') ? 6.5 : 1.5)) + (!s.raidBonusClaimed ? 2.5 : 0); }
+    else if (a.type === 'MARCH') { const t = state.sectors[a.to]; sc = 4 + (t.rings + t.hazardRings) * 1.3; }
+    sc += rng() * 1.8;
+    if (sc > bestSc) { bestSc = sc; best = a; }
+  }
+  return best;
+}
+
+// --- TABS ---
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const t = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      const act = b.dataset.tab === t;
+      b.style.borderBottomColor = act ? 'var(--primary)' : 'transparent';
+      b.classList.toggle('text-[var(--foreground)]', act);
+      b.classList.toggle('text-[var(--muted-foreground)]', !act);
+    });
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${t}`));
+    if (t === 'print') { populatePrintPicker(); renderPrintCanvas(); }
+  });
+});
+
+// =========================================================================
+// TAB 1: BALANCE SIMULATOR UI
+// =========================================================================
+function renderSimFactionChecks() {
+  document.getElementById('sim-faction-checks').innerHTML = FACTIONS.map(f => `
+    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+      <input type="checkbox" class="sim-f-chk" value="${f.id}" checked />
+      <span class="w-2.5 h-2.5 rounded-full" style="background:${f.color}"></span>
+      <span class="font-medium">${f.name}</span>
+    </label>
+  `).join('');
+}
+
+function runSimUI() {
+  const pool = [...document.querySelectorAll('.sim-f-chk:checked')].map(el => el.value);
+  const playerCount = Math.min(Number(document.getElementById('sim-players').value), Math.max(3, pool.length));
+  const pack = document.getElementById('sim-pack').value;
+  const games = Number(document.getElementById('sim-games').value);
+  if (pool.length < 3) { alert('Select at least 3 factions!'); return; }
+
+  const rng = mulberry32(1337);
+  const stats = {};
+  pool.forEach(fid => {
+    const f = FACTIONS.find(x => x.id === fid);
+    stats[fid] = { id: fid, name: f.name, tag: f.tag, color: f.color, games: 0, wins: 0, glory: 0, raidsWon: 0, collapses: 0, hazards: 0 };
+  });
+  const cardStats = {};
+  let totCol = 0, totAct = 0;
+
+  for (let g = 0; g < games; g++) {
+    const picked = shuffle(pool, rng).slice(0, playerCount);
+    const { state, rng: grng } = createGameState({ factionIds: picked, pack, seed: 1337 + g * 97 });
+    for (let era = 1; era <= 3; era++) {
+      runEraDraft(state, grng);
+      let safe = 0;
+      while (!state.players.every(p => p.passed) && safe < 200) {
+        safe++;
+        const pi = state.turnPlayer;
+        if (!state.players[pi].passed) applyAction(state, pi, heuristicChooseAction(state, pi, getLegalActions(state, pi), grng), grng);
+        state.turnPlayer = (state.turnPlayer + 1) % state.players.length;
+      }
+      resolveEndOfEra(state);
+    }
+    const ranked = state.players.slice().sort((a, b) => b.glory - a.glory || b.stats.raidsWon - a.stats.raidsWon);
+    const winIdx = ranked[0].idx;
+    totCol += state.totalCollapses; totAct += state.totalActions;
+    for (const p of state.players) {
+      const s = stats[p.faction.id];
+      s.games++; if (p.idx === winIdx) s.wins++;
+      s.glory += p.glory; s.raidsWon += p.stats.raidsWon; s.collapses += p.stats.collapsesScored; s.hazards += p.stats.hazardsPlaced + p.stats.minesPlaced;
+      for (const cn of new Set(p.stats.cardsPlayed)) {
+        if (!cardStats[cn]) cardStats[cn] = { name: cn, plays: 0, wins: 0 };
+        cardStats[cn].plays++; if (p.idx === winIdx) cardStats[cn].wins++;
+      }
+    }
+  }
+
+  const target = +(100 / playerCount).toFixed(1);
+  const fRep = Object.values(stats).map(s => {
+    const wr = +(s.wins / s.games * 100).toFixed(1), avgVP = +(s.glory / s.games).toFixed(1), delta = +(wr - target).toFixed(1);
+    const status = Math.abs(delta) <= 6 ? 'BALANCED' : delta > 6 ? 'OVERPOWERED' : 'UNDERPOWERED';
+    return { ...s, winRate: wr, avgGlory: avgVP, delta, status };
+  }).sort((a, b) => b.winRate - a.winRate);
+
+  const topCards = Object.values(cardStats).filter(c => c.plays >= Math.max(5, games * 0.08)).map(c => ({ ...c, winRate: +(c.wins / c.plays * 100).toFixed(1) })).sort((a, b) => b.winRate - a.winRate).slice(0, 6);
+  const alerts = fRep.filter(f => f.status !== 'BALANCED').map(f => `${f.name}: ${f.status} (${f.winRate}% vs ${target}%)`);
+
+  LAST_REPORT = { meta: { games, playerCount, pack, targetWinRate: target, avgCollapses: +(totCol / games).toFixed(1), avgActions: +(totAct / games).toFixed(1) }, factions: fRep, alerts, topCards };
+
+  document.getElementById('sim-target-label').textContent = `Target: ${target}% (±6% Balanced Band)`;
+  document.getElementById('sim-kpis').innerHTML = [
+    ['Simulated Games', games],
+    ['Target Win Rate', `${target}%`],
+    ['Avg Collapses / Game', LAST_REPORT.meta.avgCollapses],
+    ['Balance Health', alerts.length === 0 ? '6/6 Balanced' : `${fRep.length - alerts.length}/${fRep.length} Balanced`]
+  ].map(([k, v]) => `<div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">${k}</div><div class="text-base font-bold mt-0.5">${v}</div></div>`).join('');
+
+  document.getElementById('sim-bars').innerHTML = fRep.map(f => {
+    const badgeCol = f.status === 'BALANCED' ? 'var(--success)' : f.status === 'OVERPOWERED' ? 'var(--error)' : 'var(--warning)';
+    return `<div class="space-y-1 text-xs">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 font-semibold">
+          <span class="w-2.5 h-2.5 rounded-full" style="background:${f.color}"></span>
+          <span>${f.name}</span>
+          <span class="px-1.5 py-0.5 rounded font-mono text-[11px]" style="background:${badgeCol};color:#fff">${f.status}</span>
+        </div>
+        <div class="font-mono"><strong>${f.winRate}%</strong> (${f.delta >= 0 ? '+' : ''}${f.delta}%) • ${f.avgGlory} VP</div>
+      </div>
+      <div class="w-full h-2.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden relative">
+        <div class="h-full rounded-full transition-all" style="width:${Math.min(100, f.winRate * 1.6)}%;background:${f.color}"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('sim-alerts').innerHTML = alerts.length
+    ? alerts.map(a => `<div class="p-2 rounded bg-[var(--card)] border border-[var(--border)] font-medium" style="color:var(--warning)">⚠ ${a}</div>`).join('')
+    : `<div class="p-2.5 rounded bg-[var(--card)] border border-[var(--border)] font-semibold" style="color:var(--success)">✓ All selected factions are within the ±6% target balance band!</div>`;
+
+  document.getElementById('sim-cards').innerHTML = topCards.map(c => `
+    <div class="flex justify-between items-center py-1 border-b border-[var(--border)]">
+      <span class="font-medium">${c.name}</span>
+      <span class="font-mono text-[var(--muted-foreground)]">${c.winRate}% (${c.plays} plays)</span>
+    </div>
+  `).join('');
+}
+
+function exportAgentBundle() {
+  if (!LAST_REPORT) runSimUI();
+  const payload = {
+    note: 'Paste this telemetry bundle to your AI Agent to analyze balance deltas and propose exact rule/stat tweaks.',
+    report: LAST_REPORT,
+    currentFactions: FACTIONS.map(f => ({ id: f.id, name: f.name, champPower: f.champPower, champCost: f.champCost, passive: f.passiveRules, champ: f.champRules, sigA: `${f.sigA.name} (${f.sigA.cost}EN): ${f.sigA.rules}`, sigB: `${f.sigB.name} (${f.sigB.cost}EN, +${f.sigB.power}PWR): ${f.sigB.rules}` }))
+  };
+  const panel = document.getElementById('telemetry-panel');
+  panel.classList.remove('hidden');
+  document.getElementById('telemetry-text').value = JSON.stringify(payload, null, 2);
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function copyTelemetryText() {
+  const el = document.getElementById('telemetry-text');
+  el.select(); navigator.clipboard?.writeText(el.value);
+}
+function downloadConfigJSON() {
+  const blob = new Blob([JSON.stringify({ factions: FACTIONS, draftCards: DRAFT_CARDS, sectors: SECTORS }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rift_rage_v2_config.json'; a.click();
+}
+
+// =========================================================================
+// TAB 2: LIVE PLAYABLE ARENA & LLM PLAYTESTER
+// =========================================================================
+let ARENA = null;
+
+function toggleLLMConfig() { document.getElementById('llm-drawer').classList.toggle('hidden'); }
+
+function startArenaMatch() {
+  const ids = document.getElementById('arena-lineup').value.split(',');
+  const { state, rng } = createGameState({ factionIds: ids, pack: 'MIXED', seed: Math.floor(Math.random() * 99999) });
+  runEraDraft(state, rng);
+  ARENA = { state, rng };
+  renderArena();
+}
+
+function advanceTurnPointer() {
+  const st = ARENA.state;
+  if (st.players.every(p => p.passed)) {
+    resolveEndOfEra(st);
+    if (!st.finished) runEraDraft(st, ARENA.rng);
+    return;
+  }
+  for (let i = 0; i < st.players.length; i++) {
+    st.turnPlayer = (st.turnPlayer + 1) % st.players.length;
+    if (!st.players[st.turnPlayer].passed) break;
+  }
+}
+
+function humanDoAction(idx) {
+  if (!ARENA || ARENA.state.finished) return;
+  const st = ARENA.state, pIdx = st.turnPlayer;
+  const legal = getLegalActions(st, pIdx);
+  if (!legal[idx]) return;
+  applyAction(st, pIdx, legal[idx], ARENA.rng);
+  advanceTurnPointer();
+  renderArena();
+}
+
+function buildLiveLLMPrompt(state, pIdx, legal) {
+  const p = state.players[pIdx];
+  const board = state.sectors.map(s => s.scorched ? `Slot ${s.slot+1}: SCORCHED` : `Slot ${s.slot+1} "${s.name}" [Tower ${s.rings+s.hazardRings}/${s.collapseHeight}, Hazards:${s.hazardRings}, VP:${s.vp.join('/')}] Units: ${state.players.map(pl => { const pw = getPlayerPowerInSector(state, s, pl.idx); return pw ? `${pl.faction.tag}:${pw}` : null; }).filter(Boolean).join(', ') || 'Empty'}`).join('\n');
+  return {
+    system: `You are playtesting RIFT RAGE as "${p.faction.name}" (${p.faction.theme}). Passive: ${p.faction.passiveRules}. Respond with JSON ONLY: {"actionIndex": <int>, "taunt": "<1 sentence in character>"}`,
+    user: `ERA ${state.era}/3 | Standings: ${state.players.map(x => `${x.faction.tag}:${x.glory}VP,${x.energy}EN`).join(' | ')}\nBOARD:\n${board}\nLEGAL ACTIONS:\n${legal.map((a, i) => `[${i}] ${a.label}`).join('\n')}`
+  };
+}
+
+async function arenaStepAI() {
+  if (!ARENA) startArenaMatch();
+  const st = ARENA.state;
+  if (st.finished) return;
+  const pIdx = st.turnPlayer;
+  const legal = getLegalActions(st, pIdx);
+  const seat1Mode = document.getElementById('arena-seat1').value;
+  const useLLM = (seat1Mode === 'LLM' && pIdx === 0) || document.getElementById('llm-all-seats').checked;
+  const apiKey = document.getElementById('llm-key').value.trim();
+
+  let chosen = null;
+  if (useLLM && apiKey) {
+    const prompt = buildLiveLLMPrompt(st, pIdx, legal);
+    try {
+      const res = await fetch(document.getElementById('llm-endpoint').value.trim(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+        body: JSON.stringify({ model: document.getElementById('llm-model').value.trim(), messages: [{ role: 'system', content: prompt.system }, { role: 'user', content: prompt.user }], temperature: 0.7 })
+      });
+      const data = await res.json();
+      const raw = data?.choices?.[0]?.message?.content || '';
+      const m = raw.match(/\{[\s\S]*\}/);
+      const parsed = JSON.parse(m ? m[0] : raw);
+      if (Number.isInteger(parsed.actionIndex) && parsed.actionIndex >= 0 && parsed.actionIndex < legal.length) {
+        chosen = legal[parsed.actionIndex];
+        if (parsed.taunt) st.log.push(`  💬 [${st.players[pIdx].faction.tag} LLM]: "${parsed.taunt}"`);
+      }
+    } catch (err) {
+      st.log.push(`  [LLM Fallback] ${err.message} — using heuristic bot`);
+    }
+  }
+  if (!chosen) chosen = heuristicChooseAction(st, pIdx, legal, ARENA.rng);
+  applyAction(st, pIdx, chosen, ARENA.rng);
+  advanceTurnPointer();
+  renderArena();
+}
+
+function arenaAutoEra() {
+  if (!ARENA) startArenaMatch();
+  const st = ARENA.state, startEra = st.era;
+  let guard = 0;
+  while (!st.finished && st.era === startEra && guard < 120) {
+    guard++;
+    const pIdx = st.turnPlayer;
+    if (!st.players[pIdx].passed) {
+      const legal = getLegalActions(st, pIdx);
+      applyAction(st, pIdx, heuristicChooseAction(st, pIdx, legal, ARENA.rng), ARENA.rng);
+    }
+    advanceTurnPointer();
+  }
+  renderArena();
+}
+
+function previewCurrentLLMPrompt() {
+  if (!ARENA) startArenaMatch();
+  const st = ARENA.state, pIdx = st.turnPlayer;
+  const pr = buildLiveLLMPrompt(st, pIdx, getLegalActions(st, pIdx));
+  st.log.push(`\n--- LLM PROMPT PREVIEW (${st.players[pIdx].faction.tag}) ---\nSYSTEM: ${pr.system}\nUSER:\n${pr.user}\n---`);
+  renderArena();
+}
+
+function renderArena() {
+  if (!ARENA) return;
+  const st = ARENA.state, activeP = st.players[st.turnPlayer];
+  const seat1Mode = document.getElementById('arena-seat1').value;
+  document.getElementById('arena-phase-banner').textContent = st.finished
+    ? `MATCH FINISHED! Winner: ${st.players.slice().sort((a,b)=>b.glory-a.glory)[0].faction.name}`
+    : `Era ${st.era} / 3 • Active Turn: ${activeP.faction.name} (${activeP.energy} EN)`;
+
+  document.getElementById('arena-players').innerHTML = st.players.map(p => `
+    <div class="p-2.5 rounded-xl bg-[var(--background)] border-2 ${p.idx === st.turnPlayer && !st.finished ? '' : 'opacity-85'}" style="border-color:${p.idx === st.turnPlayer ? p.faction.color : 'var(--border)'}">
+      <div class="flex items-center justify-between font-bold">
+        <span style="color:${p.faction.color}">${p.faction.name}</span>
+        <span class="font-mono">${p.glory} VP</span>
+      </div>
+      <div class="flex flex-wrap gap-2 text-[var(--muted-foreground)] mt-1">
+        <span>⚡ ${p.energy} EN</span>
+        <span>♟ ${p.gruntsInReserve}G ${p.champInReserve ? '+1C' : ''}</span>
+        ${p.curseMines ? `<span style="color:var(--error)">💣 ${p.curseMines} Mine</span>` : ''}
+        ${p.passed ? '<span class="font-bold">[PASSED]</span>' : ''}
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('arena-sectors').innerHTML = st.sectors.map(s => {
+    if (s.scorched) return `<div class="p-3 rounded-xl bg-[var(--background)] border border-dashed border-[var(--border)] opacity-50 text-xs flex items-center justify-center min-h-[160px]">SCORCHED</div>`;
+    const leader = getSectorLeader(st, s);
+    const totalH = s.rings + s.hazardRings;
+    const unitBadges = st.players.map(p => {
+      const pwr = getPlayerPowerInSector(st, s, p.idx);
+      if (!pwr) return '';
+      const hasB = s.units.some(u => u.owner === p.idx && u.buffs > 0);
+      return `<span class="px-1.5 py-0.5 rounded font-mono text-[11px] font-bold" style="background:${p.color || p.faction.color};color:#fff">${p.faction.tag}:${pwr}${hasB ? '▲' : ''}</span>`;
+    }).join('');
+    return `<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] flex flex-col justify-between gap-2 text-xs">
+      <div>
+        <div class="flex justify-between items-center text-[11px] text-[var(--muted-foreground)]">
+          <span>Slot ${s.slot + 1}</span>
+          <span class="font-mono font-bold">VP ${s.vp.join('/')}</span>
+        </div>
+        <div class="font-bold leading-snug mt-0.5">${s.name}</div>
+        ${leader >= 0 ? `<div class="text-[11px] mt-0.5 font-semibold" style="color:${st.players[leader].faction.color}">👑 Crown: ${st.players[leader].faction.tag}</div>` : ''}
+      </div>
+      <div class="space-y-1">
+        <div class="flex justify-between text-[11px]">
+          <span>Tower: <strong>${totalH}/${s.collapseHeight}</strong></span>
+          ${s.hazardRings ? `<span style="color:var(--error)">☢ ${s.hazardRings} Haz</span>` : ''}
+        </div>
+        <div class="flex gap-1">
+          ${Array.from({ length: s.collapseHeight }).map((_, i) => {
+            const bg = i < s.hazardRings ? 'var(--error)' : (i < totalH ? 'var(--warning)' : 'var(--card)');
+            return `<div class="flex-1 h-2 rounded-sm border border-[var(--border)]" style="background:${bg}"></div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-1 min-h-[22px]">${unitBadges || '<span class="text-[var(--muted-foreground)]">Empty</span>'}</div>
+    </div>`;
+  }).join('');
+
+  const legal = st.finished ? [] : getLegalActions(st, st.turnPlayer);
+  document.getElementById('arena-hand').innerHTML = `<span class="font-semibold text-[var(--muted-foreground)]">${activeP.faction.tag} Hand:</span> ` +
+    (activeP.hand.map(c => `<span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">${c.name} (${c.type}${c.power ? `, +${c.power}` : ''})</span>`).join('') || '<span>Empty</span>');
+
+  const isHumanTurn = !st.finished && st.turnPlayer === 0 && seat1Mode === 'HUMAN';
+  document.getElementById('arena-actions').innerHTML = st.finished
+    ? `<div class="col-span-2 font-bold text-sm" style="color:var(--success)">Match complete! Click "New Match" to play again.</div>`
+    : legal.map((a, i) => `
+      <button onclick="humanDoAction(${i})" ${isHumanTurn ? '' : 'disabled'} class="text-left px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] ${isHumanTurn ? 'hover:border-[var(--primary)] cursor-pointer' : 'opacity-60'}">
+        <span class="font-mono text-[var(--muted-foreground)] mr-1">[${i}]</span> ${a.label}
+      </button>
+    `).join('');
+
+  const logEl = document.getElementById('arena-log');
+  logEl.textContent = st.log.slice(-40).join('\n');
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+// =========================================================================
+// TAB 3: LIVE FACTION & CARD TUNER
+// =========================================================================
+function renderTuner() {
+  document.getElementById('tuner-factions').innerHTML = FACTIONS.map((f, i) => `
+    <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 font-bold text-sm">
+          <span class="w-3 h-3 rounded-full" style="background:${f.color}"></span>
+          <input value="${f.name}" onchange="FACTIONS[${i}].name=this.value;refreshAll()" class="bg-transparent font-bold border-b border-transparent focus:border-[var(--primary)] outline-none" />
+        </div>
+        <span class="font-mono text-[var(--muted-foreground)]">${f.id} • ${f.tag}</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <label class="space-y-0.5"><span class="text-[var(--muted-foreground)]">Champ Pwr</span>
+          <input type="number" min="1" max="6" value="${f.champPower}" onchange="FACTIONS[${i}].champPower=Number(this.value)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]" />
+        </label>
+        <label class="space-y-0.5"><span class="text-[var(--muted-foreground)]">Champ Cost</span>
+          <input type="number" min="1" max="4" value="${f.champCost}" onchange="FACTIONS[${i}].champCost=Number(this.value)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]" />
+        </label>
+        <label class="space-y-0.5"><span class="text-[var(--muted-foreground)]">Sig B Pwr</span>
+          <input type="number" min="0" max="6" value="${f.sigB.power}" onchange="FACTIONS[${i}].sigB.power=Number(this.value)" class="w-full px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]" />
+        </label>
+      </div>
+      <div class="text-[var(--muted-foreground)]"><strong>${f.passiveName}:</strong> ${f.passiveRules}</div>
+      <div class="text-[var(--muted-foreground)]"><strong>${f.champName}:</strong> ${f.champRules}</div>
+    </div>
+  `).join('');
+  renderTunerCards();
+}
+
+function renderTunerCards() {
+  const era = Number(document.getElementById('tuner-era-filter').value);
+  document.getElementById('tuner-cards').innerHTML = DRAFT_CARDS.map((c, i) => c.era !== era ? '' : `
+    <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+      <div class="flex justify-between font-bold"><span>${c.name}</span><span class="text-[var(--muted-foreground)]">${c.type}</span></div>
+      <div class="grid grid-cols-3 gap-1.5">
+        <label>Qty <input type="number" min="0" max="5" value="${c.qty}" onchange="DRAFT_CARDS[${i}].qty=Number(this.value)" class="w-full px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]" /></label>
+        <label>Cost <input type="number" min="0" max="4" value="${c.cost}" onchange="DRAFT_CARDS[${i}].cost=Number(this.value)" class="w-full px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]" /></label>
+        <label>Pwr <input type="number" min="0" max="9" value="${c.power}" onchange="DRAFT_CARDS[${i}].power=Number(this.value)" class="w-full px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]" /></label>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addFriendFaction() {
+  const n = FACTIONS.length + 1;
+  FACTIONS.push({
+    id: `F0${n}`, name: `Friend Faction #${n}`, theme: 'Custom Homebrew Chaos', color: '#8B5CF6', tag: `FRD${n}`,
+    champCost: 2, champPower: 3, maxGrunts: 6,
+    passiveDP: 3, passiveName: 'Homebrew Passive', passiveRules: 'Customize rules in data/factions.csv or engine/rules_engine.mjs.',
+    champDP: 3, champName: 'Custom Champion', champRules: 'Standard Power 3 Champion.',
+    flawDP: 0, flawRules: 'None',
+    sigA: { id: `F0${n}-A`, name: 'Signature Trick', type: 'Sabotage', cost: 1, power: 0, dp: 2, effect: 'ADD_COLLAPSE_2', rules: 'Stack +2 Collapse Rings onto any Sector Tower.' },
+    sigB: { id: `F0${n}-B`, name: 'Signature Strike', type: 'Combat', cost: 0, power: 3, dp: 2, effect: 'NONE', rules: 'Solid +3 Combat Power.' }
+  });
+  refreshAll();
+}
+
+function resetDefaults() {
+  FACTIONS = structuredClone(BASE_FACTIONS);
+  DRAFT_CARDS = structuredClone(BASE_DRAFT_CARDS);
+  SECTORS = structuredClone(BASE_SECTORS);
+  refreshAll();
+}
+
+// =========================================================================
+// TAB 4: 300-DPI ONLINE PRINTER (822x1122px) & A4 PnP EXPORT STUDIO
+// =========================================================================
+function getPrintCardsForCategory(cat) {
+  if (cat === 'FACTIONS') {
+    const out = [];
+    for (const f of FACTIONS) {
+      out.push({ filename: `${f.id}_BOARD_${f.tag}`, kind: 'FACTION', badge: 'FACTION BOARD', pill: f.tag, title: f.name, sub: f.theme, color: f.color, body: `PASSIVE — ${f.passiveName}:\n${f.passiveRules}\n\nCHAMPION — ${f.champName} (Pwr ${f.champPower}, Cost ${f.champCost}):\n${f.champRules}`, footer: `${f.id} • 6 GRUNTS + 1 CHAMP` });
+      out.push({ filename: `${f.id}_SIGA_${f.tag}`, kind: 'SIG', badge: `${f.tag} SIG A`, pill: `${f.sigA.cost} EN`, title: f.sigA.name, sub: `${f.name} • ${f.sigA.type}`, color: f.color, power: f.sigA.power ? `+${f.sigA.power}` : '', body: f.sigA.rules, footer: 'CHOOSE 1 SIGNATURE PER ERA' });
+      out.push({ filename: `${f.id}_SIGB_${f.tag}`, kind: 'SIG', badge: `${f.tag} SIG B`, pill: `${f.sigB.cost} EN`, title: f.sigB.name, sub: `${f.name} • ${f.sigB.type}`, color: f.color, power: f.sigB.power ? `+${f.sigB.power}` : '', body: f.sigB.rules, footer: 'CHOOSE 1 SIGNATURE PER ERA' });
+    }
+    return out;
+  }
+  if (cat === 'ERA1' || cat === 'ERA2' || cat === 'ERA3') {
+    const e = Number(cat.slice(3));
+    const tc = { Combat: '#e11d48', Sabotage: '#9333ea', Upgrade: '#0284c7', Scheme: '#d97706' };
+    return DRAFT_CARDS.filter(c => c.era === e).map(c => ({
+      filename: `${c.id}_E${c.era}_${c.name.replace(/[^A-Za-z0-9]/g, '_')}`, kind: 'DRAFT',
+      badge: `ERA ${c.era} • ${c.type.toUpperCase()}`, pill: `${c.cost} EN`, title: c.name, sub: `Qty in Deck: ${c.qty}x`,
+      color: tc[c.type] || '#6366f1', power: c.power ? `+${c.power}` : '', body: c.rules, footer: `RIFT RAGE v2.0 • ${c.id}`
+    }));
+  }
+  if (cat === 'SECTORS') {
+    return SECTORS.map(s => ({
+      filename: `${s.id}_${s.name.replace(/[^A-Za-z0-9]/g, '_')}`, kind: 'SECTOR',
+      badge: s.pack.toUpperCase(), pill: `H: ${s.collapseHeight}`, title: s.name,
+      sub: `1st / 2nd / 3rd: ${s.vp.join(' / ')} Glory`,
+      color: s.pack === 'Eldritch Void' ? '#7c3aed' : '#0891b2',
+      power: '', body: `RAID BONUS:\n${s.raidLabel}\n\nCOLLAPSE TWIST:\n${s.twistLabel}`, footer: `SECTOR CARD • ${s.id}`
+    }));
+  }
+  if (cat === 'REF') {
+    return [
+      {
+        filename: 'REF01_TURN_CHEATSHEET', kind: 'REF', badge: 'PLAYER REFERENCE', pill: 'MTG FIT',
+        title: 'Turn Cheat Sheet', sub: 'Era Energy: 6 (I) • 7 (II) • 8 (III)', color: '#0ea5e9', power: '',
+        body: 'ON YOUR TURN, DO 1 THING:\n• Drop Grunt (1 EN): Power 1.\n• Drop Champion (2 EN): +1 Tower Ring.\n• Move (1 EN): Up to 2 units next door.\n• Play Card: Pay EN (Schemes cost 0).\n• RAID! (0 EN): Neighbors jump 1 unit in -> flip 1 Combat card -> Highest wins! Losers KEEP Combat card, lose units, +1 Tower Ring.\n\nSECTOR COLLAPSE (Immediate!):\nTower hits Height -> Score 1st/2nd/3rd VP & clear!',
+        footer: 'SLIDE INTO AN MTG SLEEVE!'
+      },
+      {
+        filename: 'REF02_3D_PIECES_LEGEND', kind: 'REF', badge: '3D PIECES LEGEND', pill: 'ZERO-CLIP',
+        title: '3D Hardware Guide', sub: 'No Clipping — Stack & Drop Only', color: '#e11d48', power: '',
+        body: '• ORANGE RING (Tower): +1 Collapse Height.\n\n• SPIKY RED RING (Tower): +1 Height AND kills here pay +1 Glory Bounty; Sector Crown loses -1 Glory at Era end.\n\n• GOLD RISER (Under Unit): +2 Power.\n\n• SPIKY MINE (On Board): -2 Glory at Era end.\n\n• CROWN (Tower Top): Current Sector Leader.',
+        footer: 'RIFT RAGE v2.0 • SMASH UP EDITION'
+      }
+    ];
+  }
+  return [{ filename: 'RIFT_RAGE_CARD_BACK_822x1122', kind: 'BACK', color: '#e11d48', title: 'RIFT RAGE' }];
+}
+
+function populatePrintPicker() {
+  const cat = document.getElementById('print-category').value;
+  const list = getPrintCardsForCategory(cat);
+  document.getElementById('print-card-idx').innerHTML = list.map((c, i) => `<option value="${i}">${c.title} (${c.badge || 'BACK'})</option>`).join('');
+}
+
+function wrapCanvasText(ctx, text, x, y, maxW, lineH) {
+  const paras = String(text || '').split('\n');
+  let cy = y;
+  for (const para of paras) {
+    if (!para) { cy += lineH * 0.5; continue; }
+    const words = para.split(' ');
+    let line = '';
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx.measureText(test).width > maxW && line) {
+        ctx.fillText(line, x, cy); line = w; cy += lineH;
+      } else line = test;
+    }
+    if (line) { ctx.fillText(line, x, cy); cy += lineH; }
+  }
+  return cy;
+}
+
+function drawCardOnCanvas(canvas, card, showGuides, lightTheme) {
+  const ctx = canvas.getContext('2d');
+  const W = 822, H = 1122, BLEED = 36, SAFE = 72;
+  // Full bleed background
+  ctx.fillStyle = lightTheme ? '#ffffff' : '#0b1120';
+  ctx.fillRect(0, 0, W, H);
+
+  if (card.kind === 'BACK') {
+    // Rich geometric sci-fi card back extending cleanly into bleed
+    ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 10;
+    ctx.strokeRect(SAFE, SAFE, W - SAFE * 2, H - SAFE * 2);
+    ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 4;
+    ctx.strokeRect(SAFE + 24, SAFE + 24, W - (SAFE + 24) * 2, H - (SAFE + 24) * 2);
+    ctx.fillStyle = '#e11d48';
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, 170, 0, Math.PI * 2); ctx.globalAlpha = 0.16; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = lightTheme ? '#0f172a' : '#f8fafc';
+    ctx.font = '900 84px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('RIFT', W / 2, H / 2 - 15);
+    ctx.fillStyle = '#e11d48';
+    ctx.fillText('RAGE', W / 2, H / 2 + 75);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '600 24px system-ui, sans-serif';
+    ctx.fillText('DRAFT • SABOTAGE • COLLAPSE', W / 2, H / 2 + 135);
+    ctx.textAlign = 'left';
+  } else {
+    // Accent outer bleed tint strip
+    ctx.fillStyle = card.color;
+    ctx.fillRect(0, 0, W, BLEED + 18);
+    ctx.fillRect(0, H - BLEED - 18, W, BLEED + 18);
+
+    // Safe-zone inner frame
+    ctx.strokeStyle = card.color; ctx.lineWidth = 7;
+    ctx.strokeRect(SAFE - 10, SAFE - 10, W - (SAFE - 10) * 2, H - (SAFE - 10) * 2);
+
+    // Header badge & pill
+    ctx.fillStyle = card.color;
+    ctx.fillRect(SAFE + 14, SAFE + 16, 430, 56);
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 26px system-ui, sans-serif';
+    ctx.fillText(card.badge, SAFE + 30, SAFE + 53);
+
+    ctx.strokeStyle = lightTheme ? '#0f172a' : '#f8fafc'; ctx.lineWidth = 4;
+    ctx.strokeRect(W - SAFE - 165, SAFE + 16, 150, 56);
+    ctx.fillStyle = lightTheme ? '#0f172a' : '#f8fafc'; ctx.font = '800 30px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(card.pill, W - SAFE - 90, SAFE + 54);
+    ctx.textAlign = 'left';
+
+    // Title
+    ctx.fillStyle = lightTheme ? '#0f172a' : '#f8fafc';
+    ctx.font = '900 46px system-ui, sans-serif';
+    let y = wrapCanvasText(ctx, card.title, SAFE + 18, SAFE + 145, W - SAFE * 2 - 36, 54);
+
+    // Subtitle
+    ctx.fillStyle = lightTheme ? '#475569' : '#94a3b8';
+    ctx.font = '700 26px system-ui, sans-serif';
+    y = wrapCanvasText(ctx, card.sub, SAFE + 18, y + 10, W - SAFE * 2 - 36, 34);
+
+    // Power box if Combat
+    if (card.power) {
+      ctx.fillStyle = card.color;
+      ctx.fillRect(SAFE + 18, y + 16, 220, 82);
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 48px system-ui, sans-serif';
+      ctx.fillText(`${card.power} PWR`, SAFE + 36, y + 74);
+      y += 126;
+    } else {
+      y += 30;
+    }
+
+    // Divider
+    ctx.strokeStyle = lightTheme ? '#cbd5e1' : '#334155'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(SAFE + 18, y); ctx.lineTo(W - SAFE - 18, y); ctx.stroke();
+
+    // Rules text
+    ctx.fillStyle = lightTheme ? '#0f172a' : '#e2e8f0';
+    ctx.font = '600 31px system-ui, sans-serif';
+    wrapCanvasText(ctx, card.body, SAFE + 18, y + 54, W - SAFE * 2 - 36, 44);
+
+    // Footer
+    ctx.fillStyle = lightTheme ? '#64748b' : '#94a3b8';
+    ctx.font = '700 22px monospace';
+    ctx.fillText(card.footer || 'RIFT RAGE v2.0', SAFE + 18, H - SAFE - 22);
+  }
+
+  if (showGuides) {
+    ctx.save();
+    ctx.setLineDash([12, 8]); ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ef4444'; ctx.strokeRect(BLEED, BLEED, W - BLEED * 2, H - BLEED * 2);
+    ctx.strokeStyle = '#06b6d4'; ctx.strokeRect(SAFE, SAFE, W - SAFE * 2, H - SAFE * 2);
+    ctx.restore();
+  }
+}
+
+function renderPrintCanvas() {
+  const cat = document.getElementById('print-category').value;
+  const list = getPrintCardsForCategory(cat);
+  const idx = Number(document.getElementById('print-card-idx').value) || 0;
+  const card = list[idx] || list[0];
+  drawCardOnCanvas(document.getElementById('print-canvas'), card, document.getElementById('print-guides').checked, document.getElementById('print-light').checked);
+}
+
+function downloadCurrentCardPNG() {
+  const cat = document.getElementById('print-category').value;
+  const card = getPrintCardsForCategory(cat)[Number(document.getElementById('print-card-idx').value) || 0];
+  const off = document.createElement('canvas'); off.width = 822; off.height = 1122;
+  drawCardOnCanvas(off, card, false, document.getElementById('print-light').checked);
+  const a = document.createElement('a'); a.href = off.toDataURL('image/png'); a.download = `${card.filename}.png`; a.click();
+}
+
+async function batchDownloadCategoryPNGs() {
+  const cat = document.getElementById('print-category').value;
+  const list = getPrintCardsForCategory(cat);
+  const status = document.getElementById('print-status');
+  const off = document.createElement('canvas'); off.width = 822; off.height = 1122;
+  const light = document.getElementById('print-light').checked;
+  for (let i = 0; i < list.length; i++) {
+    status.textContent = `Exporting ${i + 1} / ${list.length}: ${list[i].filename}.png...`;
+    drawCardOnCanvas(off, list[i], false, light);
+    const a = document.createElement('a'); a.href = off.toDataURL('image/png'); a.download = `${list[i].filename}.png`; a.click();
+    await new Promise(r => setTimeout(r, 180));
+  }
+  status.textContent = `Done! Exported ${list.length} print-ready 822×1122px PNGs (no guides, full 3mm bleed).`;
+}
+
+function downloadDextrousCSVs() {
+  const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const fCsv = ['FactionID,Name,Theme,ColorHex,EmblemText,PassiveName,PassiveRules,ChampionName,ChampPower,ChampCost,ChampionRules,SigAName,SigAType,SigACost,SigARules,SigBName,SigBType,SigBCost,SigBPower,SigBRules',
+    ...FACTIONS.map(f => [f.id, esc(f.name), esc(f.theme), f.color, f.tag, esc(f.passiveName), esc(f.passiveRules), esc(f.champName), f.champPower, f.champCost, esc(f.champRules), esc(f.sigA.name), f.sigA.type, f.sigA.cost, esc(f.sigA.rules), esc(f.sigB.name), f.sigB.type, f.sigB.cost, f.sigB.power, esc(f.sigB.rules)].join(','))
+  ].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([fCsv], { type: 'text/csv' })); a.download = 'rift_rage_factions_tuned.csv'; a.click();
+}
+
+function printA4Sheets() {
+  const cat = document.getElementById('print-category').value;
+  const list = getPrintCardsForCategory(cat);
+  document.getElementById('pnp-print-root').innerHTML = `<div class="pnp-grid">${list.map(c => `
+    <div class="pnp-card">
+      <div>
+        <div style="display:flex;justify-content:space-between;font-weight:800;border-bottom:1px solid #94a3b8;padding-bottom:2px;font-size:7pt">
+          <span>${c.badge || 'BACK'}</span><span>${c.pill || ''}</span>
+        </div>
+        <div style="font-size:10pt;font-weight:900;margin-top:4px">${c.title}</div>
+        <div style="font-size:7pt;color:#475569">${c.sub || ''}</div>
+        ${c.power ? `<div style="font-size:13pt;font-weight:900;margin:4px 0">${c.power} PWR</div>` : ''}
+      </div>
+      <div style="font-size:8pt;white-space:pre-line;line-height:1.3">${c.body || ''}</div>
+      <div style="font-size:6.5pt;color:#64748b;border-top:1px solid #cbd5e1;padding-top:2px">${c.footer || 'RIFT RAGE v2.0'}</div>
+    </div>
+  `).join('')}</div>`;
+  window.print();
+}
+
+function refreshAll() {
+  renderSimFactionChecks();
+  renderTuner();
+  populatePrintPicker();
+  renderPrintCanvas();
+}
+
+// Init
+refreshAll();
+runSimUI();
+startArenaMatch();
+</script>
+</body>
+</html>

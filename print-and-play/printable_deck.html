@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RIFT RAGE — Printable 63×88mm Print-and-Play Deck Generator</title>
+<style>
+  :root {
+    --card-w: 63mm;
+    --card-h: 88mm;
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #f43f5e;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  /* Toolbar (hidden when printing) */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--panel);
+    border-bottom: 1px solid #334155;
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+  }
+  .toolbar h1 {
+    font-size: 16px;
+    margin: 0;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .toolbar .group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .toolbar label {
+    font-size: 12px;
+    color: #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    background: #0f172a;
+    padding: 5px 9px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+  }
+  .toolbar button, .toolbar .file-btn {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid #475569;
+    background: #334155;
+    color: #fff;
+    cursor: pointer;
+  }
+  .toolbar button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .toolbar button:hover { filter: brightness(1.1); }
+  .stats {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Print Sheet Grid */
+  .sheets-wrap {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .sheet {
+    width: 210mm;
+    min-height: 297mm;
+    background: #ffffff;
+    padding: 10mm 9mm;
+    display: grid;
+    grid-template-columns: repeat(3, var(--card-w));
+    grid-auto-rows: var(--card-h);
+    gap: 1.5mm;
+    justify-content: center;
+    align-content: start;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    page-break-after: always;
+    break-after: page;
+  }
+
+  /* Standard 63x88mm Poker Card */
+  .card {
+    width: var(--card-w);
+    height: var(--card-h);
+    border: 0.4mm dashed #64748b;
+    padding: 2.2mm;
+    display: flex;
+    flex-direction: column;
+    background: #111827;
+    color: #f8fafc;
+    position: relative;
+    overflow: hidden;
+  }
+
+  body.ink-saver .card {
+    background: #ffffff;
+    color: #0f172a;
+    border: 0.45mm solid #334155;
+  }
+
+  .card-inner {
+    flex: 1;
+    border: 0.7mm solid var(--frame, #6366f1);
+    border-radius: 2mm;
+    padding: 2.2mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5mm;
+    border-bottom: 0.35mm solid rgba(148,163,184,0.35);
+    padding-bottom: 1.5mm;
+  }
+
+  .badge {
+    font-size: 6.8pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.7mm 1.6mm;
+    border-radius: 1mm;
+    background: var(--frame, #6366f1);
+    color: #ffffff;
+    white-space: nowrap;
+  }
+  body.ink-saver .badge {
+    background: #ffffff;
+    color: var(--frame, #111827);
+    border: 0.4mm solid var(--frame, #111827);
+  }
+
+  .cost-pill {
+    font-size: 7.5pt;
+    font-weight: 800;
+    padding: 0.6mm 1.8mm;
+    border-radius: 99px;
+    border: 0.4mm solid currentColor;
+    white-space: nowrap;
+  }
+
+  .card-title {
+    font-size: 10.5pt;
+    font-weight: 800;
+    line-height: 1.15;
+    margin: 2mm 0 1mm;
+  }
+
+  .card-sub {
+    font-size: 7pt;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.75;
+    margin-bottom: 2mm;
+  }
+
+  .power-box {
+    align-self: flex-start;
+    font-size: 15pt;
+    font-weight: 900;
+    padding: 1mm 3mm;
+    border-radius: 1.5mm;
+    background: rgba(244,63,94,0.18);
+    border: 0.5mm solid var(--frame, #f43f5e);
+    margin: 1mm 0 2mm;
+  }
+
+  .rules {
+    font-size: 8.5pt;
+    line-height: 1.32;
+    flex: 1;
+  }
+
+  .sector-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1mm;
+    margin: 1.5mm 0 2mm;
+    text-align: center;
+  }
+  .sector-stat {
+    border: 0.35mm solid rgba(148,163,184,0.45);
+    border-radius: 1mm;
+    padding: 1mm 0.5mm;
+    font-size: 7.5pt;
+    font-weight: 700;
+  }
+  .sector-stat span {
+    display: block;
+    font-size: 6pt;
+    opacity: 0.7;
+    font-weight: 600;
+  }
+
+  .flavor {
+    font-size: 7pt;
+    font-style: italic;
+    opacity: 0.72;
+    border-top: 0.3mm solid rgba(148,163,184,0.3);
+    padding-top: 1.4mm;
+    margin-top: 2mm;
+  }
+
+  .footer-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 6pt;
+    opacity: 0.6;
+    margin-top: 1mm;
+  }
+
+  @media print {
+    @page { size: A4 portrait; margin: 0; }
+    body { background: #ffffff; }
+    .toolbar { display: none !important; }
+    .sheets-wrap { padding: 0; gap: 0; }
+    .sheet { box-shadow: none; margin: 0; }
+  }
+</style>
+</head>
+<body class="ink-saver">
+  <div class="toolbar">
+    <h1>RIFT RAGE PnP</h1>
+    <div class="group">
+      <label><input type="checkbox" id="chk-era1" checked> Era I (25)</label>
+      <label><input type="checkbox" id="chk-era2" checked> Era II (25)</label>
+      <label><input type="checkbox" id="chk-era3" checked> Era III (25)</label>
+      <label><input type="checkbox" id="chk-sectors" checked> Sectors (12)</label>
+      <label><input type="checkbox" id="chk-factions" checked> Factions + Sigs (12)</label>
+      <label><input type="checkbox" id="chk-expand" checked> Expand Qty</label>
+      <label><input type="checkbox" id="chk-ink" checked> Ink-Saver White</label>
+    </div>
+    <div class="group">
+      <label class="file-btn">Import Custom CSV
+        <input type="file" id="csv-upload" accept=".csv" style="display:none" />
+      </label>
+      <button class="primary" onclick="window.print()">Print / Save PDF (100% Scale)</button>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="sheets-wrap" id="sheets"></div>
+
+<script>
+const DRAFT_CARDS = [
+  {id:'C01',era:'Era I',qty:3,name:'Brutal Ambush',type:'Combat',cost:'0',power:'+3',rules:'Pure sudden violence.',flavor:'Hit first; negotiate with the crater.'},
+  {id:'C02',era:'Era I',qty:2,name:'Spiteful Martyr',type:'Combat',cost:'0',power:'+1',rules:'If you lose: steal 2 Glory from the winner.',flavor:"I'm taking your victory points with me."},
+  {id:'C03',era:'Era I',qty:2,name:'Rift Knife',type:'Combat',cost:'0',power:'+2',rules:'Before Combat: snap 1 Curse Ring onto an enemy unit in this Sector.',flavor:'Tagged for future regret.'},
+  {id:'C04',era:'Era I',qty:2,name:'Tactical Bluff',type:'Combat',cost:'0',power:'+0',rules:'If you lose: gain +2 Energy and +2 Glory.',flavor:'Thanks for wasting your best card.'},
+  {id:'C05',era:'Era I',qty:3,name:'Hex-Spike Parasite',type:'Sabotage',cost:'1',power:'',rules:'Snap 1 Curse Ring onto any enemy unit; steal 1 Energy from its owner.',flavor:'It latches right onto the spine.'},
+  {id:'C06',era:'Era I',qty:2,name:'Destabilize Sector',type:'Sabotage',cost:'1',power:'',rules:'Stack +2 Collapse Rings onto any 1 Sector.',flavor:'Kick the load-bearing reality pillar.'},
+  {id:'C07',era:'Era I',qty:2,name:'Friendly Fire',type:'Sabotage',cost:'1',power:'',rules:'Move up to 2 enemy Grunts from 1 Sector to adjacent Sectors of your choice.',flavor:'Who rerouted the teleporter?!'},
+  {id:'C08',era:'Era I',qty:3,name:'Exoskeleton Rig',type:'Upgrade',cost:'1',power:'',rules:'Snap 1 Buff Ring (+2 Power) onto one of your units and gain +1 Glory.',flavor:'Bolted on without anesthesia.'},
+  {id:'C09',era:'Era I',qty:2,name:'Scavenger Protocol',type:'Upgrade',cost:'1',power:'',rules:'Tuck under Faction Board: whenever a Sector collapses where you have a unit, gain +2 bonus Glory.',flavor:"One man's apocalypse is another's payday."},
+  {id:'C10',era:'Era I',qty:2,name:'Scheme: Bloodied Ground',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +4 Glory if at least 2 Sectors collapsed this Era.',flavor:'Let it all burn.'},
+  {id:'C11',era:'Era I',qty:1,name:'Scheme: Walking Pinatas',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +4 Glory if opponents have 2+ Curse Rings on the board.',flavor:'Share the misery.'},
+  {id:'C12',era:'Era I',qty:1,name:'Scheme: Glorious Ruin',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +5 Glory if you have 0 units on the board.',flavor:'Nothing left to lose.'},
+
+  {id:'C13',era:'Era II',qty:3,name:'Orbital Haymaker',type:'Combat',cost:'0',power:'+4',rules:'Heavy drop-pod impact.',flavor:'Subtlety is overrated.'},
+  {id:'C14',era:'Era II',qty:2,name:"Loki's Ledger",type:'Combat',cost:'0',power:'+2',rules:'If you lose: steal 3 Glory from the winner and destroy 1 of their Grunts here.',flavor:'Winning was your worst mistake.'},
+  {id:'C15',era:'Era II',qty:2,name:'Bounty Sniper',type:'Combat',cost:'0',power:'+3',rules:'Before Combat: destroy 1 enemy Grunt wearing a Curse Ring here and claim its +2 Glory Bounty.',flavor:'Nothing personal—just the spiky ring.'},
+  {id:'C16',era:'Era II',qty:2,name:'Energy Vampire',type:'Combat',cost:'0',power:'+2',rules:'Before Combat: steal 2 Energy from 1 opponent participating in this Raid.',flavor:'Your dial looks much better on zero.'},
+  {id:'C17',era:'Era II',qty:3,name:'Plague Payload',type:'Sabotage',cost:'1',power:'',rules:'Snap 1 Curse Ring onto up to 2 different enemy units in the same Sector.',flavor:'Double the spikes; double the salt.'},
+  {id:'C18',era:'Era II',qty:2,name:'Controlled Demolition',type:'Sabotage',cost:'2',power:'',rules:'Stack +3 Collapse Rings onto any 1 Sector (may trigger immediate Collapse!).',flavor:'Fire in the rift!'},
+  {id:'C19',era:'Era II',qty:2,name:'Hijack Upgrade',type:'Sabotage',cost:'1',power:'',rules:'Remove 1 Buff Ring from any enemy unit and snap it onto one of your units.',flavor:'Yoink.'},
+  {id:'C20',era:'Era II',qty:2,name:'Apex Mutation',type:'Upgrade',cost:'2',power:'',rules:'Snap 2 Buff Rings (+4 total Power) onto 1 of your units.',flavor:'Extra arms sold separately.'},
+  {id:'C21',era:'Era II',qty:2,name:'Sadistic Engine',type:'Upgrade',cost:'1',power:'',rules:'Tuck under Faction Board: whenever you snap a Curse Ring onto an enemy, gain +2 Glory.',flavor:'Schadenfreude monetized.'},
+  {id:'C22',era:'Era II',qty:1,name:'Vulture Thrusters',type:'Upgrade',cost:'1',power:'',rules:'Tuck under Faction Board: during Call to Arms you may pull 1 unit from ANY Sector.',flavor:'Always crashing the party.'},
+  {id:'C23',era:'Era II',qty:2,name:'Scheme: King of the Wreckage',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +6 Glory if you have the most Power in the tallest Tower Sector.',flavor:'Stand tall on the edge of doom.'},
+  {id:'C24',era:'Era II',qty:2,name:'Scheme: Scorched Martyr',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +6 Glory if your Champion was destroyed at least once this Era.',flavor:'Witness me!'},
+
+  {id:'C25',era:'Era III',qty:3,name:'Nova Strike',type:'Combat',cost:'0',power:'+6',rules:'Cataclysmic finishing blow.',flavor:'No survivors; no apologies.'},
+  {id:'C26',era:'Era III',qty:2,name:'Mutually Assured Ruin',type:'Combat',cost:'0',power:'+3',rules:'If you lose: destroy ALL units in this Sector (including Champions!).',flavor:"If I can't have it nobody can."},
+  {id:'C27',era:'Era III',qty:2,name:'Eldritch Eclipse',type:'Combat',cost:'0',power:'+4',rules:'Before Combat: cancel the text abilities of all other revealed Combat cards.',flavor:'Your clever trick just died in the dark.'},
+  {id:'C28',era:'Era III',qty:2,name:'Parasite Detonation',type:'Combat',cost:'0',power:'+2',rules:'Gains +3 extra Power for EACH Curse Ring currently in this Sector.',flavor:'Every spike is a detonator.'},
+  {id:'C29',era:'Era III',qty:2,name:'Trigger the Cataclysm',type:'Sabotage',cost:'2',power:'',rules:'Immediately COLLAPSE any Sector that currently has at least 2 Collapse Rings!',flavor:'Why wait for fate?'},
+  {id:'C30',era:'Era III',qty:3,name:'Curse Barrage',type:'Sabotage',cost:'1',power:'',rules:'Snap 1 Curse Ring onto 1 unit belonging to EVERY opponent on the board.',flavor:'You get a curse! And YOU get a curse!'},
+  {id:'C31',era:'Era III',qty:2,name:'Proxy War',type:'Sabotage',cost:'1',power:'',rules:'Force an immediate Raid in a Sector where you have 0 units; you choose who is the Raider.',flavor:'Fight for my amusement.'},
+  {id:'C32',era:'Era III',qty:2,name:'Grand Larceny',type:'Sabotage',cost:'2',power:'',rules:'Steal 3 Glory from the player currently in 1st place (or tied for 1st).',flavor:'Tall poppies get harvested.'},
+  {id:'C33',era:'Era III',qty:2,name:'Omega Carapace',type:'Upgrade',cost:'2',power:'',rules:'Snap 2 Buff Rings (+4 Power) onto your Champion; it ignores Curse Ring Power penalties.',flavor:'Unstoppable juggernaut.'},
+  {id:'C34',era:'Era III',qty:1,name:'Rift Overlord',type:'Upgrade',cost:'1',power:'',rules:'Tuck under Faction Board: whenever ANY unit is destroyed anywhere, gain +1 Glory.',flavor:'The galaxy feeds the throne.'},
+  {id:'C35',era:'Era III',qty:2,name:'Scheme: Total Domination',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +8 Glory if you have the most Power in at least 2 active Sectors.',flavor:'Bow before the final empire.'},
+  {id:'C36',era:'Era III',qty:2,name:'Scheme: Chaos Avatar',type:'Scheme',cost:'0',power:'',rules:'Place face-down. End of Era: score +8 Glory if at least 4 Curse Rings are on the board.',flavor:'Pure unmitigated table chaos.'}
+];
+
+const SECTORS = [
+  {id:'S01',pack:'Eldritch Void',name:"Sunken Spire of R'lyeh",h:5,vp:'6 / 3 / 1',raid:'+2 Glory',twist:'Each player with a unit here snaps 1 Curse Ring onto any rival unit on the map.',flavor:'Non-Euclidean stone oozes starlight.'},
+  {id:'S02',pack:'Eldritch Void',name:'Whispering Ossuary',h:4,vp:'5 / 3 / 1',raid:'+1 Energy & +1 Glory',twist:'1st place must destroy 1 of their units on another Sector or give 2 Glory to 2nd place.',flavor:'The bones remember every betrayal.'},
+  {id:'S03',pack:'Eldritch Void',name:'Altar of the Blind God',h:4,vp:'7 / 2 / 0',raid:'Snap 1 Curse Ring on any enemy',twist:'All players with 0 units here gain +1 Energy on their Rage Dial.',flavor:'Madness pays best from a safe distance.'},
+  {id:'S04',pack:'Eldritch Void',name:'Non-Euclidean Library',h:5,vp:'5 / 4 / 2',raid:'Return 1 card from Era discard to hand',twist:'2nd place steals 1 Glory from 1st place before vaporizing.',flavor:'Knowledge is power; plagiarism is faster.'},
+  {id:'S05',pack:'Eldritch Void',name:'Chasm of Crawling Chaos',h:4,vp:'6 / 3 / 2',raid:'+1 Collapse Ring on any Sector',twist:'Stack +1 Collapse Ring onto BOTH adjacent Sectors immediately!',flavor:'One crack splits the whole cosmos.'},
+  {id:'S06',pack:'Eldritch Void',name:'Star-Spawn Nursery',h:5,vp:'6 / 4 / 1',raid:'Snap 1 Buff Ring on your unit here',twist:'Every Curse Ring on units here pays +3 Bounty Glory to 1st place.',flavor:"Don't touch the glowing eggs."},
+  {id:'S07',pack:'Derelict Mega-Station',name:'Leaking Fusion Core',h:4,vp:'7 / 3 / 1',raid:'+2 Energy',twist:'Chain Reaction: destroy 1 Grunt in each adjacent Sector.',flavor:'Warning: containment integrity 4%.'},
+  {id:'S08',pack:'Derelict Mega-Station',name:'Airlock Bay 09',h:4,vp:'5 / 3 / 1',raid:'Push 1 enemy unit to an adjacent Sector',twist:'1st place may evacuate 1 unit here to an adjacent Sector instead of vaporizing it.',flavor:'In space nobody hears you rage-quit.'},
+  {id:'S09',pack:'Derelict Mega-Station',name:'Black-Market Medbay',h:5,vp:'6 / 3 / 2',raid:'Snap 1 Buff Ring on your unit here',twist:'Remove all Curse Rings from the entire map; owners lose 1 Glory per ring removed.',flavor:'Side effects include sudden bankruptcy.'},
+  {id:'S10',pack:'Derelict Mega-Station',name:'Cryo-Vault Zeta',h:5,vp:'5 / 4 / 2',raid:'Deploy 1 free Grunt here',twist:'1st and 2nd place each immediately gain +1 Energy.',flavor:'Freshly thawed and furiously armed.'},
+  {id:'S11',pack:'Derelict Mega-Station',name:'Orbital Targeting Array',h:4,vp:'6 / 2 / 1',raid:'+2 Glory',twist:'1st place destroys any 1 enemy Grunt anywhere on the map.',flavor:'Smile for the orbital laser.'},
+  {id:'S12',pack:'Derelict Mega-Station',name:'Gravity Well Hub',h:6,vp:'8 / 4 / 2',raid:'+2 Glory & +1 Collapse Ring here',twist:'Before scoring pull 1 unit from each adjacent Sector into this Sector!',flavor:'Everything falls inward eventually.'}
+];
+
+const FACTIONS = [
+  {id:'F01',name:'Void-Touched Cultists',theme:'Lovecraftian Eldritch',color:'#6D28D9',tag:'VOID',
+   passive:'Martyrdom Engine: Whenever your unit is destroyed in a Raid or Collapse, gain +1 Glory.',
+   champ:'Herald of Unmaking (Pwr 3, Cost 2): On Death, stack +1 Collapse Ring here & destroy 1 enemy Grunt here.',
+   flaw:'',
+   sigA:{name:'Blasphemous Bargain',type:'Combat',cost:'0',power:'+1',rules:'If you lose this Raid, steal 2 Glory from the winner & snap 1 Curse Ring onto their strongest unit here.'},
+   sigB:{name:'Accelerate the Rift',type:'Action',cost:'1',power:'',rules:'Destroy 1 of your Grunts anywhere to stack +2 Collapse Rings onto its Sector.'}},
+  {id:'F02',name:'Orbital Repo Syndicate',theme:'Sci-Fi Hyper-Capitalists',color:'#D97706',tag:'REPO',
+   passive:'Hostile Takeover: Whenever an opponent Raids a Sector with your units, steal 1 Energy from them first.',
+   champ:'Debt Collector Mech (Pwr 3, Cost 2): On Deploy, snap 1 Curse Ring on an enemy here (or steal 1 Glory).',
+   flaw:'',
+   sigA:{name:'Asset Seizure',type:'Sabotage',cost:'1',power:'',rules:'Steal 1 Buff Ring from any enemy & snap it onto yours, OR force 1 opponent to pay 2 Energy or lose 2 Glory.'},
+   sigB:{name:'Mercenary Contract',type:'Combat',cost:'0',power:'+3',rules:'Clean orbital firepower. No strings attached.'}},
+  {id:'F03',name:'Bio-Swarm Xenomorphs',theme:'Eldritch Sci-Fi Parasites',color:'#059669',tag:'SWARM',
+   passive:'Parasitic Bloom: Whenever you snap a Curse Ring onto an enemy unit, immediately gain +1 Energy.',
+   champ:'Brood Sovereign (Pwr 3, Cost 2): Enemy units here cost +1 extra Energy to March out; +1 Power per Curse Ring here.',
+   flaw:'',
+   sigA:{name:'Spore Burst',type:'Sabotage',cost:'1',power:'',rules:'Snap 1 Curse Ring onto up to 2 different enemy units in the same Sector.'},
+   sigB:{name:'Consume the Host',type:'Combat',cost:'0',power:'+2',rules:'Before Combat: destroy 1 enemy Grunt wearing a Curse Ring here & claim its +2 Glory Bounty.'}},
+  {id:'F04',name:'Feral Middle-Managers',theme:'Smash-Up Corporate Chaos',color:'#E11D48',tag:'SYNC',
+   passive:'Take Credit Upstairs: You win all ties in Raids and Sector Collapses instead of everyone losing.',
+   champ:'Regional Vice-Warlord (Pwr 3, Cost 3): Once/Era (0 Energy), force an opponent here to spend 1 Energy.',
+   flaw:'Flaw: Champion costs 3 Energy to Deploy.',
+   sigA:{name:'Hostile Restructuring',type:'Sabotage',cost:'1',power:'',rules:'Move up to 2 enemy units from 1 Sector to adjacent Sectors of your choice.'},
+   sigB:{name:'Synergy Pivot',type:'Combat',cost:'0',power:'+2',rules:"Before Combat: replace this card's +2 Power with the printed Power of an opponent's revealed Combat card."}}
+];
+
+let customCards = [];
+
+const TYPE_COLOR = {
+  Combat: '#e11d48',
+  Sabotage: '#9333ea',
+  Upgrade: '#0284c7',
+  Scheme: '#d97706',
+  Action: '#059669'
+};
+
+function makeDraftCardHTML(c) {
+  const frame = TYPE_COLOR[c.type] || '#475569';
+  return `<div class="card" style="--frame:${frame}">
+    <div class="card-inner">
+      <div>
+        <div class="card-top">
+          <span class="badge">${c.era} • ${c.type}</span>
+          <span class="cost-pill">${c.cost} EN</span>
+        </div>
+        <div class="card-title">${c.name}</div>
+        ${c.power ? `<div class="power-box">${c.power} PWR</div>` : ''}
+      </div>
+      <div class="rules">${c.rules}</div>
+      <div>
+        ${c.flavor ? `<div class="flavor">"${c.flavor}"</div>` : ''}
+        <div class="footer-meta"><span>RIFT RAGE</span><span>${c.id}</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function makeSectorCardHTML(s) {
+  const frame = s.pack === 'Eldritch Void' ? '#7c3aed' : '#0891b2';
+  return `<div class="card" style="--frame:${frame}">
+    <div class="card-inner">
+      <div>
+        <div class="card-top">
+          <span class="badge">${s.pack}</span>
+          <span class="cost-pill">H: ${s.h}</span>
+        </div>
+        <div class="card-title">${s.name}</div>
+        <div class="sector-grid">
+          <div class="sector-stat"><span>1ST / 2ND / 3RD</span>${s.vp}</div>
+          <div class="sector-stat" style="grid-column:span 2"><span>RAID BONUS</span>${s.raid}</div>
+        </div>
+      </div>
+      <div class="rules"><strong>COLLAPSE TWIST:</strong> ${s.twist}</div>
+      <div>
+        <div class="flavor">"${s.flavor}"</div>
+        <div class="footer-meta"><span>SECTOR CARD</span><span>${s.id}</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function makeFactionCardsHTML(f) {
+  const board = `<div class="card" style="--frame:${f.color}">
+    <div class="card-inner">
+      <div>
+        <div class="card-top">
+          <span class="badge">FACTION BOARD</span>
+          <span class="cost-pill">${f.tag}</span>
+        </div>
+        <div class="card-title">${f.name}</div>
+        <div class="card-sub">${f.theme}</div>
+      </div>
+      <div class="rules">
+        <div style="margin-bottom:1.8mm"><strong>PASSIVE:</strong> ${f.passive}</div>
+        <div style="margin-bottom:1.5mm"><strong>CHAMPION:</strong> ${f.champ}</div>
+        ${f.flaw ? `<div style="color:#be123c;font-weight:700">${f.flaw}</div>` : ''}
+      </div>
+      <div class="footer-meta"><span>6 GRUNTS • 1 CHAMP</span><span>${f.id}</span></div>
+    </div>
+  </div>`;
+
+  const sigs = [f.sigA, f.sigB].map((s, idx) => `<div class="card" style="--frame:${f.color}">
+    <div class="card-inner">
+      <div>
+        <div class="card-top">
+          <span class="badge">${f.tag} SIG ${idx === 0 ? 'A' : 'B'}</span>
+          <span class="cost-pill">${s.cost} EN</span>
+        </div>
+        <div class="card-title">${s.name}</div>
+        <div class="card-sub">${f.name} • ${s.type}</div>
+        ${s.power ? `<div class="power-box">${s.power} PWR</div>` : ''}
+      </div>
+      <div class="rules">${s.rules}</div>
+      <div class="footer-meta"><span>CHOOSE 1 PER ERA</span><span>${f.id}-S${idx+1}</span></div>
+    </div>
+  </div>`);
+
+  return [board, ...sigs];
+}
+
+function render() {
+  const expand = document.getElementById('chk-expand').checked;
+  const ink = document.getElementById('chk-ink').checked;
+  document.body.classList.toggle('ink-saver', ink);
+
+  const cards = [];
+  const eras = new Set();
+  if (document.getElementById('chk-era1').checked) eras.add('Era I');
+  if (document.getElementById('chk-era2').checked) eras.add('Era II');
+  if (document.getElementById('chk-era3').checked) eras.add('Era III');
+
+  for (const c of DRAFT_CARDS) {
+    if (!eras.has(c.era)) continue;
+    const count = expand ? c.qty : 1;
+    for (let i = 0; i < count; i++) cards.push(makeDraftCardHTML(c));
+  }
+  if (document.getElementById('chk-sectors').checked) {
+    for (const s of SECTORS) cards.push(makeSectorCardHTML(s));
+  }
+  if (document.getElementById('chk-factions').checked) {
+    for (const f of FACTIONS) cards.push(...makeFactionCardsHTML(f));
+  }
+  for (const cc of customCards) cards.push(makeDraftCardHTML(cc));
+
+  const container = document.getElementById('sheets');
+  container.innerHTML = '';
+  for (let i = 0; i < cards.length; i += 9) {
+    const sheet = document.createElement('div');
+    sheet.className = 'sheet';
+    sheet.innerHTML = cards.slice(i, i + 9).join('');
+    container.appendChild(sheet);
+  }
+  const pages = Math.ceil(cards.length / 9);
+  document.getElementById('stats').textContent = `${cards.length} cards • ${pages} A4 sheet${pages===1?'':'s'}`;
+}
+
+document.querySelectorAll('.toolbar input[type=checkbox]').forEach(el => el.addEventListener('change', render));
+
+document.getElementById('csv-upload').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const lines = reader.result.split(/\r?\n/).filter(Boolean);
+    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+    customCards = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || lines[i].split(',');
+      const row = {};
+      headers.forEach((h, idx) => row[h] = (cols[idx] || '').replace(/^"|"$/g, '').trim());
+      if (!row.name) continue;
+      const qty = parseInt(row.qty || '1', 10) || 1;
+      for (let q = 0; q < qty; q++) {
+        customCards.push({
+          id: row.cardid || `CSV-${i}`,
+          era: row.era || 'Custom',
+          type: row.type || 'Sabotage',
+          cost: row.cost || '1',
+          power: row.power || '',
+          name: row.name,
+          rules: row.rules || '',
+          flavor: row.flavor || ''
+        });
+      }
+    }
+    render();
+  };
+  reader.readAsText(file);
+});
+
+render();
+</script>
+</body>
+</html>

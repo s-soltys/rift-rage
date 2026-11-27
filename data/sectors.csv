@@ -1,0 +1,13 @@
+SectorID,Pack,Name,CollapseHeight,VP1st,VP2nd,VP3rd,RaidBonus,CollapseTwist,Flavor
+S01,Eldritch Void,Sunken Spire of R'lyeh,5,6,3,1,+2 Glory,Each player with a unit here stacks +1 Hazard Ring onto any other Sector's Tower.,Non-Euclidean stone oozes starlight.
+S02,Eldritch Void,Whispering Ossuary,4,5,3,1,+1 Energy & +1 Glory,1st place destroys 1 own unit elsewhere or gives 2 Glory to 2nd place.,The bones remember every betrayal.
+S03,Eldritch Void,Altar of the Blind God,4,7,2,0,Stack +1 Hazard Ring anywhere,All players with 0 units here gain +1 Energy on their Rage Dial.,Madness pays best from a safe distance.
+S04,Eldritch Void,Non-Euclidean Library,5,5,4,2,+1 Glory & +1 Energy,2nd place steals 1 Glory from 1st place before vaporizing.,Knowledge is power; plagiarism is faster.
+S05,Eldritch Void,Chasm of Crawling Chaos,4,6,3,2,+1 Collapse Ring on any Sector,Stack +1 Collapse Ring onto BOTH adjacent Sectors immediately!,One crack splits the whole cosmos.
+S06,Eldritch Void,Star-Spawn Nursery,5,6,4,1,Drop 1 Buff Riser on your unit here,Each Hazard Ring on this Tower pays +2 bonus Glory to 1st place.,Don't touch the glowing eggs.
+S07,Derelict Mega-Station,Leaking Fusion Core,4,7,3,1,+2 Energy,Chain Reaction: destroy 1 Grunt in each adjacent Sector.,Warning: containment integrity 4%.
+S08,Derelict Mega-Station,Airlock Bay 09,4,5,3,1,Shove 1 enemy unit to adjacent Sector,1st place may evacuate 1 unit here to an adjacent Sector instead of vaporizing it.,In space nobody hears you rage-quit.
+S09,Derelict Mega-Station,Black-Market Medbay,5,6,3,2,Drop 1 Buff Riser on your unit here,All Curse Mines on Faction Boards detonate immediately (-1 Glory each) and clear.,Side effects include sudden bankruptcy.
+S10,Derelict Mega-Station,Cryo-Vault Zeta,5,5,4,2,Deploy 1 free Grunt here,1st and 2nd place each immediately gain +1 Energy.,Freshly thawed and furiously armed.
+S11,Derelict Mega-Station,Orbital Targeting Array,4,6,2,1,+2 Glory,1st place destroys any 1 enemy Grunt anywhere on the map.,Smile for the orbital laser.
+S12,Derelict Mega-Station,Gravity Well Hub,6,8,4,2,+2 Glory & +1 Collapse Ring here,Before scoring pull 1 unit from each adjacent Sector into this Sector!,Everything falls inward eventually.

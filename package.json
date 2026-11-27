@@ -1,0 +1,11 @@
+{
+  "name": "rift-rage",
+  "version": "2.0.0",
+  "type": "module",
+  "description": "RIFT RAGE v2.0 — Smash Up x Blood Rage hybrid board game with zero-clip 3D-printable STL hardware, AI balance harness, MTG-sleeve print studio, and live GitHub Pages Web Lab.",
+  "scripts": {
+    "test": "node scripts/test.mjs",
+    "sim": "node engine/harness.mjs --games 300 --players 4 --pack MIXED",
+    "build:pages": "node scripts/build_pages.mjs"
+  }
+}
