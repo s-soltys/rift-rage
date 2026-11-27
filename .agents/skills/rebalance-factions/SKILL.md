@@ -29,3 +29,9 @@ Use the deterministic Monte Carlo + Multi-Persona harness to diagnose and resolv
    npm run generate
    npm run harness:verify
    ```
+
+## Stage 2: Qualitative Parallel LLM Playtests (OpenCode Zen / Go)
+Use the visual multi-table runner (`npm run playtest:ui`) or CLI (`npm run playtest:llm`) to collect LLM reasoning (`summary.json`, `highlights.md`, `games.jsonl`) in `logs/playtests/<run-id>/`:
+1. Check `logs/playtests/` first for an existing `<latest>` run (`highlights.md` + `summary.json`) rather than running live LLM games inside the agent loop.
+2. Inspect `logs/playtests/<run-id>/highlights.md` for confusing card wording, `NOPE!` stack mind-games, kingmaking, held-at-end clunky cards, or runaway snowballing.
+3. Cross-reference those qualitative findings against `npm run audit`, execute one bounded SSOT edit pass in `spec/core_rules.json` / `engine/game_data.mjs`, run `npm run generate && npm run harness:verify` once, and stop.

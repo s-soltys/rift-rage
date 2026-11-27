@@ -12,6 +12,8 @@
     "audit": "node scripts/balance_audit.mjs",
     "audit:gate": "node scripts/balance_audit.mjs --gate",
     "build:pages": "node scripts/build_pages.mjs",
+    "playtest:ui": "node scripts/playtest_server.mjs",
+    "playtest:llm": "node scripts/llm_playtest.mjs",
     "harness:verify": "node scripts/generate_all.mjs --check && node scripts/test.mjs && node scripts/balance_audit.mjs --gate && node scripts/build_pages.mjs"
   }
 }

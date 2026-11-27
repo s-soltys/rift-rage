@@ -7,7 +7,7 @@ description: >-
 
 # Tabletop Playtest Council (V2 Unstable Rift Edition)
 
-Before finalizing a major mechanic or faction overhaul, convene the 5 specialized personas in `.agents/personas/` (using subagents or `/swarm` workers) to review the diff against `spec/core_rules.json`, `engine/rules_engine.mjs`, and `npm run audit` output.
+Before finalizing a major mechanic or faction overhaul, convene the 5 specialized personas in `.agents/personas/` (using subagents or `/swarm` workers) to review the diff against `spec/core_rules.json`, `engine/rules_engine.mjs`, `npm run audit` output, and the latest `logs/playtests/<run-id>/highlights.md` (if present).
 
 ## Council Roster
 1. **Rules Architect** (`.agents/personas/rules-architect.md`) — Checks edge cases, LIFO Instant stack ordering, tie-breaking, and 1:1 parity between `rules_engine.mjs` and generated docs.

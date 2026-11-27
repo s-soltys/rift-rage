@@ -635,7 +635,7 @@ export function startTurn(state, rng) {
   state.phase = 'PLAY';
 }
 
-function advanceToNextTurn(state, rng) {
+export function advanceToNextTurn(state, rng) {
   if (checkGameEnd(state)) return;
   const prev = state.turnPlayer;
   const next = nextLivingIdx(state, prev);

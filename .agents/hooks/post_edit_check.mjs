@@ -19,7 +19,7 @@ async function main() {
         process.stderr.write(`Invalid JSON in spec/core_rules.json: ${err.message}\n`);
         process.exit(2);
       }
-    } else if (targetPath.endsWith('.mjs') && targetPath.includes(`${path.sep}engine${path.sep}`)) {
+    } else if (targetPath.endsWith('.mjs') && (targetPath.includes(`${path.sep}engine${path.sep}`) || targetPath.includes(`${path.sep}scripts${path.sep}`))) {
       try {
         execFileSync(process.execPath, ['--check', targetPath], { stdio: 'pipe' });
       } catch (err) {

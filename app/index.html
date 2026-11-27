@@ -414,10 +414,26 @@
     </section>
 
     <!-- ========================================================= -->
-    <!-- TAB 3: LIVE PLAYTEST ARENA (V2 HUMAN / BOT / LLM) -->
+    <!-- TAB 3: LIVE PLAYTEST ARENA (V2 HUMAN / BOT / MULTI-TABLE LLM) -->
     <!-- ========================================================= -->
     <section id="tab-arena" role="tabpanel" aria-labelledby="tabbtn-arena" hidden="until-found" class="tab-panel">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <!-- Arena Sub-Mode Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)] text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="arena-mode-single-btn" onclick="setArenaSubMode('single')" class="px-3 py-1.5 rounded-lg font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">
+              Single Table (Human / Bot / LLM)
+            </button>
+            <button type="button" id="arena-mode-multi-btn" onclick="setArenaSubMode('multi')" class="px-3 py-1.5 rounded-lg font-bold border border-[var(--border)] bg-[var(--background)]">
+              Multi-Table LLM Watch (OpenCode Go)
+            </button>
+          </div>
+          <div id="mt-server-pill" class="px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] text-[11px] font-semibold text-[var(--muted-foreground)]">
+            Checking local playtest server...
+          </div>
+        </div>
+
+        <div id="arena-single-view" class="space-y-4">
         <!-- Setup Bar -->
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)] text-xs">
           <div class="flex flex-wrap items-center gap-2">
@@ -472,13 +488,20 @@
 
         <!-- Optional Live LLM Config Drawer -->
         <div id="llm-drawer" class="hidden p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
-          <div class="font-bold">Generative AI (LLM) Rules-Enforced Playtester Config</div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold">Generative AI (LLM) Rules-Enforced Playtester Config</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="applySingleLLMPreset('zen-free')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-semibold hover:border-[var(--primary)]">OpenCode Zen Free</button>
+              <button type="button" onclick="applySingleLLMPreset('go')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-semibold hover:border-[var(--primary)]">OpenCode Go</button>
+              <button type="button" onclick="applySingleLLMPreset('ollama')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-semibold hover:border-[var(--primary)]">Ollama Local</button>
+            </div>
+          </div>
           <p class="text-[var(--muted-foreground)]">
-            Optional: Connect any OpenAI-compatible endpoint to pilot Seat 1 (or all seats) with live personality trash-talk. The Rules Engine strictly validates every returned JSON <code class="font-mono">actionIndex</code> via <code class="font-mono">buildLLMPrompt</code> / <code class="font-mono">parseAndValidateLLMAction</code>.
+            Optional: Connect any OpenAI-compatible endpoint (such as OpenCode Zen / OpenCode Go) to pilot Seat 1 or all seats with live personality trash-talk. The Rules Engine strictly validates every returned JSON <code class="font-mono">actionIndex</code> via <code class="font-mono">buildLLMPrompt</code> / <code class="font-mono">parseAndValidateLLMAction</code>.
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input id="llm-endpoint" type="text" value="https://api.openai.com/v1/chat/completions" placeholder="API Endpoint URL" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
-            <input id="llm-model" type="text" value="gpt-4o-mini" placeholder="Model name" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
+            <input id="llm-endpoint" type="text" value="https://opencode.ai/zen/v1/chat/completions" placeholder="API Endpoint URL" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
+            <input id="llm-model" type="text" value="deepseek-v4.1-flash-free" placeholder="Model name" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
             <input id="llm-key" type="password" placeholder="API Key (stored in memory only)" class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
           </div>
           <label class="inline-flex items-center gap-2 pt-1">
@@ -515,6 +538,160 @@
           <div class="lg:col-span-5 bg-[var(--background)] border border-[var(--border)] rounded-xl p-3.5 space-y-2">
             <div class="font-bold text-xs">Combat &amp; Chaos Log</div>
             <div id="arena-log" class="font-mono text-xs space-y-1 max-h-96 overflow-y-auto whitespace-pre-wrap text-[var(--muted-foreground)]"></div>
+          </div>
+        </div>
+        </div>
+
+        <!-- MULTI-TABLE PARALLEL LLM WATCH DASHBOARD -->
+        <div id="arena-multitable-view" class="hidden space-y-4 text-xs">
+          <div id="mt-offline-banner" class="hidden p-3 rounded-xl border border-amber-500/50 bg-amber-500/10 space-y-1">
+            <div class="font-bold text-amber-400">Local Playtest Runner Not Connected (Static Mode)</div>
+            <p class="text-[var(--muted-foreground)]">
+              To run parallel OpenCode Zen / Go playtests across multiple live tables and export <code class="font-mono">logs/playtests/&lt;run-id&gt;/</code> for agent balance tuning, start the local runner in your terminal:
+              <code class="font-mono px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">npm run playtest:ui</code> and open <code class="font-mono">http://127.0.0.1:4173/</code>.
+            </p>
+          </div>
+
+          <!-- Trigger & Provider Config -->
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm">Parallel LLM Playtest Runner (OpenCode Zen Free → OpenCode Go)</h3>
+                <p class="text-[var(--muted-foreground)]">Run 2–8 concurrent Rift Rage tables, watch HP/Heat/Crown/reasons live, and export compact logs for your coding agent.</p>
+              </div>
+              <div id="mt-env-key-badge" class="hidden px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-bold"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              <label class="space-y-1">
+                <span class="text-[var(--muted-foreground)] font-semibold">Provider Preset</span>
+                <select id="mt-preset" onchange="onMtPresetChange()" class="w-full px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-semibold">
+                  <option value="opencode-zen-free">OpenCode Zen Free (DeepSeek V4.1 Flash → Go)</option>
+                  <option value="opencode-go">OpenCode Go (DeepSeek V4.1 Flash)</option>
+                  <option value="heuristic-demo">Offline Heuristic Bots ($0 Instant Preview)</option>
+                  <option value="ollama">Local Ollama</option>
+                  <option value="custom">Custom OpenAI-Compatible</option>
+                </select>
+              </label>
+              <label class="space-y-1">
+                <span class="text-[var(--muted-foreground)] font-semibold">API Endpoint</span>
+                <input id="mt-endpoint" type="text" value="https://opencode.ai/zen/v1/chat/completions" class="w-full px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
+              </label>
+              <label class="space-y-1">
+                <span class="text-[var(--muted-foreground)] font-semibold">Model ID</span>
+                <div class="flex gap-1">
+                  <input id="mt-model" type="text" list="mt-models-list" value="deepseek-v4.1-flash-free" class="w-full px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
+                  <datalist id="mt-models-list"></datalist>
+                  <button type="button" onclick="fetchMtModels()" class="px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-semibold shrink-0 hover:border-[var(--primary)]">Fetch</button>
+                </div>
+              </label>
+              <label class="space-y-1">
+                <span class="text-[var(--muted-foreground)] font-semibold">API Key (optional if in .env)</span>
+                <input id="mt-apikey" type="password" placeholder="Uses .env OPENCODE_API_KEY if blank" class="w-full px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
+              </label>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="flex items-center gap-1.5 bg-[var(--card)] border border-[var(--border)] rounded-lg px-2.5 py-1.5">
+                  <span class="text-[var(--muted-foreground)]">Games:</span>
+                  <select id="mt-games" class="bg-transparent font-semibold text-[var(--foreground)]">
+                    <option value="2">2</option>
+                    <option value="4">4</option>
+                    <option value="8" selected>8</option>
+                    <option value="12">12</option>
+                    <option value="16">16</option>
+                  </select>
+                </label>
+                <label class="flex items-center gap-1.5 bg-[var(--card)] border border-[var(--border)] rounded-lg px-2.5 py-1.5">
+                  <span class="text-[var(--muted-foreground)]">Parallel Tables:</span>
+                  <select id="mt-concurrency" class="bg-transparent font-semibold text-[var(--foreground)]">
+                    <option value="2">2</option>
+                    <option value="4" selected>4</option>
+                    <option value="6">6</option>
+                    <option value="8">8</option>
+                  </select>
+                </label>
+                <label class="flex items-center gap-1.5 bg-[var(--card)] border border-[var(--border)] rounded-lg px-2.5 py-1.5">
+                  <span class="text-[var(--muted-foreground)]">Players:</span>
+                  <select id="mt-players" class="bg-transparent font-semibold text-[var(--foreground)]">
+                    <option value="3">3P</option>
+                    <option value="4" selected>4P</option>
+                    <option value="5">5P</option>
+                  </select>
+                </label>
+                <label class="flex items-center gap-1.5 bg-[var(--card)] border border-[var(--border)] rounded-lg px-2.5 py-1.5">
+                  <span class="text-[var(--muted-foreground)]">Sectors:</span>
+                  <select id="mt-pack" class="bg-transparent font-semibold text-[var(--foreground)]">
+                    <option value="MIXED">Mixed (12)</option>
+                    <option value="Eldritch Void">Eldritch Void</option>
+                    <option value="Derelict Mega-Station">Derelict Station</option>
+                  </select>
+                </label>
+                <label class="flex items-center gap-1.5 bg-[var(--card)] border border-[var(--border)] rounded-lg px-2.5 py-1.5">
+                  <span class="text-[var(--muted-foreground)]">Seats:</span>
+                  <select id="mt-seat-mode" class="bg-transparent font-semibold text-[var(--foreground)]">
+                    <option value="ALL_LLM" selected>All LLM</option>
+                    <option value="SEAT1_LLM">Seat 1 LLM vs Bots</option>
+                    <option value="MIXED_50">2 LLM vs 2 Bots</option>
+                    <option value="HEURISTIC_ONLY">Heuristic Bots Only</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="mt-skip-trivial" checked />
+                  <span>Skip 1-option turns</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="mt-auto-fallback" checked />
+                  <span>Auto-fallback Free → OpenCode Go</span>
+                </label>
+                <button type="button" id="mt-start-btn" onclick="startMultiTableRun()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold hover:opacity-90">
+                  Launch Parallel Playtest
+                </button>
+                <button type="button" id="mt-stop-btn" onclick="stopMultiTableRun()" disabled class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-semibold opacity-50">
+                  Stop Run
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notice Banner (Fallback / Status) -->
+          <div id="mt-notice-banner" class="hidden p-2.5 rounded-xl border border-amber-500/50 bg-amber-500/10 font-semibold"></div>
+
+          <!-- Progress & Live Telemetry Strip -->
+          <div id="mt-progress-wrap" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="mt-progress-label" class="font-bold">Idle — Ready to launch parallel playtest batch</span>
+              <span id="mt-live-kpis" class="font-mono text-[11px] text-[var(--muted-foreground)]"></span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+              <div id="mt-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-200" style="width:0%"></div>
+            </div>
+            <div id="mt-live-wins" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+          </div>
+
+          <!-- Multi-Table Live Grid -->
+          <div id="mt-tables-grid" class="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
+            <div class="xl:col-span-2 p-6 rounded-xl bg-[var(--background)] border border-dashed border-[var(--border)] text-center text-[var(--muted-foreground)]">
+              Click <strong>Launch Parallel Playtest</strong> to watch multiple Rift Rage tables simultaneously.
+            </div>
+          </div>
+
+          <!-- Past Runs & Agent Balance Handoff -->
+          <div id="mt-history-panel" class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-sm">Saved Playtest Logs &amp; Agent Balance Handoff</div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="mt-run-select" onchange="loadSelectedMtRun()" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-mono max-w-xs"></select>
+                <button type="button" onclick="refreshMtRunsList()" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-semibold">Refresh</button>
+                <button type="button" onclick="copyMtBalancePrompt()" class="px-3 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">Copy Agent Balance Prompt</button>
+              </div>
+            </div>
+            <div id="mt-run-summary" class="space-y-3"></div>
+            <pre id="mt-highlights-preview" class="hidden max-h-72 overflow-y-auto p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono text-[11px] whitespace-pre-wrap text-[var(--muted-foreground)]"></pre>
           </div>
         </div>
       </div>
@@ -856,6 +1033,24 @@
         <div id="zoom-dialog-card" class="sm:col-span-6 max-w-[300px] w-full mx-auto"></div>
         <div id="zoom-dialog-meta" class="sm:col-span-6 space-y-3 text-xs"></div>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog for Live Multi-Table Inspection -->
+  <dialog id="mt-inspect-dialog" class="card-zoom-dialog" closedby="any" aria-labelledby="mt-inspect-title">
+    <div class="p-4 sm:p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
+        <div>
+          <div id="mt-inspect-kicker" class="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]"></div>
+          <h1 id="mt-inspect-title" class="text-lg font-bold">Table Inspector</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" autofocus class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold hover:opacity-90">
+            Close
+          </button>
+        </form>
+      </div>
+      <div id="mt-inspect-body" class="space-y-3 text-xs"></div>
     </div>
   </dialog>
 
@@ -2732,15 +2927,18 @@ function openCardZoomModal(idx) {
 
 // Safari fallback for <dialog closedby="any">
 (function setupDialogLightDismissFallback() {
-  const dlg = document.getElementById('card-zoom-dialog');
-  if (!dlg || ('closedBy' in HTMLDialogElement.prototype)) return;
-  const outside = (e) => {
-    const r = dlg.getBoundingClientRect();
-    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-  };
-  let pressedOutside = false;
-  dlg.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
-  dlg.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e)) dlg.close(); });
+  if ('closedBy' in HTMLDialogElement.prototype) return;
+  for (const id of ['card-zoom-dialog', 'mt-inspect-dialog']) {
+    const dlg = document.getElementById(id);
+    if (!dlg) continue;
+    const outside = (e) => {
+      const r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    dlg.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
+    dlg.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e)) dlg.close(); });
+  }
 })();
 
 // =========================================================================
@@ -4000,6 +4198,534 @@ function refreshAll() {
   renderPrintCanvas();
 }
 
+// =========================================================================
+// TAB 3: MULTI-TABLE PARALLEL LLM WATCH DASHBOARD (OPENCODE ZEN / GO)
+// =========================================================================
+const MT_STATE = {
+  connected: false,
+  presets: {},
+  activeRunId: null,
+  eventSource: null,
+  tables: new Map(),
+  completedGames: 0,
+  totalGames: 0,
+  winTally: {},
+  latestSummary: null,
+  latestRunDetail: null,
+  inspectSlot: null
+};
+
+function applySingleLLMPreset(kind) {
+  const ep = document.getElementById('llm-endpoint');
+  const md = document.getElementById('llm-model');
+  if (kind === 'zen-free') {
+    ep.value = 'https://opencode.ai/zen/v1/chat/completions';
+    md.value = 'deepseek-v4.1-flash-free';
+  } else if (kind === 'go') {
+    ep.value = 'https://opencode.ai/zen/go/v1/chat/completions';
+    md.value = 'deepseek-v4.1-flash';
+  } else if (kind === 'ollama') {
+    ep.value = 'http://localhost:11434/v1/chat/completions';
+    md.value = 'qwen2.5:7b';
+  }
+}
+
+function setArenaSubMode(mode) {
+  const isMulti = mode === 'multi';
+  document.getElementById('arena-single-view').classList.toggle('hidden', isMulti);
+  document.getElementById('arena-multitable-view').classList.toggle('hidden', !isMulti);
+  const sBtn = document.getElementById('arena-mode-single-btn');
+  const mBtn = document.getElementById('arena-mode-multi-btn');
+  sBtn.className = isMulti
+    ? 'px-3 py-1.5 rounded-lg font-bold border border-[var(--border)] bg-[var(--background)]'
+    : 'px-3 py-1.5 rounded-lg font-bold bg-[var(--primary)] text-[var(--primary-foreground)]';
+  mBtn.className = isMulti
+    ? 'px-3 py-1.5 rounded-lg font-bold bg-[var(--primary)] text-[var(--primary-foreground)]'
+    : 'px-3 py-1.5 rounded-lg font-bold border border-[var(--border)] bg-[var(--background)]';
+}
+
+function onMtPresetChange() {
+  const presetId = document.getElementById('mt-preset').value;
+  const fallbackPresets = {
+    'opencode-zen-free': { endpoint: 'https://opencode.ai/zen/v1/chat/completions', model: 'deepseek-v4.1-flash-free', isLLM: true },
+    'opencode-go': { endpoint: 'https://opencode.ai/zen/go/v1/chat/completions', model: 'deepseek-v4.1-flash', isLLM: true },
+    'heuristic-demo': { endpoint: '', model: 'heuristic-v2', isLLM: false },
+    ollama: { endpoint: 'http://localhost:11434/v1/chat/completions', model: 'qwen2.5:7b', isLLM: true },
+    custom: { endpoint: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', isLLM: true }
+  };
+  const cfg = MT_STATE.presets[presetId] || fallbackPresets[presetId];
+  if (!cfg) return;
+  document.getElementById('mt-endpoint').value = cfg.endpoint || '';
+  document.getElementById('mt-model').value = cfg.model || '';
+  const seatSel = document.getElementById('mt-seat-mode');
+  if (presetId === 'heuristic-demo') {
+    seatSel.value = 'HEURISTIC_ONLY';
+  } else if (seatSel.value === 'HEURISTIC_ONLY') {
+    seatSel.value = 'ALL_LLM';
+  }
+}
+
+function showMtNotice(level, msg) {
+  const el = document.getElementById('mt-notice-banner');
+  if (!msg) {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  el.classList.remove('hidden');
+  el.style.borderColor = level === 'error' ? 'var(--error)' : 'var(--warning)';
+  el.style.color = level === 'error' ? 'var(--error)' : 'var(--warning)';
+  el.textContent = msg;
+}
+
+function setMtRunningUI(isRunning) {
+  const startBtn = document.getElementById('mt-start-btn');
+  const stopBtn = document.getElementById('mt-stop-btn');
+  startBtn.disabled = isRunning;
+  startBtn.classList.toggle('opacity-50', isRunning);
+  stopBtn.disabled = !isRunning;
+  stopBtn.classList.toggle('opacity-50', !isRunning);
+}
+
+async function fetchMtModels() {
+  if (!MT_STATE.connected) {
+    showMtNotice('error', 'Start the local runner (`npm run playtest:ui`) to fetch models.');
+    return;
+  }
+  const endpoint = document.getElementById('mt-endpoint').value.trim();
+  const apiKey = document.getElementById('mt-apikey').value.trim();
+  showMtNotice('', '');
+  try {
+    const res = await fetch('/api/models', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint, apiKey })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      showMtNotice('error', `Model fetch failed (${data.modelsUrl || endpoint}): ${data.error}`);
+      return;
+    }
+    const dl = document.getElementById('mt-models-list');
+    dl.innerHTML = (data.models || []).map(id => `<option value="${escHtml(id)}"></option>`).join('');
+    if (data.models && data.models.length && !data.models.includes(document.getElementById('mt-model').value.trim())) {
+      const preferred = data.models.find(m => /deepseek.*flash.*free/i.test(m)) ||
+        data.models.find(m => /deepseek.*flash/i.test(m)) ||
+        data.models.find(m => /deepseek/i.test(m)) ||
+        data.models[0];
+      if (preferred) document.getElementById('mt-model').value = preferred;
+    }
+    showMtNotice('warning', `Loaded ${data.models.length} model(s) from ${data.modelsUrl}`);
+  } catch (err) {
+    showMtNotice('error', err.message || 'Failed to fetch models');
+  }
+}
+
+function renderMtProgress() {
+  const pct = MT_STATE.totalGames > 0 ? Math.round((MT_STATE.completedGames / MT_STATE.totalGames) * 100) : 0;
+  document.getElementById('mt-progress-bar').style.width = `${pct}%`;
+  const runningCount = [...MT_STATE.tables.values()].filter(t => t.status === 'running').length;
+  document.getElementById('mt-progress-label').textContent = MT_STATE.activeRunId
+    ? `Run ${MT_STATE.activeRunId} • Games ${MT_STATE.completedGames}/${MT_STATE.totalGames} (${pct}%) • ${runningCount} live table(s)`
+    : (MT_STATE.completedGames > 0 ? `Completed ${MT_STATE.completedGames}/${MT_STATE.totalGames} games` : 'Idle — Ready to launch parallel playtest batch');
+
+  if (MT_STATE.latestSummary?.llmStats) {
+    const ls = MT_STATE.latestSummary.llmStats;
+    document.getElementById('mt-live-kpis').textContent = `Calls: ${ls.calls} • Skipped: ${ls.skippedTrivial} • Fallbacks: ${ls.invalidJsonFallbacks + ls.errorFallbacks} • Avg ${ls.avgLatencyMs}ms • Tokens: ${ls.promptTokens}+${ls.completionTokens}`;
+  }
+
+  const winsEl = document.getElementById('mt-live-wins');
+  const entries = Object.entries(MT_STATE.winTally);
+  winsEl.innerHTML = entries.map(([tag, cnt]) => {
+    const f = FACTIONS.find(x => x.tag === tag);
+    const col = f ? f.color : '#64748b';
+    return `<span class="px-2 py-0.5 rounded font-bold text-white text-[11px]" style="background:${col}">${escHtml(tag)}: ${cnt}W</span>`;
+  }).join('');
+}
+
+function renderMtTablesGrid() {
+  const grid = document.getElementById('mt-tables-grid');
+  const list = [...MT_STATE.tables.values()].sort((a, b) => a.slot - b.slot);
+  if (!list.length) {
+    grid.innerHTML = `<div class="xl:col-span-2 p-6 rounded-xl bg-[var(--background)] border border-dashed border-[var(--border)] text-center text-[var(--muted-foreground)]">Waiting for tables to start...</div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(t => {
+    const sec = t.sector;
+    const crownP = t.crownHolder >= 0 ? t.players[t.crownHolder] : null;
+    const rings = Array.from({ length: sec.heatLimit || 3 }).map((_, i) =>
+      `<span class="inline-block w-3 h-2 rounded-sm border ${i < sec.heat ? 'bg-amber-500 border-amber-300' : 'bg-slate-800/60 border-slate-600/50'}"></span>`
+    ).join('');
+    const statusPill = t.status === 'finished'
+      ? `<span class="px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">🏆 ${escHtml(t.winnerTag || 'DONE')}</span>`
+      : `<span class="px-2 py-0.5 rounded font-bold bg-sky-500/15 text-sky-400 border border-sky-500/35">R${t.round} • ${escHtml(t.phase)}</span>`;
+
+    const playersHtml = t.players.map(p => {
+      const hpPct = Math.max(0, Math.min(100, Math.round((p.hp / (p.maxHp || 25)) * 100)));
+      const isAct = t.status === 'running' && t.deciderIdx === p.idx;
+      return `<div class="flex items-center gap-2 px-2 py-1 rounded-lg bg-[var(--card)] border ${isAct ? 'border-[var(--primary)]' : 'border-[var(--border)]'} ${p.eliminated ? 'opacity-45 grayscale' : ''}">
+        <span class="w-1.5 h-6 rounded-full shrink-0" style="background:${p.color}"></span>
+        <span class="font-bold w-16 truncate" style="color:${p.color}">${escHtml(p.tag)}${t.crownHolder === p.idx ? ' 👑' : ''}</span>
+        <span class="px-1 py-0.5 rounded text-[9px] font-mono bg-[var(--background)] border border-[var(--border)]">${escHtml(p.controller)}</span>
+        <div class="flex-1 h-2 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+          <div class="h-full rounded-full" style="width:${hpPct}%;background:${p.hp <= 6 ? 'var(--error)' : p.color}"></div>
+        </div>
+        <span class="font-mono font-bold w-12 text-right">${p.eliminated ? 'KO' : `${p.hp}/${p.maxHp}`}</span>
+        <span class="font-mono text-[10px] text-[var(--muted-foreground)] hidden sm:inline">⚔${p.strikePower} • C${p.crew.length}</span>
+      </div>`;
+    }).join('');
+
+    const la = t.lastAction;
+    const feedHtml = la
+      ? `<div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-1 text-[11px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold">${escHtml(la.tag)} (${escHtml(la.controller)}): <span class="text-[var(--primary)]">${escHtml(la.label)}</span></span>
+            ${la.latencyMs ? `<span class="font-mono text-[10px] text-[var(--muted-foreground)]">${la.latencyMs}ms</span>` : ''}
+          </div>
+          ${la.reason ? `<div class="text-[var(--muted-foreground)]">🧠 ${escHtml(la.reason)}</div>` : ''}
+          ${la.taunt ? `<div class="italic text-amber-300">💬 "${escHtml(la.taunt)}"</div>` : ''}
+        </div>`
+      : `<div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] text-[var(--muted-foreground)]">Starting match...</div>`;
+
+    return `<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="font-black">Table #${t.slot + 1}</span>
+          <span class="text-[var(--muted-foreground)] font-mono">Game ${t.gameIndex + 1}/${t.totalGames} (seed ${t.seed})</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          ${statusPill}
+          <button type="button" onclick="openMtInspectDialog(${t.slot})" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-semibold hover:border-[var(--primary)]">Inspect</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+        <img src="${artUrl(sec.art)}" alt="${escHtml(sec.name)}" class="w-10 h-12 object-cover rounded border border-[var(--border)] shrink-0" />
+        <div class="min-w-0 flex-1 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold truncate">${escHtml(sec.name)}</span>
+            <span class="font-mono text-[10px] text-amber-400">Det:${sec.detonations}</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px]">
+            <span class="text-[var(--muted-foreground)]">Heat ${sec.heat}/${sec.heatLimit}</span>
+            <div class="flex gap-0.5">${rings}</div>
+            ${crownP ? `<span class="ml-auto font-bold" style="color:${crownP.color}">👑 ${escHtml(crownP.tag)}</span>` : '<span class="ml-auto text-[var(--muted-foreground)]">👑 Unclaimed</span>'}
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-1">${playersHtml}</div>
+      ${feedHtml}
+    </div>`;
+  }).join('');
+}
+
+function renderMtInspectDialogContent(t) {
+  if (!t) return;
+  document.getElementById('mt-inspect-kicker').textContent = `Table #${t.slot + 1} • Game ${t.gameIndex + 1}/${t.totalGames} • Round ${t.round} (${t.phase})`;
+  document.getElementById('mt-inspect-title').textContent = `${t.sector.name} — ${t.status === 'finished' ? `Winner: ${t.winnerTag}` : 'Live Match'}`;
+
+  const stackHtml = t.pendingReaction
+    ? `<div class="p-2.5 rounded-lg border border-amber-500/50 bg-amber-500/10 space-y-1">
+        <div class="font-bold text-amber-400">⚡ Active NOPE! Reaction Stack</div>
+        <div class="flex flex-wrap gap-1">${t.pendingReaction.stack.map((it, idx) => `<span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono">#${idx + 1} ${escHtml(it.playerTag)}: ${escHtml(it.cardName)}${it.targetTag ? ` → ${escHtml(it.targetTag)}` : ''}</span>`).join('')}</div>
+      </div>`
+    : '';
+
+  const stablesHtml = t.players.map(p => `
+    <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1">
+      <div class="flex items-center justify-between font-bold">
+        <span style="color:${p.color}">${escHtml(p.tag)} (${escHtml(p.controller)} • ${escHtml(p.persona)})</span>
+        <span class="font-mono">${p.eliminated ? 'ELIMINATED' : `${p.hp}/${p.maxHp} HP`} • ⚔ ${p.strikePower}</span>
+      </div>
+      <div class="flex flex-wrap gap-1 text-[10px]">
+        ${p.crew.map(c => `<span class="px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/35">${c.isBoss ? '👑 ' : ''}${escHtml(c.name)} (${c.power})</span>`).join('') || '<span class="text-[var(--muted-foreground)]">No Crew</span>'}
+        ${p.boosts.map(b => `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/35 text-sky-400">▲ ${escHtml(b.name)} (+${b.boostPower})</span>`).join('')}
+        ${p.curses.map(cu => `<span class="px-1.5 py-0.5 rounded bg-purple-500/15 border border-purple-500/35 text-purple-300">💀 ${escHtml(cu.name)}</span>`).join('')}
+      </div>
+      ${p.lastReason ? `<div class="text-[11px] text-[var(--muted-foreground)]">🧠 ${escHtml(p.lastReason)}</div>` : ''}
+      ${p.lastTaunt ? `<div class="text-[11px] italic text-amber-300">💬 "${escHtml(p.lastTaunt)}"</div>` : ''}
+    </div>
+  `).join('');
+
+  document.getElementById('mt-inspect-body').innerHTML = `
+    ${stackHtml}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${stablesHtml}</div>
+    <div class="space-y-1">
+      <div class="font-bold">Recent Combat &amp; Chaos Log</div>
+      <div class="max-h-56 overflow-y-auto p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-[11px] whitespace-pre-wrap text-[var(--muted-foreground)]">${escHtml((t.recentLogs || []).join('\n'))}</div>
+    </div>
+  `;
+}
+
+function openMtInspectDialog(slot) {
+  const t = MT_STATE.tables.get(slot);
+  if (!t) return;
+  MT_STATE.inspectSlot = slot;
+  renderMtInspectDialogContent(t);
+  document.getElementById('mt-inspect-dialog').showModal();
+}
+
+function renderMtRunSummary(detail) {
+  MT_STATE.latestRunDetail = detail;
+  const s = detail?.summary;
+  const sumEl = document.getElementById('mt-run-summary');
+  const preEl = document.getElementById('mt-highlights-preview');
+  if (!s) {
+    sumEl.innerHTML = '<div class="text-[var(--muted-foreground)]">No saved run selected yet.</div>';
+    preEl.classList.add('hidden');
+    return;
+  }
+  const bars = (s.factions || []).map(f => {
+    const w = Math.min(100, Math.round(f.winRate * 2));
+    return `<div class="flex items-center gap-2 text-[11px]">
+      <span class="w-16 font-bold" style="color:${f.color}">${escHtml(f.tag)}</span>
+      <div class="flex-1 h-2.5 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+        <div class="h-full rounded-full" style="width:${w}%;background:${f.color}"></div>
+      </div>
+      <span class="font-mono w-24 text-right">${f.winRate}% (${f.wins}/${f.games})</span>
+    </div>`;
+  }).join('');
+
+  const seats = (s.seatStats || []).map(st =>
+    `<span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono">S${st.seat}: ${st.winRate}% (${st.wins}/${st.games})</span>`
+  ).join('');
+
+  sumEl.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <span><strong>${escHtml(s.meta.runId)}</strong> • Model: <code class="font-mono">${escHtml(s.meta.modelUsed)}</code> • ${s.meta.gamesCompleted}/${s.meta.gamesRequested} games in ${s.meta.durationSec}s</span>
+      <span class="font-mono text-[var(--muted-foreground)]">logs/playtests/${escHtml(s.meta.runId)}/</span>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div class="space-y-1.5">${bars}</div>
+      <div class="space-y-2">
+        <div class="font-bold text-[11px]">Seat-Order Equity</div>
+        <div class="flex flex-wrap gap-1.5">${seats}</div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">
+          Calls: ${s.llmStats.calls} (Skipped: ${s.llmStats.skippedTrivial}, Fallbacks: ${s.llmStats.invalidJsonFallbacks + s.llmStats.errorFallbacks}) • Avg ${s.llmStats.avgLatencyMs}ms
+        </div>
+      </div>
+    </div>
+  `;
+
+  if (detail.highlightsMd) {
+    preEl.classList.remove('hidden');
+    preEl.textContent = detail.highlightsMd;
+  } else {
+    preEl.classList.add('hidden');
+  }
+}
+
+async function refreshMtRunsList(selectRunId = null) {
+  if (!MT_STATE.connected) return;
+  try {
+    const res = await fetch('/api/runs');
+    const data = await res.json();
+    const sel = document.getElementById('mt-run-select');
+    const runs = data.runs || [];
+    sel.innerHTML = runs.length
+      ? runs.map(r => `<option value="${escHtml(r.runId)}">${escHtml(r.runId)} (${r.gamesCompleted}g • ${escHtml(r.modelUsed)})</option>`).join('')
+      : '<option value="">No saved runs yet</option>';
+    const target = selectRunId || runs[0]?.runId;
+    if (target && runs.some(r => r.runId === target)) {
+      sel.value = target;
+      await loadSelectedMtRun();
+    } else {
+      renderMtRunSummary(null);
+    }
+  } catch (_) {}
+}
+
+async function loadSelectedMtRun() {
+  const id = document.getElementById('mt-run-select').value;
+  if (!id || !MT_STATE.connected) return;
+  try {
+    const res = await fetch(`/api/runs/${encodeURIComponent(id)}`);
+    if (!res.ok) return;
+    const detail = await res.json();
+    renderMtRunSummary(detail);
+  } catch (_) {}
+}
+
+function copyMtBalancePrompt() {
+  const runId = document.getElementById('mt-run-select').value || MT_STATE.latestSummary?.meta?.runId || '<run-id>';
+  const txt = `Review logs/playtests/${runId}/summary.json and logs/playtests/${runId}/highlights.md alongside \`npm run audit\`. Identify any overpowered/underpowered factions, confusing card wording, or snowball patterns, propose targeted edits to spec/core_rules.json and engine/game_data.mjs, and run \`npm run generate && npm run harness:verify\`.`;
+  navigator.clipboard?.writeText(txt).then(() => {
+    showMtNotice('warning', `Copied balance handoff prompt for ${runId} to clipboard!`);
+  }).catch(() => {
+    showMtNotice('warning', txt);
+  });
+}
+
+function connectMtStream(runId) {
+  if (MT_STATE.eventSource) {
+    MT_STATE.eventSource.close();
+    MT_STATE.eventSource = null;
+  }
+  MT_STATE.activeRunId = runId;
+  setMtRunningUI(true);
+  const es = new EventSource(`/api/runs/${encodeURIComponent(runId)}/stream`);
+  MT_STATE.eventSource = es;
+
+  es.addEventListener('init', (ev) => {
+    const d = JSON.parse(ev.data);
+    MT_STATE.completedGames = d.completedGames || 0;
+    MT_STATE.totalGames = d.gamesRequested || 0;
+    MT_STATE.tables.clear();
+    for (const t of d.tables || []) MT_STATE.tables.set(t.slot, t);
+    if (d.notices?.length) {
+      const lastN = d.notices[d.notices.length - 1];
+      showMtNotice(lastN.level, lastN.message);
+    }
+    renderMtProgress();
+    renderMtTablesGrid();
+    if (d.status && d.status !== 'running') {
+      setMtRunningUI(false);
+      es.close();
+      refreshMtRunsList(runId);
+    }
+  });
+
+  es.addEventListener('table', (ev) => {
+    const snap = JSON.parse(ev.data);
+    MT_STATE.tables.set(snap.slot, snap);
+    renderMtTablesGrid();
+    renderMtProgress();
+    const dlg = document.getElementById('mt-inspect-dialog');
+    if (dlg.open && MT_STATE.inspectSlot === snap.slot) {
+      renderMtInspectDialogContent(snap);
+    }
+  });
+
+  es.addEventListener('game_complete', (ev) => {
+    const d = JSON.parse(ev.data);
+    MT_STATE.completedGames = d.completed;
+    MT_STATE.totalGames = d.total;
+    const tag = d.record?.winnerTag;
+    if (tag) MT_STATE.winTally[tag] = (MT_STATE.winTally[tag] || 0) + 1;
+    renderMtProgress();
+  });
+
+  es.addEventListener('notice', (ev) => {
+    const n = JSON.parse(ev.data);
+    showMtNotice(n.level, n.message);
+    if (n.activeEndpoint) document.getElementById('mt-endpoint').value = n.activeEndpoint;
+    if (n.activeModel) document.getElementById('mt-model').value = n.activeModel;
+  });
+
+  es.addEventListener('run_complete', (ev) => {
+    const d = JSON.parse(ev.data);
+    MT_STATE.latestSummary = d.summary;
+    MT_STATE.activeRunId = null;
+    setMtRunningUI(false);
+    renderMtProgress();
+    renderMtRunSummary({ summary: d.summary, highlightsMd: d.highlightsMd });
+    refreshMtRunsList(d.runId);
+    es.close();
+  });
+
+  es.addEventListener('run_error', (ev) => {
+    const d = JSON.parse(ev.data);
+    showMtNotice('error', d.message || 'Playtest run failed');
+    MT_STATE.activeRunId = null;
+    setMtRunningUI(false);
+    es.close();
+  });
+}
+
+async function startMultiTableRun() {
+  if (!MT_STATE.connected) {
+    showMtNotice('error', 'Local Playtest Runner is not connected. Run `npm run playtest:ui` first.');
+    return;
+  }
+  showMtNotice('', '');
+  MT_STATE.tables.clear();
+  MT_STATE.winTally = {};
+  MT_STATE.completedGames = 0;
+  MT_STATE.latestSummary = null;
+  document.getElementById('mt-live-kpis').textContent = '';
+
+  const payload = {
+    preset: document.getElementById('mt-preset').value,
+    endpoint: document.getElementById('mt-endpoint').value.trim(),
+    model: document.getElementById('mt-model').value.trim(),
+    apiKey: document.getElementById('mt-apikey').value.trim(),
+    games: Number(document.getElementById('mt-games').value),
+    concurrency: Number(document.getElementById('mt-concurrency').value),
+    playerCount: Number(document.getElementById('mt-players').value),
+    pack: document.getElementById('mt-pack').value,
+    seatMode: document.getElementById('mt-seat-mode').value,
+    skipTrivialDecisions: document.getElementById('mt-skip-trivial').checked,
+    autoFallbackToGo: document.getElementById('mt-auto-fallback').checked
+  };
+
+  MT_STATE.totalGames = payload.games;
+  renderMtProgress();
+
+  try {
+    const res = await fetch('/api/runs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showMtNotice('error', data.error || 'Failed to launch run');
+      return;
+    }
+    connectMtStream(data.runId);
+  } catch (err) {
+    showMtNotice('error', err.message || 'Failed to reach local runner');
+  }
+}
+
+async function stopMultiTableRun() {
+  if (!MT_STATE.activeRunId) return;
+  try {
+    await fetch(`/api/runs/${encodeURIComponent(MT_STATE.activeRunId)}/stop`, { method: 'POST' });
+    showMtNotice('warning', 'Stopping active playtest run...');
+  } catch (_) {}
+}
+
+async function initMultiTableRunner() {
+  const pill = document.getElementById('mt-server-pill');
+  const offlineBanner = document.getElementById('mt-offline-banner');
+  if (window.location.protocol === 'file:') {
+    pill.textContent = 'Static File Mode • Run `npm run playtest:ui` for Multi-Table LLM';
+    offlineBanner.classList.remove('hidden');
+    return;
+  }
+  try {
+    const res = await fetch('/api/health', { cache: 'no-store' });
+    if (!res.ok) throw new Error('offline');
+    const data = await res.json();
+    if (!data.ok) throw new Error('offline');
+
+    MT_STATE.connected = true;
+    MT_STATE.presets = data.presets || {};
+    pill.textContent = `🟢 Local Playtest Runner Connected (v${data.version})`;
+    pill.style.borderColor = 'var(--success)';
+    pill.style.color = 'var(--success)';
+    offlineBanner.classList.add('hidden');
+
+    if (data.hasEnvKey) {
+      const kb = document.getElementById('mt-env-key-badge');
+      kb.textContent = `🔑 Server .env key loaded (${data.envKeyVar})`;
+      kb.classList.remove('hidden');
+    }
+    await refreshMtRunsList();
+    if (data.activeRunId) {
+      setArenaSubMode('multi');
+      connectMtStream(data.activeRunId);
+    }
+  } catch (_) {
+    MT_STATE.connected = false;
+    pill.textContent = 'Static Mode • Start `npm run playtest:ui` for Parallel LLM Watch';
+    offlineBanner.classList.remove('hidden');
+  }
+}
+
 document.getElementById('arena-seat1').addEventListener('change', renderArena);
 
 // Init
@@ -4008,6 +4734,7 @@ setBoardSnapshot('setup');
 refreshAll();
 runSimUI();
 startArenaMatch();
+initMultiTableRunner();
 </script>
 </body>
 </html>

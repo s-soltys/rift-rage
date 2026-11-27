@@ -2,8 +2,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { CORE_RULES } from '../engine/core_rules.mjs';
+import { PROVIDER_PRESETS, deriveModelsUrl, runPlaytestBatch } from '../engine/llm_playtest_runner.mjs';
+import { startPlaytestServer, loadDotEnv } from './playtest_server.mjs';
 import { DEFAULT_FACTIONS, DEFAULT_SHARED_CARDS, DEFAULT_SECTORS } from '../engine/game_data.mjs';
 import {
   createGameState,
@@ -201,6 +204,12 @@ for (const pr of ['rules-architect', 'balance-mathematician', 'chaos-playtester'
 }
 const hooksCfg = JSON.parse(fs.readFileSync(path.join(root, '.agents/hooks.json'), 'utf8'));
 assert.ok(hooksCfg['rift-rage-session-context'] && hooksCfg['rift-rage-post-edit-syntax'] && hooksCfg['rift-rage-verify-gate'], 'hooks.json must define all 3 harness hooks');
+const agentsMd = fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8');
+assert.ok(agentsMd.includes('playtest:ui') && agentsMd.includes('logs/playtests'), 'AGENTS.md must document playtest:ui and logs/playtests workflow');
+const sessionHookRaw = execFileSync(process.execPath, ['.agents/hooks/session_context.mjs'], { cwd: root, input: '{}', encoding: 'utf8' });
+const sessionHookOut = JSON.parse(sessionHookRaw);
+const sessionMsg = sessionHookOut?.injectSteps?.[0]?.systemMessage?.systemMessage || '';
+assert.ok(sessionMsg.includes('playtest:ui') && sessionMsg.includes('logs/playtests'), 'SessionStart hook must surface playtest:ui and logs/playtests');
 console.log('   OK: AGENTS.md, 5 skills, 5 personas, and 3 lifecycle hooks verified');
 
 console.log('9. Running 300-game Multi-Persona & FPA CI balance smoke batch...');
@@ -211,4 +220,67 @@ assert.ok(Array.isArray(rep.deadCards) && Array.isArray(rep.autoIncludes), 'Card
 assert.equal(rep.alerts.length, 0, `Expected 0 balance alerts in 300-game 4P smoke batch, got: ${rep.alerts.join(' | ')}`);
 assert.equal(rep.fpaAlerts.length, 0, `Expected 0 FPA seat alerts in 300-game 4P smoke batch, got: ${rep.fpaAlerts.join(' | ')}`);
 console.log('   OK: Avg rounds =', rep.meta.avgRoundsPerGame, '| Avg NOPEs =', rep.meta.avgNopesPerGame, '| Avg Detonations =', rep.meta.avgDetonationsPerGame, '| 0 faction & FPA alerts!');
+
+console.log('10. Validating Parallel LLM Playtest Runner, Zen Free -> OpenCode Go fallback & log export...');
+assert.equal(PROVIDER_PRESETS['opencode-zen-free'].model, 'deepseek-v4.1-flash-free', 'OpenCode Zen Free preset must default to deepseek-v4.1-flash-free');
+assert.equal(PROVIDER_PRESETS['opencode-go'].model, 'deepseek-v4.1-flash', 'OpenCode Go preset must default to deepseek-v4.1-flash');
+assert.equal(deriveModelsUrl('https://opencode.ai/zen/v1/chat/completions'), 'https://opencode.ai/zen/v1/models');
+assert.equal(deriveModelsUrl('https://opencode.ai/zen/go/v1/chat/completions'), 'https://opencode.ai/zen/go/v1/models');
+assert.equal(deriveModelsUrl('https://opencode.ai/zen/go/v1/'), 'https://opencode.ai/zen/go/v1/models');
+assert.equal(typeof startPlaytestServer, 'function', 'playtest_server.mjs must export startPlaytestServer');
+assert.equal(typeof loadDotEnv, 'function', 'playtest_server.mjs must export loadDotEnv');
+assert.ok(fs.existsSync(path.join(root, 'scripts/llm_playtest.mjs')), 'scripts/llm_playtest.mjs must exist');
+assert.ok(fs.existsSync(path.join(root, '.env.example')), '.env.example must exist');
+const pkgJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+assert.ok(pkgJson.scripts?.['playtest:ui'] && pkgJson.scripts?.['playtest:llm'], 'package.json must expose playtest:ui and playtest:llm scripts');
+for (const uiToken of ['arena-multitable-view', 'mt-inspect-dialog', 'opencode-zen-free', 'opencode-go', 'initMultiTableRunner']) {
+  assert.ok(html.includes(uiToken), `app/index.html must include Multi-Table LLM Watch token: ${uiToken}`);
+}
+{
+  const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), 'rift-rage-llm-test-'));
+  let mockCalls = 0;
+  try {
+    const batch = await runPlaytestBatch(
+      {
+        runId: 'unit-test-fallback',
+        games: 2,
+        concurrency: 2,
+        playerCount: 4,
+        preset: 'opencode-zen-free',
+        apiKey: 'secret-test-key-should-not-leak',
+        seatMode: 'ALL_LLM',
+        stepDelayMs: 0,
+        seedBase: 777,
+        outputDir: tmpOut,
+        customLLMCaller: async ({ endpoint, model, legalActions }) => {
+          mockCalls++;
+          if (endpoint.includes('/zen/v1/') && model === 'deepseek-v4.1-flash-free') {
+            return { ok: false, valid: false, httpStatus: 404, errorCode: 'HTTP_404', errorMessage: 'Free model unavailable', latencyMs: 5, usage: { promptTokens: 0, completionTokens: 0 } };
+          }
+          return {
+            ok: true,
+            valid: true,
+            action: legalActions[0],
+            taunt: 'Test taunt!',
+            reason: 'Testing OpenCode Go fallback',
+            latencyMs: 12,
+            usage: { promptTokens: 100, completionTokens: 20 }
+          };
+        }
+      }
+    );
+    assert.equal(batch.summary.meta.gamesCompleted, 2, 'Parallel batch must complete all 2 games');
+    assert.equal(batch.summary.meta.modelUsed, 'deepseek-v4.1-flash', 'Fallback must switch model to OpenCode Go deepseek-v4.1-flash');
+    assert.ok(batch.summary.meta.fallbackNotice.includes('OpenCode Go'), 'Fallback notice must be recorded in summary');
+    assert.ok(mockCalls > 2, 'Mock LLM caller must have been invoked across decisions');
+    const summaryText = fs.readFileSync(path.join(tmpOut, 'summary.json'), 'utf8');
+    assert.equal(summaryText.includes('secret-test-key-should-not-leak'), false, 'summary.json must never leak API key');
+    assert.ok(fs.existsSync(path.join(tmpOut, 'games.jsonl')), 'games.jsonl must be written');
+    assert.ok(fs.existsSync(path.join(tmpOut, 'highlights.md')), 'highlights.md must be written');
+    console.log('   OK: Parallel LLM runner, Zen Free -> OpenCode Go fallback, and secret-safe logs verified');
+  } finally {
+    fs.rmSync(tmpOut, { recursive: true, force: true });
+  }
+}
+
 console.log('\nALL V2 CI CHECKS PASSED!');
